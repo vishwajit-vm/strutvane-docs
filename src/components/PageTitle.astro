@@ -4,11 +4,13 @@
  * they move to the right column, above "On this page" (see PageSidebar.astro).
  */
 import Default from '@astrojs/starlight/components/PageTitle.astro'
+import MermaidDiagrams from './MermaidDiagrams.astro'
 import PageTools from './PageTools.astro'
 ---
 
 <Default />
 <div class="docs-title-tools lg:sl-hidden"><PageTools /></div>
+<MermaidDiagrams />
 
 <style>
   .docs-title-tools {

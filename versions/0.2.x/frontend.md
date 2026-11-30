@@ -47,16 +47,37 @@ Open [http://localhost:3000](http://localhost:3000): the sign-in page, then the 
 
 ## How one port serves both
 
-```text
-Browser ── http://localhost:3000 ──┐
-                                   │
-                    ┌──────────────┴──────────────┐
-                    │  your Strutvane app          │
-                    │                              │
-  /api/…  ───────►  │  routes/api.ts → JSON        │
-  /up     ───────►  │  health check                │
-  /…      ───────►  │  routes/web.ts → React app   │  ◄── Vite (development: hot reload)
-                    └──────────────────────────────┘      build/ (production: built files)
+```mermaid
+flowchart LR
+  accTitle: How one port serves both the API and the UI
+  accDescr: The browser talks to one port, localhost 3000. Inside your Strutvane app, /api paths go to routes/api.ts and answer JSON, /up is the health check, and every other path goes to routes/web.ts, which serves the React app. In development Vite serves it with hot reload; in production the built files in build/ are served.
+
+  browser(["`🌐 **Browser**
+http://localhost:3000`"]):::cmd
+
+  subgraph app ["🏠 Your Strutvane app · one port"]
+    api("`🔌 **paths under /api/**
+routes/api.ts → JSON`"):::req
+    up("`💓 **/up**
+health check`"):::boot
+    web("`🖥️ **every other path**
+routes/web.ts → React app`"):::out
+  end
+
+  vite("`⚡ **Vite**
+development: hot reload`"):::you
+  build("`📦 **build/**
+production: built files`"):::cmd
+
+  browser --> api & up & web
+  vite -.-> web
+  build -.-> web
+
+  classDef cmd fill:#ffe07a,stroke:#15130f,stroke-width:1.6px,color:#15130f
+  classDef boot fill:#9fe8c8,stroke:#15130f,stroke-width:1.6px,color:#15130f
+  classDef req fill:#9fd0ff,stroke:#15130f,stroke-width:1.6px,color:#15130f
+  classDef you fill:#ff5b1f,stroke:#15130f,stroke-width:1.6px,color:#15130f
+  classDef out fill:#b9a6ff,stroke:#15130f,stroke-width:1.6px,color:#15130f
 ```
 
 - Requests to **`/api/…`** go to your API routes and answer JSON.

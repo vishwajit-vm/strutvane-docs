@@ -50,6 +50,8 @@ const HUB_URL = 'https://github.com/vishwajit-vm/strutvane'
 const REPO_OWNED = [
   'README.md',
   'LICENSE',
+  // The trademark policy (decision #136) belongs to this repo, like LICENSE.
+  'TRADEMARKS.md',
   'CLAUDE.md',
   '.gitignore',
   '.gitattributes',

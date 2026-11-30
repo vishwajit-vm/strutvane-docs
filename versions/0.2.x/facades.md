@@ -42,11 +42,19 @@ export class ReportController extends Controller {
 
 A Laravel facade asks one global container. Strutvane's accessors ask the **current app**, the same way `config()` and `route()` do: Strutvane remembers which app is handling the request (with Node's `AsyncLocalStorage`) and the accessor looks up its service in **that** app's container.
 
-```text
-Log.info('hi')
-   └─► current app (this request's app)
-          └─► container.make(LoggerToken)
-                 └─► the logger you (or a test) bound
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 320}}}%%
+flowchart TD
+  accTitle: How a static-looking accessor finds its service
+  accDescr: Log.info('hi') asks the current app, the app handling this request. That app's container makes the LoggerToken service, which is the logger you, or a test, bound.
+
+  a("`📝 **Log.info('hi')**`"):::cmd --> b("`🏠 **current app**
+this request's app`"):::req --> c("`📦 **container.make(LoggerToken)**`"):::boot --> d("`🪵 **the logger you (or a test) bound**`"):::out
+
+  classDef cmd fill:#ffe07a,stroke:#15130f,stroke-width:1.6px,color:#15130f
+  classDef boot fill:#9fe8c8,stroke:#15130f,stroke-width:1.6px,color:#15130f
+  classDef req fill:#9fd0ff,stroke:#15130f,stroke-width:1.6px,color:#15130f
+  classDef out fill:#b9a6ff,stroke:#15130f,stroke-width:1.6px,color:#15130f
 ```
 
 So:
