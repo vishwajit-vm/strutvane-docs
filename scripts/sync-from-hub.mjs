@@ -57,6 +57,10 @@ const REPO_OWNED = [
   'hub-snapshot.json',
   'scripts/sync-from-hub.mjs',
   'scripts/v1-redirects.mjs',
+  // The Vercel deploy (README "Deploy on Vercel"): config, build wrapper and its test.
+  'vercel.json',
+  'scripts/vercel-build.mjs',
+  'scripts/vercel-build.test.mjs',
 ]
 /** Folders this repo owns (synced from strutvane-tooling or specific to this repo). */
 const REPO_OWNED_DIRS = ['.claude/', '.github/']

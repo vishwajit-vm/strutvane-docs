@@ -90,6 +90,21 @@ To redeploy without a change: `gh workflow run deploy.yml --repo vishwajit-vm/st
 
 **Custom domain later:** the workflow passes the Pages URL and base path to the build (`DOCS_SITE`, `DOCS_BASE`). The built-site tests pin `/strutvane-docs/`, so they will fail (and block the deploy) until they're updated in the hub for the new domain.
 
+### Deploy on Vercel (second host)
+
+The same site also deploys on Vercel, at the root of its own domain (`/docs/0.2.x/…` instead of `/strutvane-docs/docs/0.2.x/…`). GitHub Pages is unchanged.
+
+| File | What it does |
+|---|---|
+| [`vercel.json`](vercel.json) | No framework preset; `npm ci`; build `node scripts/vercel-build.mjs`; output `dist`; trailing slashes like the site's URLs; the frozen `0.1.x` branch never deploys; long cache for hashed `_astro/` files |
+| [`scripts/vercel-build.mjs`](scripts/vercel-build.mjs) | Sets `DOCS_BASE=/` and `DOCS_SITE` from Vercel's system variables (production domain for Production, the branch URL for Previews), then runs `npm run build` |
+
+- **Production = `main`, Preview = every other branch.** Each pushed branch gets its own Preview URL (`<project>-git-<branch>-<team>.vercel.app`), so a design branch can be compared side by side with `main`. Vercel marks Preview URLs `noindex` itself.
+- **Vercel only builds.** The full gate (`npm run verify`) runs in GitHub CI on every PR and push, and CI's `vercel-build` job builds the site the way Vercel does (base `/`) and checks every link, so a Vercel-only break shows up on the PR first.
+- **Custom domain:** add it in Vercel (Settings → Domains) and set `DOCS_SITE=https://<domain>` as a Production environment variable; no code change.
+- Try the Vercel build locally (PowerShell): `$env:DOCS_SITE='https://example.com'; node scripts/vercel-build.mjs; $env:DOCS_BASE='/'; npm run check:links`.
+- `vercel.json` and the wrapper are repo-owned (`REPO_OWNED` in `scripts/sync-from-hub.mjs`), so a hub sync keeps them.
+
 ## License
 
 - **Code** (site code, scripts, components): [MIT](LICENSE)
