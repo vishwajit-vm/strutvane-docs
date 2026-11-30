@@ -30,3 +30,29 @@ jobs:
         run: npm ci
       - name: Build, link check and tests
         run: npm run verify
+      - name: Tests of the repo-owned scripts
+        run: node --test "scripts/*.test.mjs"
+
+  # Builds the site the way Vercel does (scripts/vercel-build.mjs, site at the root `/` instead of
+  # `/strutvane-docs/`) and checks every link at that base, so a Vercel-only break fails the PR
+  # here instead of on Vercel. The built-site tests pin the Pages base, so only links are checked.
+  vercel-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Build like Vercel (base /) and check links
+        run: node scripts/vercel-build.mjs && npm run check:links
+        env:
+          # What Vercel provides on a Preview build; the wrapper turns it into DOCS_SITE.
+          VERCEL_ENV: preview
+          VERCEL_URL: strutvane-docs-ci.vercel.app
+          DOCS_BASE: /
