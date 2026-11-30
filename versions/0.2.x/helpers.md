@@ -198,8 +198,18 @@ See [Encryption](../encryption/).
 
 There is no global app object. Instead, Strutvane remembers "the current app" for the duration of each request and each `node strut` command, using Node's `AsyncLocalStorage` (a built-in feature that follows your code across every `await`).
 
-```text
-request arrives ──► app.handle(request) ──► [ current app = this app ] ──► middleware ──► controller ──► config() ✓
+```mermaid
+flowchart TD
+  accTitle: How helpers know which app you mean
+  accDescr: A request arrives, app.handle(request) marks this app as the current app, then middleware and the controller run, and config() reads that same app.
+
+  r(["`📨 **request arrives**`"]):::cmd --> h("`⚙️ **app.handle(request)**`"):::req --> c("`🏠 **current app = this app**`"):::you --> m("`🛡️ **middleware**`"):::req --> ctl("`🎯 **controller**`"):::boot --> cfg("`✅ **config()** reads this app`"):::out
+
+  classDef cmd fill:#ffe07a,stroke:#15130f,stroke-width:1.6px,color:#15130f
+  classDef boot fill:#9fe8c8,stroke:#15130f,stroke-width:1.6px,color:#15130f
+  classDef req fill:#9fd0ff,stroke:#15130f,stroke-width:1.6px,color:#15130f
+  classDef you fill:#ff5b1f,stroke:#15130f,stroke-width:1.6px,color:#15130f
+  classDef out fill:#b9a6ff,stroke:#15130f,stroke-width:1.6px,color:#15130f
 ```
 
 **Why go to this trouble?** Because one Node process can hold several apps: every test file creates its own. With a global, test A could read test B's config. With `AsyncLocalStorage`, each request only ever sees its own app.

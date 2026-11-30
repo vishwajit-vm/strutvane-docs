@@ -19,34 +19,56 @@ Examples on these pages import from `@strutvane/framework`. The exact sub-paths 
 
 ## The whole journey in one picture
 
-```text
-             node strut serve  /  npm run dev
-                        │
-     ┌──────────────────▼──────────────────┐
-  1  │ bootstrap/app.ts builds the app      │  Application.configure(…)…create()
-     └──────────────────┬──────────────────┘
-                        │  first request (or command)
-     ┌──────────────────▼──────────────────┐
-  2  │ boot: .env + config/*.ts validated   │  every bad variable reported at once
-  3  │ providers: all register(), then boot()│  bootstrap/providers.ts
-  4  │ routes compiled and checked          │  routes/web.ts, routes/api.ts
-     └──────────────────┬──────────────────┘
-                        │  each request
-     ┌──────────────────▼──────────────────┐
-  5  │ global checks: trusted host,         │  before any of your code
-     │ maintenance mode, CORS preflight     │
-  6  │ match the route (404 / 405)          │
-  7  │ middleware: csrf → signed → auth →   │  app/http/middleware
-     │   can → throttle → idempotent, …     │
-  8  │ route model binding ({post} → Post)  │  404 if not found
-  9  │ your controller action               │  app/http/controllers
-     └──────────────────┬──────────────────┘
-                        │  a Response, or a thrown error
- 10  ┌──────────────────▼──────────────────┐
-     │ exception handler → problem+json     │  bootstrap/app.ts withExceptions
- 11  │ security + CORS headers on EVERY     │  even on 404s and error pages
-     │ response                             │
-     └─────────────────────────────────────┘
+```mermaid
+flowchart LR
+  accTitle: The whole journey of a request
+  accDescr: Steps 1 to 4 run once per process (build the app, boot and validate the environment, register and boot providers, compile routes). Steps 5 to 11 run for every request (global checks, route match, middleware, route model binding, your controller, the exception handler, then security and CORS headers on every response).
+
+  subgraph once ["🔧 Once per process"]
+    direction TB
+    start(["`🚀 **node strut serve** · npm run dev`"]):::cmd
+    s1("`**1 · Build the app**
+bootstrap/app.ts: Application.configure() lists config, providers, routes and middleware; .create() makes the app`"):::boot
+    s2("`**2 · Boot**
+.env and every config file validated, every bad variable reported at once`"):::boot
+    s3("`**3 · Providers**
+all register(), then boot() · bootstrap/providers.ts`"):::boot
+    s4("`**4 · Routes compiled and checked**
+routes/web.ts, routes/api.ts`"):::boot
+  end
+
+  subgraph each ["🔁 Every request"]
+    direction TB
+    s5("`**5 · Global checks** (before any of your code)
+trusted host, maintenance mode, CORS preflight`"):::req
+    s6("`**6 · Match the route**
+404 / 405`"):::req
+    s7("`**7 · Middleware** · app/http/middleware
+run in the order listed; the six built-ins always keep this order: csrf → signed → auth → can → throttle → idempotent`"):::req
+    s8("`**8 · Route model binding**
+{post} → Post, 404 if not found`"):::req
+    s9("`🎯 **9 · Your controller action**
+app/http/controllers`"):::you
+    s10("`🧯 **10 · Exception handler**
+problem+json · bootstrap/app.ts withExceptions`"):::err
+    s11("`🛡️ **11 · Security + CORS headers**
+on EVERY response, even 404s and error pages`"):::out
+  end
+
+  %% Steps link inside their own column; the two columns link to each other as a whole, which
+  %% keeps each column vertical (Mermaid ignores a subgraph's direction if its nodes link out).
+  start --> s1
+  s1 -->|"first request (or command)"| s2 --> s3 --> s4
+  s5 --> s6 --> s7 --> s8 --> s9
+  s9 -->|"a Response, or a thrown error"| s10 --> s11
+  once ==>|"each request"| each
+
+  classDef cmd fill:#ffe07a,stroke:#15130f,stroke-width:1.6px,color:#15130f
+  classDef boot fill:#9fe8c8,stroke:#15130f,stroke-width:1.6px,color:#15130f
+  classDef req fill:#9fd0ff,stroke:#15130f,stroke-width:1.6px,color:#15130f
+  classDef you fill:#ff5b1f,stroke:#15130f,stroke-width:1.6px,color:#15130f
+  classDef err fill:#ff8fb1,stroke:#15130f,stroke-width:1.6px,color:#15130f
+  classDef out fill:#b9a6ff,stroke:#15130f,stroke-width:1.6px,color:#15130f
 ```
 
 Steps 1 to 4 happen **once per process**. Steps 5 to 11 happen **for every request**.

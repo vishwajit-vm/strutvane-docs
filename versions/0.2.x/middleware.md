@@ -384,8 +384,17 @@ Everything about limits (named limiters, buckets, headers, testing) is on [Rate 
 
 Middleware runs in the order it's listed: group first, then the route's own, then the controller's and a wrapper's. The same alias with the same parameters is kept once. **Except** for six built-ins, which always run in this order wherever they're listed (Laravel's `$middlewarePriority`):
 
-```text
-csrf  →  signed  →  auth  →  can  →  throttle  →  idempotent
+```mermaid
+flowchart TD
+  accTitle: The fixed order of the six built-in middleware
+  accDescr: csrf runs first, then signed, then auth, then can, then throttle, and idempotent runs last.
+
+  m1("🛡️ csrf"):::req --> m2("✍️ signed"):::req --> m3("🔑 auth"):::boot --> m4("✅ can"):::boot --> m5("⏱️ throttle"):::cmd --> m6("🔁 idempotent"):::out
+
+  classDef cmd fill:#ffe07a,stroke:#15130f,stroke-width:1.6px,color:#15130f
+  classDef boot fill:#9fe8c8,stroke:#15130f,stroke-width:1.6px,color:#15130f
+  classDef req fill:#9fd0ff,stroke:#15130f,stroke-width:1.6px,color:#15130f
+  classDef out fill:#b9a6ff,stroke:#15130f,stroke-width:1.6px,color:#15130f
 ```
 
 **Why?**

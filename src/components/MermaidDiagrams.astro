@@ -1,0 +1,99 @@
+---
+/**
+ * Draws the page's Mermaid diagrams: every ```mermaid code block becomes a diagram in the browser.
+ * Included once per page from PageTitle.astro.
+ *
+ * Why in the browser: Astro 7's default Markdown processor doesn't run remark plugins, and
+ * switching the whole site's Markdown pipeline for diagrams isn't worth it. So pages keep plain
+ * ```mermaid fences (which also stay readable in the Markdown exports and llms.txt), Expressive
+ * Code renders them as code like any block, and this script swaps each one for its diagram.
+ *
+ * - Mermaid is imported only when the page has a diagram, so other pages load nothing extra.
+ * - Colours and fonts come from the site's CSS variables, and the diagrams are drawn again when
+ *   the reader switches light/dark.
+ * - `securityLevel: 'strict'`: labels can't run scripts, and links are off.
+ * - Without JavaScript, or if a diagram fails to draw, the code block with its source stays.
+ */
+---
+
+<script>
+  /** The source of one Expressive Code block, line by line (indentation included). */
+  const sourceOf = (pre: HTMLElement): string =>
+    [...pre.querySelectorAll<HTMLElement>('.ec-line')].map((line) => line.textContent ?? '').join('\n')
+
+  const blocks = [...document.querySelectorAll<HTMLElement>('pre[data-language="mermaid"]')]
+    .map((pre) => ({ frame: pre.closest<HTMLElement>('.expressive-code') ?? pre, source: sourceOf(pre) }))
+    .filter((block) => block.source.trim() !== '')
+
+  if (blocks.length > 0) {
+    const { default: mermaid } = await import('mermaid')
+    let generation = 0
+
+    // One card per diagram, put where its code block was. The code block is kept (hidden) and
+    // shown again if drawing fails, so the reader always has the diagram or its source.
+    const cards = blocks.map(({ frame, source }) => {
+      const card = document.createElement('div')
+      card.className = 'docs-mermaid not-content'
+      card.dataset['state'] = 'drawing'
+      frame.before(card)
+      return { card, frame, source }
+    })
+
+    /** Reads a CSS variable as Mermaid needs it (a plain colour or font list). */
+    const cssVar = (name: string, fallback: string): string =>
+      getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
+
+    const draw = async (): Promise<void> => {
+      generation += 1
+      const current = generation
+      const ink = cssVar('--docs-line', '#15130f')
+      const text = cssVar('--sl-color-white', '#15130f')
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: 'strict',
+        theme: 'base',
+        fontFamily: cssVar('--sl-font', 'system-ui, sans-serif'),
+        // wrappingWidth: how wide a label may get before it wraps (Mermaid's default, 200px,
+        // makes tall, narrow boxes).
+        // htmlLabels false: labels are SVG text, so the page's paragraph styles (line height,
+        // margins) can't reach into a box and clip its last line.
+        htmlLabels: false,
+        flowchart: { htmlLabels: false, curve: 'basis', padding: 12, nodeSpacing: 24, rankSpacing: 36, useMaxWidth: true, wrappingWidth: 180 },
+        themeVariables: {
+          fontSize: '15px',
+          background: cssVar('--docs-surface', '#fffdf8'),
+          primaryColor: cssVar('--docs-surface-raised', '#ffffff'),
+          primaryTextColor: text,
+          primaryBorderColor: ink,
+          lineColor: ink,
+          textColor: text,
+          titleColor: text,
+          clusterBkg: cssVar('--docs-panel', '#fffdf8'),
+          clusterBorder: ink,
+          edgeLabelBackground: cssVar('--docs-surface', '#fffdf8'),
+          noteBkgColor: '#ffe07a',
+          noteTextColor: '#15130f',
+        },
+      })
+      for (const [index, { card, frame, source }] of cards.entries()) {
+        try {
+          const { svg } = await mermaid.render(`docs-mermaid-${current}-${index}`, source)
+          // A newer draw (the theme switched mid-way) owns the page now.
+          if (current !== generation) return
+          card.innerHTML = svg
+          card.dataset['state'] = 'drawn'
+          frame.hidden = true
+        } catch {
+          card.remove()
+          frame.hidden = false
+        }
+      }
+    }
+
+    // Mermaid measures each label to size its box: wait for the web fonts, or the boxes are
+    // sized for the fallback font and the real one gets clipped.
+    await document.fonts.ready
+    await draw()
+    new MutationObserver(() => void draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+  }
+</script>

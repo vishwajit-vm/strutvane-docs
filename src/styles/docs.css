@@ -532,6 +532,35 @@ starlight-tabs [role='tab'][aria-selected='true'] {
   --ec-frm-trmBg: var(--docs-surface);
 }
 
+/* ---------------------------------------------------------------- diagrams (Mermaid) */
+/* Each diagram is an outlined card on a dotted paper background; nodes get a small hard shadow.
+   (src/components/MermaidDiagrams.astro draws them from the page's ```mermaid blocks.) */
+.docs-mermaid {
+  display: flex;
+  justify-content: center;
+  margin-block: 1.75rem;
+  padding: 1.5rem 1.25rem;
+  overflow-x: auto;
+  border: var(--docs-outline) solid var(--docs-line);
+  border-radius: var(--docs-radius);
+  background-color: var(--docs-surface);
+  background-image: radial-gradient(var(--docs-dot) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+  box-shadow: var(--docs-shadow-md);
+}
+.docs-mermaid[data-state='drawing'] {
+  display: none;
+}
+.docs-mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+.docs-mermaid :is(.node, .cluster) :is(rect, polygon, circle, path) {
+  filter: drop-shadow(2px 2px 0 var(--docs-shadow));
+}
+/* No font overrides inside the SVG: Mermaid sizes each box for the font it was given, and a
+   different font here would clip the labels. */
+
 /* Show code exactly as typed: no ligatures, so `!=` never turns into a single "≠" glyph. */
 code,
 kbd,
