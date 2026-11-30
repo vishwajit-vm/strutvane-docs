@@ -57,7 +57,7 @@ export default defineConfig({
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: repositoryUrl }],
       // Open-licensed fonts (SIL OFL), self-hosted: no third-party request from readers' browsers.
-      // Bricolage Grotesque (headings) is part of the "portfolio" design on this branch.
+      // Inter for text, Bricolage Grotesque for headings, JetBrains Mono for code (all SIL OFL, self-hosted).
       customCss: [
         '@fontsource-variable/inter',
         '@fontsource-variable/jetbrains-mono',
