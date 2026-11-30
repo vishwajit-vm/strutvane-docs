@@ -51,6 +51,10 @@
   --docs-shadow: #000000;
   --docs-shadow-pop: var(--pf-orange); /* hover shadow on interactive cards */
   --docs-dot: rgb(244 239 230 / 0.07);
+  --docs-panel: #1f1c17; /* the left menu panel: a step up from the page */
+  --docs-code-bg: #3a3112; /* inline code chip: deep butter */
+  --docs-code-edge: #6e5f22;
+  --docs-code-text: #ffe9a8;
   --docs-focus: var(--pf-butter);
 
   /* Callouts and badges: pastel chip + ink text, always with a text label, never colour alone. */
@@ -90,6 +94,10 @@
   --docs-shadow: #15130f;
   --docs-shadow-pop: #15130f;
   --docs-dot: rgb(21 19 15 / 0.09);
+  --docs-panel: #fffdf8; /* the left menu panel: paper on the cream page */
+  --docs-code-bg: #fff3c7; /* inline code chip: light butter */
+  --docs-code-edge: #e6cf7a;
+  --docs-code-text: #2b2416;
   --docs-focus: #15130f;
 
   --docs-ok-bg: #d7f6e8;
@@ -133,6 +141,12 @@ body {
   /* The portfolio's faint dot grid. Decorative only; it never sits behind text at full strength. */
   background-image: radial-gradient(var(--docs-dot) 1px, transparent 1.2px);
   background-size: 22px 22px;
+}
+
+/* Selected text: butter with ink, as on the portfolio (13:1), in both themes. */
+::selection {
+  background: var(--pf-butter);
+  color: var(--pf-ink);
 }
 
 /* One visible focus style everywhere: a thick ring that reads on cream, paper and ink. */
@@ -275,22 +289,32 @@ h1#_top {
 .sl-markdown-content a:not(:where(.not-content *)):hover {
   text-decoration-color: currentColor;
 }
+/* Inline code: a butter-tinted chip, like the portfolio's small tags. */
 .sl-markdown-content :not(pre) > code {
-  padding: 0.1em 0.4em;
-  border: 1px solid var(--docs-border);
+  padding: 0.1em 0.45em;
+  border: 1px solid var(--docs-code-edge);
   border-radius: 0.45rem;
-  background: var(--docs-surface);
-  color: var(--sl-color-gray-1);
+  background: var(--docs-code-bg);
+  color: var(--docs-code-text);
   font-size: 0.85em;
 }
-/* Tables: an outlined card with a tinted header row. */
+/* Inside a link, the chip takes the link colour so it still reads as a link. */
+.sl-markdown-content a > code {
+  color: inherit;
+}
+/* Tables: an outlined card with a tinted header row.
+   The card is as wide as its table (`fit-content`), so the row rules always reach the outline,
+   and never wider than the column: a wide table scrolls inside its card instead. */
 .sl-markdown-content table {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
   font-size: 0.925rem;
   border: var(--docs-outline) solid var(--docs-line);
   border-radius: var(--docs-radius-sm);
   border-collapse: separate;
   border-spacing: 0;
-  overflow: hidden;
   background: var(--docs-surface);
   box-shadow: var(--docs-shadow-sm);
 }
@@ -300,13 +324,23 @@ h1#_top {
   background: transparent;
   padding: 0.6rem 0.75rem;
 }
-.sl-markdown-content tr:last-child td {
+/* No rule under the last row: the card's outline closes the table. */
+.sl-markdown-content tr:last-child > :is(th, td) {
   border-bottom: 0;
 }
 .sl-markdown-content th {
   color: var(--sl-color-white);
   font-weight: 700;
   background: var(--sl-color-gray-6);
+}
+/* Only the column-header row gets the ink rule; row headers (key/value tables) get a divider. */
+.sl-markdown-content thead th {
+  border-bottom: var(--docs-outline) solid var(--docs-line);
+}
+.sl-markdown-content tbody th {
+  border-inline-end: 1px solid var(--docs-border);
+}
+.sl-markdown-content thead tr:last-child > th {
   border-bottom: var(--docs-outline) solid var(--docs-line);
 }
 
@@ -365,6 +399,82 @@ h1#_top {
 .right-sidebar-panel a[aria-current='true'] {
   color: var(--sl-color-text-accent);
   font-weight: 650;
+}
+
+/* ---------------------------------------------------------------- site components */
+/* The docs' own components (package pages, catalogue, page tools, search) carry scoped styles
+   with the old look; `:root:root` gives these overrides enough weight to win over them. */
+
+/* Package status banner at the top of each package page. */
+:root:root .docs-pkg-banner {
+  border: var(--docs-outline) solid var(--docs-line);
+  border-left-width: var(--docs-outline);
+  border-radius: var(--docs-radius-sm);
+  box-shadow: var(--docs-shadow-sm);
+  font-weight: 650;
+}
+:root:root .docs-pkg-banner--shelved {
+  border-style: dashed;
+}
+
+/* Catalogue: filter selects as pills, package cards as outlined cards with a hard shadow. */
+:root:root .docs-catalogue-filters select {
+  border: var(--docs-outline) solid var(--docs-line);
+  border-radius: 999px;
+  padding-inline: 0.75rem;
+  background-color: var(--docs-surface-raised);
+  box-shadow: 2px 2px 0 0 var(--docs-shadow);
+}
+:root:root .docs-package {
+  border: var(--docs-outline) solid var(--docs-line);
+  border-radius: var(--docs-radius-sm);
+  background: var(--docs-surface);
+  box-shadow: var(--docs-shadow-sm);
+}
+:root:root .docs-package:target {
+  box-shadow: 4px 4px 0 0 var(--pf-orange);
+}
+:root:root :is(.docs-pkg-phase, [class*='docs-pkg-status--'], .docs-status) {
+  border: 1px solid var(--docs-line);
+  font-weight: 650;
+}
+:root:root .docs-pkg-status--shelved {
+  border-style: dashed;
+}
+
+/* "Copy as Markdown" button. */
+:root:root .docs-page-tools button {
+  border: var(--docs-outline) solid var(--docs-line);
+  border-radius: 999px;
+  background: var(--docs-surface-raised);
+  font-weight: 600;
+  box-shadow: 2px 2px 0 0 var(--docs-shadow);
+}
+:root:root .docs-page-tools button:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 0 var(--docs-shadow-pop);
+}
+
+/* Search dialog: an outlined card like the rest. */
+site-search dialog {
+  border: var(--docs-outline) solid var(--docs-line);
+  border-radius: var(--docs-radius);
+  box-shadow: var(--docs-shadow-md);
+}
+
+/* Left menu as its own panel: paper (not the page's dotted cream) with an ink edge, so the
+   header and menu read as one L-shaped frame around the reading area. */
+.sidebar-pane {
+  background-color: var(--docs-panel);
+  border-inline-end: var(--docs-outline) solid var(--docs-line);
+  scrollbar-width: thin;
+  scrollbar-color: var(--sl-color-gray-4) transparent;
+}
+/* Keep the current-page pill clear of the scrollbar, and a slim, warm scrollbar. */
+nav.sidebar .sidebar-content {
+  padding-inline-end: 0.75rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sl-color-gray-4) transparent;
 }
 
 /* ---------------------------------------------------------------- previous / next */
@@ -434,11 +544,13 @@ pre,
 /* Respect "reduce motion": no lift on hover. */
 @media (prefers-reduced-motion: reduce) {
   site-search button[data-open-modal],
-  .pagination-links a {
+  .pagination-links a,
+  :root:root .docs-page-tools button {
     transition: none;
   }
   site-search button[data-open-modal]:hover,
-  .pagination-links a:hover {
+  .pagination-links a:hover,
+  :root:root .docs-page-tools button:hover {
     transform: none;
   }
 }
