@@ -4,6 +4,7 @@
 
 **The versioned documentation site for [Strutvane](https://github.com/vishwajit-vm/strutvane).**
 
+[![Live on Vercel](https://img.shields.io/badge/live-strutvane--docs.vercel.app-000?logo=vercel)](https://strutvane-docs.vercel.app/)
 [![Deploy docs](https://github.com/vishwajit-vm/strutvane-docs/actions/workflows/deploy.yml/badge.svg)](https://github.com/vishwajit-vm/strutvane-docs/actions/workflows/deploy.yml)
 [![Built with Starlight](https://img.shields.io/badge/built%20with-Starlight-ff5d01)](https://starlight.astro.build)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-green.svg)](LICENSE)
@@ -11,9 +12,11 @@
 
 </div>
 
-**Live site:** https://vishwajit-vm.github.io/strutvane-docs/ (redirects to the current version, `/strutvane-docs/docs/0.2.x/introduction/`)
+**Live site:** https://strutvane-docs.vercel.app/ (redirects to the current version, `/docs/0.2.x/introduction/`)
 
-This repository is what GitHub Pages builds. The docs are **written in the hub** ([`spikes/15-versioned-docs-site`](https://github.com/vishwajit-vm/strutvane/tree/main/spikes/15-versioned-docs-site) in `vishwajit-vm/strutvane`) and imported here with one command. How the site works, and why, is in [DESIGN.md](DESIGN.md) (the hub's design notes, imported with the site). How pages are written is in [docs/WRITING-GUIDE.md](docs/WRITING-GUIDE.md).
+**Mirror on GitHub Pages:** https://vishwajit-vm.github.io/strutvane-docs/ (the same build under `/strutvane-docs/`; the URL table below uses the Pages paths, and on Vercel the `/strutvane-docs` prefix is simply absent)
+
+This repository is what Vercel and GitHub Pages build. The docs are **written in the hub** ([`spikes/15-versioned-docs-site`](https://github.com/vishwajit-vm/strutvane/tree/main/spikes/15-versioned-docs-site) in `vishwajit-vm/strutvane`) and imported here with one command. How the site works, and why, is in [DESIGN.md](DESIGN.md) (the hub's design notes, imported with the site). How pages are written is in [docs/WRITING-GUIDE.md](docs/WRITING-GUIDE.md).
 
 ## URLs
 
