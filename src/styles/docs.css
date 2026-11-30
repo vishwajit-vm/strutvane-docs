@@ -1,257 +1,350 @@
 /*
- * Strutvane docs theme.
+ * Strutvane docs theme: "portfolio" design (branch design/portfolio-theme, a second design to
+ * compare with the steel-blue one on main).
  *
- * The LAYOUT and reading rhythm follow Laravel's docs (studied 2026-11-14 at
- * laravel.com/docs/13.x/installation): a slim top bar, a left menu of collapsible groups, a
- * ~40rem content column with generous line height, headings with a calm weight, and "On this
- * page" on the right. The LOOK is Strutvane's own: steel-blue neutrals with an amber "vane"
- * accent, Inter for text and JetBrains Mono for code (both SIL Open Font License, self-hosted
- * through @fontsource, so readers' browsers make no third-party font requests).
+ * The LAYOUT is unchanged (Laravel-like: top bar, left menu, ~40rem column, "On this page").
+ * The LOOK borrows from the project lead's portfolio site (studied 2026-11-30 at
+ * vishwajit-labs-web.vercel.app): warm cream paper with a faint dot grid, ink-black 1.6px
+ * outlines, hard offset shadows instead of blurred ones, an orange accent, pastel chips, and a
+ * chunky grotesque (Bricolage Grotesque, 800) for headings over Inter body text. All fonts are
+ * SIL OFL and self-hosted through @fontsource.
  *
- * Every colour is a variable defined once per theme below. Dark is the default, like Laravel's.
+ * The portfolio has no dark mode; the dark palette here is derived from the same ink, cream and
+ * orange (ink paper, cream text, orange accent). Light and dark both meet WCAG AA: text pairs
+ * are ≥ 4.5:1, outlines and focus rings ≥ 3:1. Every colour is a variable defined once per theme.
  */
 
 /* ---------------------------------------------------------------- palette (dark, default) */
 :root {
-  /* Accent: amber, for links, the current menu item and focus rings. */
-  --sl-color-accent-low: #3a2a07;
-  --sl-color-accent: #f5a524;
-  --sl-color-accent-high: #ffd98a;
+  /* The portfolio's swatches, shared by both themes. Pastels are only ever behind ink text. */
+  --pf-ink: #15130f;
+  --pf-cream: #f4efe6;
+  --pf-paper: #fffdf8;
+  --pf-orange: #ff5b1f;
+  --pf-lilac: #b9a6ff;
+  --pf-mint: #9fe8c8;
+  --pf-butter: #ffe07a;
+  --pf-sky: #9fd0ff;
+  --pf-peach: #ffb59a;
+  --pf-rose: #ff8fb1;
 
-  /* Steel-blue neutrals, from text (gray-1) down to the page background (black). */
-  --sl-color-white: #f4f7fb;
-  --sl-color-gray-1: #e3e9f1;
-  --sl-color-gray-2: #b7c3d2;
-  --sl-color-gray-3: #8798ad;
-  --sl-color-gray-4: #4f6179;
-  --sl-color-gray-5: #2a3a50;
-  --sl-color-gray-6: #172537;
-  --sl-color-black: #0d1726;
+  /* Accent: orange. Links use the light tint on ink (8.6:1); `low` is the chip/banner fill. */
+  --sl-color-accent-low: #3d1a0b;
+  --sl-color-accent: #ff6a33;
+  --sl-color-accent-high: #ffb59a;
 
-  /* Surfaces for code blocks, callouts and controls. */
-  --docs-surface: #122033;
-  --docs-surface-raised: #16273c;
-  --docs-border: #24364d;
+  /* Warm neutrals, from text (gray-1) down to the page (black). gray-3 is 7:1 on black. */
+  --sl-color-white: #fffdf8;
+  --sl-color-gray-1: #f4efe6;
+  --sl-color-gray-2: #dcd5c8;
+  --sl-color-gray-3: #ada596;
+  --sl-color-gray-4: #6f685c;
+  --sl-color-gray-5: #3b3832;
+  --sl-color-gray-6: #24211c;
+  --sl-color-black: #15130f;
 
-  /* Callouts and status badges: always paired with a text label, never colour alone. */
-  --docs-note: #7fb3ff;
-  --docs-tip: #4fd1a5;
-  --docs-caution: #f5a524;
-  --docs-danger: #ff7a85;
-  --docs-ok-bg: #0f3a2c;
-  --docs-ok-text: #b4f1da;
-  --docs-warning-bg: #45310a;
-  --docs-warning-text: #ffe2a8;
-  --docs-danger-bg: #4b1720;
-  --docs-danger-text: #ffc9cf;
+  /* Surfaces, outlines and the hard shadow. */
+  --docs-surface: #1f1c17;
+  --docs-surface-raised: #2a261f;
+  --docs-border: #4a453c;
+  --docs-line: #d9d1c2; /* the "ink" outline of cards and controls; 12:1 on the page */
+  --docs-shadow: #000000;
+  --docs-shadow-pop: var(--pf-orange); /* hover shadow on interactive cards */
+  --docs-dot: rgb(244 239 230 / 0.07);
+  --docs-focus: var(--pf-butter);
+
+  /* Callouts and badges: pastel chip + ink text, always with a text label, never colour alone. */
+  --docs-note: var(--pf-sky);
+  --docs-tip: var(--pf-mint);
+  --docs-caution: var(--pf-butter);
+  --docs-danger: var(--pf-rose);
+  --docs-ok-bg: #12382a;
+  --docs-ok-text: #c4f5df;
+  --docs-warning-bg: #45360a;
+  --docs-warning-text: #ffe9a8;
+  --docs-danger-bg: #4b1726;
+  --docs-danger-text: #ffd0de;
 }
 
 /* ---------------------------------------------------------------- palette (light) */
 :root[data-theme='light'] {
-  --sl-color-accent-low: #fff0d3;
-  --sl-color-accent: #9a5a00;
-  --sl-color-accent-high: #4d2e00;
+  /* Orange text must be darker than the portfolio's #ff5b1f (2.9:1 on cream): #ac3a0a is 5.6:1. */
+  --sl-color-accent-low: #ffe3d4;
+  --sl-color-accent: #ac3a0a;
+  --sl-color-accent-high: #6e2506;
 
-  --sl-color-white: #0d1726;
-  --sl-color-gray-1: #1b2a3d;
-  --sl-color-gray-2: #34465d;
-  --sl-color-gray-3: #556880;
-  --sl-color-gray-4: #8a9bb0;
-  --sl-color-gray-5: #c9d3df;
-  --sl-color-gray-6: #edf1f6;
-  --sl-color-gray-7: #f6f8fb;
-  --sl-color-black: #ffffff;
+  --sl-color-white: #15130f;
+  --sl-color-gray-1: #23201b;
+  --sl-color-gray-2: #3b3832;
+  --sl-color-gray-3: #5c574e;
+  --sl-color-gray-4: #8f887b;
+  --sl-color-gray-5: #d9d1c2;
+  --sl-color-gray-6: #ebe4d6;
+  --sl-color-gray-7: #f7f3ec;
+  --sl-color-black: #f4efe6;
 
-  --docs-surface: #f6f8fb;
+  --docs-surface: #fffdf8;
   --docs-surface-raised: #ffffff;
-  --docs-border: #dbe2eb;
+  --docs-border: #d9d1c2;
+  --docs-line: #15130f;
+  --docs-shadow: #15130f;
+  --docs-shadow-pop: #15130f;
+  --docs-dot: rgb(21 19 15 / 0.09);
+  --docs-focus: #15130f;
 
-  --docs-note: #1f62c4;
-  --docs-tip: #0d7a5a;
-  --docs-caution: #9a5a00;
-  --docs-danger: #b3202f;
-  --docs-ok-bg: #dcf5ea;
-  --docs-ok-text: #0b5136;
-  --docs-warning-bg: #fff1d1;
-  --docs-warning-text: #5c3b00;
-  --docs-danger-bg: #ffe1e4;
-  --docs-danger-text: #7a1220;
+  --docs-ok-bg: #d7f6e8;
+  --docs-ok-text: #0b4d33;
+  --docs-warning-bg: #fff0bd;
+  --docs-warning-text: #4f3a00;
+  --docs-danger-bg: #ffe0ea;
+  --docs-danger-text: #7a1236;
 }
 
 /* ---------------------------------------------------------------- type and layout scale */
 :root {
   --sl-font: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --sl-font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Code', monospace;
+  --docs-font-display: 'Bricolage Grotesque Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 
-  /* Laravel-like rhythm: 16px body, 1.8 line height, a ~40rem measure. */
   --sl-text-body: 1rem;
-  --sl-line-height: 1.8;
+  --sl-line-height: 1.75;
   --sl-content-width: 40rem;
-  --sl-nav-height: 4.25rem;
+  --sl-nav-height: 4.5rem;
   --sl-sidebar-width: 17.5rem;
 
-  --sl-text-h1: 2.5rem;
-  --sl-text-h2: 1.75rem;
-  --sl-text-h3: 1.25rem;
-  --sl-text-h4: 1.0625rem;
+  --sl-text-h1: 3rem;
+  --sl-text-h2: 1.9rem;
+  --sl-text-h3: 1.35rem;
+  --sl-text-h4: 1.1rem;
   --sl-text-h5: 1rem;
+
+  /* The portfolio's shapes: 1.6px outlines, 22px cards, pill controls, hard shadows. */
+  --docs-outline: 1.6px;
+  --docs-radius: 18px;
+  --docs-radius-sm: 12px;
+  --docs-shadow-sm: 3px 3px 0 0 var(--docs-shadow);
+  --docs-shadow-md: 5px 5px 0 0 var(--docs-shadow);
 }
 
 body {
   font-feature-settings: 'cv11', 'ss01';
   -webkit-font-smoothing: antialiased;
+  background-color: var(--sl-color-black);
+  /* The portfolio's faint dot grid. Decorative only; it never sits behind text at full strength. */
+  background-image: radial-gradient(var(--docs-dot) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+
+/* One visible focus style everywhere: a thick ring that reads on cream, paper and ink. */
+:is(a, button, select, summary, input, [tabindex]):focus-visible {
+  outline: 3px solid var(--docs-focus);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
 /* ---------------------------------------------------------------- top bar */
 .header {
-  border-bottom: 1px solid var(--sl-color-hairline);
-  background-color: color-mix(in srgb, var(--sl-color-black) 92%, transparent);
+  border-bottom: var(--docs-outline) solid var(--docs-line);
+  background-color: color-mix(in srgb, var(--docs-surface) 94%, transparent);
   backdrop-filter: blur(8px);
 }
 .site-title {
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-family: var(--docs-font-display);
+  font-weight: 800;
+  font-size: 1.35rem;
+  letter-spacing: -0.03em;
   color: var(--sl-color-white);
 }
 site-search button[data-open-modal] {
-  border: 1px solid var(--docs-border);
-  border-radius: 0.6rem;
-  background-color: var(--docs-surface);
+  border: var(--docs-outline) solid var(--docs-line);
+  border-radius: 999px;
+  background-color: var(--docs-surface-raised);
+  box-shadow: var(--docs-shadow-sm);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+site-search button[data-open-modal]:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 0 var(--docs-shadow-pop);
+}
+.docs-version-switcher select {
+  border: var(--docs-outline) solid var(--docs-line) !important;
+  border-radius: 999px !important;
+  background-color: var(--docs-surface-raised) !important;
+  font-weight: 650;
+  box-shadow: var(--docs-shadow-sm);
+}
+
+/* The "0.2 is still being built" and end-of-life banners: a butter / peach strip with ink text. */
+:root:root .docs-version-banner {
+  border-block-end: var(--docs-outline) solid var(--docs-line);
+  background-color: var(--pf-butter);
+  color: var(--pf-ink);
+}
+:root:root .docs-version-banner--eol,
+:root:root .docs-version-banner--security {
+  background-color: var(--pf-peach);
+  color: var(--pf-ink);
 }
 
 /* ---------------------------------------------------------------- left menu */
 nav.sidebar .sidebar-content {
   padding-top: 1.75rem;
 }
-/* Group titles: bold, bright, like Laravel's section names. */
 nav.sidebar .top-level > li > details > summary .group-label > span {
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-family: var(--docs-font-display);
+  font-size: 1rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
   color: var(--sl-color-white);
 }
 nav.sidebar .top-level > li + li {
   margin-top: 0.35rem;
 }
-/* Links: quiet until hovered; the current page gets an amber bar on the left, not a block. */
 nav.sidebar a {
   font-size: 0.925rem;
   color: var(--sl-color-gray-3);
-  border-radius: 0;
-  padding-inline-start: 0.9rem;
-  border-inline-start: 2px solid transparent;
+  border: var(--docs-outline) solid transparent;
+  border-radius: 999px;
+  padding: 0.2rem 0.8rem;
+  margin-block: 1px;
 }
 nav.sidebar a:hover {
   color: var(--sl-color-white);
+  background: var(--sl-color-gray-6);
 }
+/* The current page is an orange pill with ink text (6.6:1), like the portfolio's buttons. */
 nav.sidebar a[aria-current='page'],
 nav.sidebar a[aria-current='page']:hover {
-  background: transparent;
-  color: var(--sl-color-white);
-  font-weight: 500;
-  border-inline-start-color: var(--sl-color-accent);
+  background: var(--pf-orange);
+  color: var(--pf-ink);
+  font-weight: 650;
+  border-color: var(--docs-line);
+  box-shadow: 2px 2px 0 0 var(--docs-shadow);
 }
 
 /* ---------------------------------------------------------------- content column */
 .sl-markdown-content {
   color: var(--sl-color-gray-2);
 }
-.sl-markdown-content :is(h1, h2, h3, h4, h5) {
+.sl-markdown-content :is(h1, h2, h3, h4, h5),
+h1#_top {
+  font-family: var(--docs-font-display);
   color: var(--sl-color-white);
-  letter-spacing: -0.015em;
   scroll-margin-top: calc(var(--sl-nav-height) + 1.5rem);
 }
 h1#_top {
   font-size: var(--sl-text-h1);
-  font-weight: 500;
-  letter-spacing: -0.025em;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
 }
 .sl-markdown-content h2 {
   font-size: var(--sl-text-h2);
-  font-weight: 500;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
   margin-top: 3.5rem;
   margin-bottom: 1.25rem;
 }
 .sl-markdown-content h3 {
   font-size: var(--sl-text-h3);
-  font-weight: 600;
+  font-weight: 750;
+  letter-spacing: -0.02em;
   margin-top: 2.5rem;
   margin-bottom: 0.9rem;
 }
 .sl-markdown-content h4 {
   font-size: var(--sl-text-h4);
-  font-weight: 600;
+  font-weight: 700;
   margin-top: 1.75rem;
 }
 .sl-markdown-content :is(p, li) {
   line-height: var(--sl-line-height);
 }
 .sl-markdown-content strong {
-  color: var(--sl-color-gray-1);
-  font-weight: 600;
+  color: var(--sl-color-white);
+  font-weight: 650;
 }
 .sl-markdown-content a:not(:where(.not-content *)) {
   color: var(--sl-color-text-accent);
-  text-decoration-color: color-mix(in srgb, var(--sl-color-text-accent) 40%, transparent);
-  text-underline-offset: 0.2em;
+  font-weight: 550;
+  text-decoration-thickness: 2px;
+  text-decoration-color: color-mix(in srgb, var(--sl-color-text-accent) 45%, transparent);
+  text-underline-offset: 0.22em;
 }
-/* Inline code: a small, quiet pill. */
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+  text-decoration-color: currentColor;
+}
 .sl-markdown-content :not(pre) > code {
-  padding: 0.1em 0.35em;
+  padding: 0.1em 0.4em;
   border: 1px solid var(--docs-border);
-  border-radius: 0.35rem;
+  border-radius: 0.45rem;
   background: var(--docs-surface);
   color: var(--sl-color-gray-1);
   font-size: 0.85em;
 }
-/* Tables: light rules, no zebra stripes. */
+/* Tables: an outlined card with a tinted header row. */
 .sl-markdown-content table {
   font-size: 0.925rem;
+  border: var(--docs-outline) solid var(--docs-line);
+  border-radius: var(--docs-radius-sm);
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  background: var(--docs-surface);
+  box-shadow: var(--docs-shadow-sm);
 }
 .sl-markdown-content :is(th, td) {
+  border: 0;
   border-bottom: 1px solid var(--docs-border);
-  border-inline: 0;
   background: transparent;
   padding: 0.6rem 0.75rem;
 }
+.sl-markdown-content tr:last-child td {
+  border-bottom: 0;
+}
 .sl-markdown-content th {
   color: var(--sl-color-white);
-  font-weight: 600;
+  font-weight: 700;
+  background: var(--sl-color-gray-6);
+  border-bottom: var(--docs-outline) solid var(--docs-line);
 }
 
 /* ---------------------------------------------------------------- callouts */
+/* An outlined card with a hard shadow; the title is a pastel pill with ink text (≥ 11:1). */
 .starlight-aside {
-  border: 1px solid var(--docs-border);
-  border-inline-start-width: 3px;
-  border-radius: 0.6rem;
+  border: var(--docs-outline) solid var(--docs-line);
+  border-radius: var(--docs-radius);
   background: var(--docs-surface);
-  padding: 1rem 1.25rem;
-}
-.starlight-aside--note {
-  border-inline-start-color: var(--docs-note);
-}
-.starlight-aside--tip {
-  border-inline-start-color: var(--docs-tip);
-}
-.starlight-aside--caution {
-  border-inline-start-color: var(--docs-caution);
-}
-.starlight-aside--danger {
-  border-inline-start-color: var(--docs-danger);
+  padding: 1rem 1.25rem 1.1rem;
+  box-shadow: var(--docs-shadow-md);
 }
 .starlight-aside__title {
+  display: inline-flex;
+  width: fit-content;
+  gap: 0.4rem;
+  padding: 0.15rem 0.75rem;
+  border: var(--docs-outline) solid var(--pf-ink);
+  border-radius: 999px;
+  font-family: var(--docs-font-display);
   font-size: 0.95rem;
+  font-weight: 750;
+  color: var(--pf-ink);
 }
 .starlight-aside--note .starlight-aside__title {
-  color: var(--docs-note);
+  background: var(--docs-note);
 }
 .starlight-aside--tip .starlight-aside__title {
-  color: var(--docs-tip);
+  background: var(--docs-tip);
 }
 .starlight-aside--caution .starlight-aside__title {
-  color: var(--docs-caution);
+  background: var(--docs-caution);
 }
 .starlight-aside--danger .starlight-aside__title {
-  color: var(--docs-danger);
+  background: var(--docs-danger);
+}
+.starlight-aside__icon {
+  color: var(--pf-ink);
 }
 .starlight-aside__content {
   color: var(--sl-color-gray-2);
@@ -262,45 +355,52 @@ h1#_top {
   border-inline-start: 0;
 }
 .right-sidebar-panel h2 {
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-family: var(--docs-font-display);
+  font-size: 0.85rem;
+  font-weight: 750;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--sl-color-gray-3);
 }
 .right-sidebar-panel a[aria-current='true'] {
   color: var(--sl-color-text-accent);
+  font-weight: 650;
 }
 
 /* ---------------------------------------------------------------- previous / next */
 .pagination-links a {
-  border: 1px solid var(--docs-border);
-  border-radius: 0.75rem;
+  border: var(--docs-outline) solid var(--docs-line);
+  border-radius: var(--docs-radius);
   background: var(--docs-surface);
-  box-shadow: none;
+  box-shadow: var(--docs-shadow-md);
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 .pagination-links a:hover {
-  border-color: var(--sl-color-gray-4);
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 0 var(--docs-shadow-pop);
 }
 .pagination-links .link-title {
+  font-family: var(--docs-font-display);
+  font-weight: 750;
   color: var(--sl-color-white);
-  font-size: 1.1rem;
+  font-size: 1.15rem;
 }
 
 /* ---------------------------------------------------------------- tabs */
 starlight-tabs [role='tablist'] {
-  border-bottom: 1px solid var(--docs-border);
+  border-bottom: var(--docs-outline) solid var(--docs-border);
 }
 starlight-tabs [role='tab'][aria-selected='true'] {
   color: var(--sl-color-white);
-  border-color: var(--sl-color-accent);
+  font-weight: 700;
+  border-color: var(--pf-orange);
 }
 
 /* ---------------------------------------------------------------- code blocks */
-/* Expressive Code draws the frames, file-name tabs and copy buttons; we only tune its variables. */
 .expressive-code {
-  --ec-brdRad: 0.6rem;
-  --ec-brdCol: var(--docs-border);
+  --ec-brdRad: 14px;
+  --ec-brdWd: var(--docs-outline);
+  --ec-brdCol: var(--docs-line);
   --ec-codeFontFml: var(--sl-font-mono);
   --ec-codeFontSize: 0.875rem;
   --ec-codeLineHt: 1.7;
@@ -308,7 +408,18 @@ starlight-tabs [role='tab'][aria-selected='true'] {
   margin-block: 1.5rem;
 }
 .expressive-code .frame {
-  box-shadow: none;
+  box-shadow: var(--docs-shadow-md);
+  border-radius: 14px;
+}
+/* Code sits on the warm paper / ink of the page instead of GitHub's cool grey-blue. The token
+   colours stay GitHub's, which keep ≥ 4.5:1 on both backgrounds. Expressive Code sets these per
+   theme, so the selector needs the extra weight. */
+:root:root:root[data-theme] .expressive-code.expressive-code {
+  --ec-codeBg: var(--docs-surface);
+  --ec-frm-edTabBarBg: var(--sl-color-gray-6);
+  --ec-frm-edActTabBg: var(--docs-surface);
+  --ec-frm-trmTtbBg: var(--sl-color-gray-6);
+  --ec-frm-trmBg: var(--docs-surface);
 }
 
 /* Show code exactly as typed: no ligatures, so `!=` never turns into a single "≠" glyph. */
@@ -318,4 +429,16 @@ pre,
 .expressive-code {
   font-variant-ligatures: none;
   font-feature-settings: 'liga' 0, 'calt' 0;
+}
+
+/* Respect "reduce motion": no lift on hover. */
+@media (prefers-reduced-motion: reduce) {
+  site-search button[data-open-modal],
+  .pagination-links a {
+    transition: none;
+  }
+  site-search button[data-open-modal]:hover,
+  .pagination-links a:hover {
+    transform: none;
+  }
 }

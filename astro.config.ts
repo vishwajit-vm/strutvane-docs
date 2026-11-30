@@ -57,7 +57,13 @@ export default defineConfig({
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: repositoryUrl }],
       // Open-licensed fonts (SIL OFL), self-hosted: no third-party request from readers' browsers.
-      customCss: ['@fontsource-variable/inter', '@fontsource-variable/jetbrains-mono', './src/styles/docs.css'],
+      // Bricolage Grotesque (headings) is part of the "portfolio" design on this branch.
+      customCss: [
+        '@fontsource-variable/inter',
+        '@fontsource-variable/jetbrains-mono',
+        '@fontsource-variable/bricolage-grotesque',
+        './src/styles/docs.css',
+      ],
       sidebar: settings.sidebar,
       // Content lives outside src/content/docs, so tell Starlight to run its Markdown
       // features (asides, heading anchors) on that folder too.
