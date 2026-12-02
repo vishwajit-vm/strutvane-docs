@@ -8,8 +8,10 @@ import Default from '@astrojs/starlight/components/PageSidebar.astro'
 import PageTools from './PageTools.astro'
 ---
 
-<div class="docs-sidebar-tools sl-hidden lg:sl-block"><PageTools /></div>
-<Default />
+<div id="docs-on-this-page">
+  <div class="docs-sidebar-tools sl-hidden lg:sl-block"><PageTools /></div>
+  <Default />
+</div>
 
 <style>
   .docs-sidebar-tools {

@@ -55,6 +55,16 @@ export default defineConfig({
       description: 'The friendly guide to Strutvane, the TypeScript framework that follows Laravel’s flow.',
       logo: { src: './src/assets/logo.svg', alt: 'Strutvane logo' },
       favicon: '/favicon.svg',
+      // Applies the visitor's saved sidebar state (src/components/SidebarToggle.astro) before the first
+      // paint, so a collapsed sidebar never flashes open. Inline and tiny on purpose; storage errors
+      // (private windows, blocked storage) just leave both sidebars shown.
+      head: [
+        {
+          tag: 'script',
+          content:
+            "try{for(const s of ['nav','toc']){if(localStorage.getItem('docs:'+s)==='collapsed')document.documentElement.dataset[s==='nav'?'docsNav':'docsToc']='collapsed'}}catch{}",
+        },
+      ],
       social: [{ icon: 'github', label: 'GitHub', href: repositoryUrl }],
       // Open-licensed fonts (SIL OFL), self-hosted: no third-party request from readers' browsers.
       // Inter for text, Bricolage Grotesque for headings, JetBrains Mono for code (all SIL OFL, self-hosted).
