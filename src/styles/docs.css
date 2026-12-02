@@ -116,7 +116,12 @@
 
   --sl-text-body: 1rem;
   --sl-line-height: 1.75;
-  --sl-content-width: 40rem;
+  /* Fluid width (see "fluid content width" below): ONE column for everything (text, code,
+     tables, diagrams), so all blocks share the same left and right edges. It takes the room it
+     has, up to --docs-column-width (about 87 characters of Inter per line, comfortable to read),
+     centred in whatever space the sidebars leave. Wider code and tables scroll inside their card. */
+  --docs-column-width: 52rem;
+  --sl-content-width: var(--docs-column-width);
   --sl-nav-height: 4.5rem;
   --sl-sidebar-width: 17.5rem;
 
@@ -580,6 +585,96 @@ pre,
   site-search button[data-open-modal]:hover,
   .pagination-links a:hover,
   :root:root .docs-page-tools button:hover {
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------- collapsible sidebars */
+/* src/components/SidebarToggle.astro sets data-docs-nav / data-docs-toc="collapsed" on <html>
+   (remembered per visitor). These rules only apply where the sidebars are columns: the menu
+   from 50rem, "On this page" from 72rem. Phones keep Starlight's drawer and dropdown untouched.
+   Starlight's own layout rules live in a cascade layer, so these unlayered rules win. */
+.docs-sidebar-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: var(--docs-outline) solid var(--docs-line);
+  border-radius: 10px;
+  background: var(--docs-surface-raised);
+  color: var(--sl-color-white);
+  box-shadow: 2px 2px 0 0 var(--docs-shadow);
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+.docs-sidebar-toggle:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 0 var(--docs-shadow-pop);
+}
+/* A collapsed sidebar shows its toggle "pressed": butter fill with ink, like a selected chip. */
+.docs-sidebar-toggle[aria-expanded='false'] {
+  background: var(--pf-butter);
+  color: var(--pf-ink);
+}
+
+@media (min-width: 50rem) {
+  .sidebar-pane {
+    transition: transform 200ms ease, visibility 200ms;
+  }
+  .main-frame {
+    transition: padding-inline-start 200ms ease;
+  }
+  html[data-docs-nav='collapsed'] .sidebar-pane {
+    transform: translateX(-100%);
+    /* Hidden, not just moved: links in a collapsed menu are skipped by Tab and screen readers. */
+    visibility: hidden;
+  }
+  html[data-docs-nav='collapsed'][data-has-sidebar] {
+    --sl-content-inline-start: 0rem;
+  }
+}
+
+/* ---------------------------------------------------------------- fluid content width */
+/* Starlight centres a fixed-width column between the sidebars and splits the spare room into
+   margins. Here the column takes every bit of room the sidebars leave (more when one or both
+   are collapsed, or when the reader zooms out), centred up to --docs-column-width. Scoped to the
+   content panels: Starlight also uses .sl-container inside the "On this page" column. */
+.content-panel .sl-container {
+  max-width: var(--docs-column-width);
+  margin-inline: auto;
+}
+@media (min-width: 72rem) {
+  html[data-has-toc] .right-sidebar-container {
+    width: var(--sl-sidebar-width);
+  }
+  html[data-has-sidebar][data-has-toc] .main-pane {
+    width: calc(100% - var(--sl-sidebar-width));
+  }
+  html[data-has-toc] .main-pane .sl-container {
+    margin-inline: auto;
+  }
+  html[data-docs-toc='collapsed'] .right-sidebar-container {
+    display: none;
+  }
+  html[data-docs-toc='collapsed'][data-has-toc] .main-pane {
+    width: 100%;
+  }
+}
+/* Every block stays inside the one column and starts at its left edge: a table narrower than
+   the column keeps its natural width but lines up with the text, never floating in the middle. */
+.sl-markdown-content > table {
+  margin-inline: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-pane,
+  .main-frame,
+  .docs-sidebar-toggle {
+    transition: none;
+  }
+  .docs-sidebar-toggle:hover {
     transform: none;
   }
 }

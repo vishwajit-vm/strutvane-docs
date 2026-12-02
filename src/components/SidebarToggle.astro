@@ -1,0 +1,95 @@
+---
+/**
+ * A button that hides or shows one of the two desktop sidebars: the left menu (`nav`) or the
+ * right "On this page" column (`toc`). Used twice in Header.astro.
+ *
+ * How it works:
+ * - The state lives on <html> as `data-docs-nav="collapsed"` / `data-docs-toc="collapsed"`, so
+ *   CSS (src/styles/docs.css, "collapsible sidebars") does the layout and nothing jumps.
+ * - It is remembered per visitor in localStorage (`docs:nav`, `docs:toc`). The inline script in
+ *   astro.config.ts `head` applies it before the first paint; storage errors are ignored (private
+ *   windows, blocked storage), so the page simply opens with both sidebars shown.
+ * - Keyboard: `[` toggles the menu, `]` toggles "On this page" (not while typing in a field).
+ * - Desktop only: phones keep Starlight's own menu drawer and "On this page" dropdown, so the
+ *   buttons are hidden there and the saved state has no effect.
+ */
+interface Props {
+  side: 'nav' | 'toc'
+}
+const { side } = Astro.props
+const label = side === 'nav' ? 'menu' : '“On this page”'
+const key = side === 'nav' ? '[' : ']'
+const controls = side === 'nav' ? 'starlight__sidebar' : 'docs-on-this-page'
+---
+
+<button
+  type="button"
+  class:list={['docs-sidebar-toggle', `docs-sidebar-toggle--${side}`]}
+  data-docs-sidebar-toggle={side}
+  aria-controls={controls}
+  aria-expanded="true"
+  aria-keyshortcuts={key}
+  title={`Hide ${label} (${key})`}
+  data-label={label}
+  data-key={key}
+>
+  <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+    {side === 'nav' ? <path d="M9 4v16"></path> : <path d="M15 4v16"></path>}
+  </svg>
+  <span class="sr-only">{`Hide ${label}`}</span>
+</button>
+
+<script>
+  type Side = 'nav' | 'toc'
+  const root = document.documentElement
+
+  const isCollapsed = (side: Side): boolean => root.dataset[side === 'nav' ? 'docsNav' : 'docsToc'] === 'collapsed'
+
+  /** Keeps every button's state, label and tooltip in step with <html>. */
+  const syncButtons = (): void => {
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-docs-sidebar-toggle]')) {
+      const side = button.dataset['docsSidebarToggle'] as Side
+      const collapsed = isCollapsed(side)
+      const action = collapsed ? 'Show' : 'Hide'
+      button.setAttribute('aria-expanded', String(!collapsed))
+      button.title = `${action} ${button.dataset['label'] ?? ''} (${button.dataset['key'] ?? ''})`
+      const text = button.querySelector('.sr-only')
+      if (text) text.textContent = `${action} ${button.dataset['label'] ?? ''}`
+    }
+  }
+
+  const toggle = (side: Side): void => {
+    const attribute = side === 'nav' ? 'docsNav' : 'docsToc'
+    const collapsed = !isCollapsed(side)
+    if (collapsed) root.dataset[attribute] = 'collapsed'
+    else delete root.dataset[attribute]
+    try {
+      localStorage.setItem(`docs:${side}`, collapsed ? 'collapsed' : 'open')
+    } catch {
+      // Storage blocked or full: the toggle still works for this page view.
+    }
+    syncButtons()
+  }
+
+  // The header renders once per page, but the module runs once; guard against double binding.
+  if (!root.dataset['docsTogglesReady']) {
+    root.dataset['docsTogglesReady'] = 'true'
+    document.addEventListener('click', (event) => {
+      const button = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-docs-sidebar-toggle]')
+      if (button) toggle(button.dataset['docsSidebarToggle'] as Side)
+    })
+    document.addEventListener('keydown', (event) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
+      if (event.key !== '[' && event.key !== ']') return
+      const target = event.target as HTMLElement | null
+      if (target && (target.isContentEditable || /^(input|textarea|select)$/i.test(target.tagName))) return
+      // Only where the sidebars exist as columns (the same breakpoints as the CSS).
+      if (event.key === '[' && !matchMedia('(min-width: 50rem)').matches) return
+      if (event.key === ']' && (!matchMedia('(min-width: 72rem)').matches || !('hasToc' in root.dataset))) return
+      event.preventDefault()
+      toggle(event.key === '[' ? 'nav' : 'toc')
+    })
+    syncButtons()
+  }
+</script>
