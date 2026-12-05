@@ -5,7 +5,7 @@
 ```bash
 cd spikes/15-versioned-docs-site
 npm install
-npm run dev                      # live preview of the current version: http://localhost:4321/strutvane-docs/docs/0.2.x/introduction/
+npm run dev                      # live preview of the current version: http://localhost:4321/strutvane-docs/docs/0.3.x/introduction/
 npm run dev -- --version 0.1.x   # live preview of another version
 npm run build                    # every version → dist/ (one Astro build per version, then merged)
 npm run preview                  # serve dist/ like GitHub Pages: http://localhost:4321/strutvane-docs/
@@ -143,6 +143,8 @@ Hub doc 19 (gate R7) makes the docs part of every change. **Any new feature, dep
 2. On `main`, add the `0.3` line to `versions.json` and set `current: "0.3"`; mark `0.2` as `security`.
 3. Add `'0.3.x': { git: { ref: 'origin/0.3.x', path: 'content' } }` to `docs.sources.ts`.
 4. The site workflow builds every line with a source, plus `main`, and deploys `dist/` to GitHub Pages. 0.2.x pages now show the "security fixes only" banner, and `/docs/latest/…` points at 0.3.x.
+
+**How 0.3 was actually added (2026-12-06):** no `0.3.x` branch exists in `strutvane-docs` yet, so `versions/0.3.x/` here started as a copy of `versions/0.2.x/` and `docs.sources.ts` reads it as a folder, like the other lines. `versions.json` makes 0.3 current (released 2026-12-05) and marks 0.2 **end of life**, not security-only, because 0.2 was only ever published as `0.2.0-next.N` pre-releases. The 0.2.x pages stay as they were.
 
 ## Findings
 
