@@ -10,7 +10,7 @@ The file below is synced from strutvane-tooling and is identical in every repo. 
 
 ## What this repo is
 
-The versioned documentation site for **Strutvane** (Starlight, one Astro build per version, merged into one site), live on Vercel at `https://strutvane-docs.vercel.app/` (primary link everywhere) and mirrored on GitHub Pages at `https://vishwajit-vm.github.io/strutvane-docs/` (`/docs/0.2.x/…` current, `/docs/0.1.x/…` end of life). The repo is `vishwajit-vm/strutvane-docs`. Locally it lives at `packages/docs/` inside the hub folder.
+The versioned documentation site for **Strutvane** (Starlight, one Astro build per version, merged into one site), live on Vercel at `https://strutvane-docs.vercel.app/` (primary link everywhere) and mirrored on GitHub Pages at `https://vishwajit-vm.github.io/strutvane-docs/` (`/docs/0.3.x/…` current, `/docs/0.2.x/…` and `/docs/0.1.x/…` end of life). The repo is `vishwajit-vm/strutvane-docs`. Locally it lives at `packages/docs/` inside the hub folder.
 
 **This repo is a deploy mirror.** The site is written in the hub at `spikes/15-versioned-docs-site/` and imported with `npm run sync` (`scripts/sync-from-hub.mjs`, committed snapshot only). Never edit pages, site code or dependencies here: the next sync overwrites them. Repo-owned files: `README.md`, `LICENSE`, `TRADEMARKS.md`, `CLAUDE.md`, `.gitignore`, `.gitattributes`, `.editorconfig`, `.claude/`, `.github/`, `scripts/sync-from-hub.mjs`, `scripts/v1-redirects.mjs`, `vercel.json`, `scripts/vercel-build.mjs` (+ its test).
 
@@ -18,7 +18,7 @@ The versioned documentation site for **Strutvane** (Starlight, one Astro build p
 
 ## Branches
 
-- `main`: the versioned site; both versions build from `versions/<branch>/` (why: README "Branches"). Push = deploy.
+- `main`: the versioned site; every version builds from `versions/<branch>/` (why: README "Branches"). Push = deploy.
 - `0.1.x`: the original v1 site, frozen with its history. Not deployed. Old v1 URLs redirect to `/docs/0.1.x/` (`scripts/v1-redirects.mjs`).
 
 ## Commands (npm)

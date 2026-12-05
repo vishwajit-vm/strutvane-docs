@@ -254,7 +254,7 @@ export type BannerTone = 'available' | 'progress' | 'proposed' | 'shelved' | 're
  *
  * @example
  * ```ts
- * statusBanner(redis) // { tone: 'proposed', text: 'Proposed: planned for 0.3' }
+ * statusBanner(redis) // { tone: 'proposed', text: 'Proposed: planned before 1.0' }
  * statusBanner(core)  // { tone: 'retired', text: 'Retired: use @strutvane/framework/core instead' }
  * ```
  */
@@ -265,13 +265,13 @@ export function statusBanner(entry: PackageEntry): { readonly tone: BannerTone; 
     case 'preview':
       return { tone: 'progress', text: 'Preview: published for trying out; it may still change' }
     case 'in-development':
-      return { tone: 'progress', text: 'In development for 0.2' }
+      return { tone: 'progress', text: 'In development' }
     case 'shelved':
       return { tone: 'shelved', text: 'Shelved' }
     case 'retired':
       return { tone: 'retired', text: `Retired: use ${entry.replacement ?? 'its replacement'} instead` }
     case 'planned':
-      if (entry.phase === 2) return { tone: 'proposed', text: 'Proposed: planned for 0.3' }
+      if (entry.phase === 2) return { tone: 'proposed', text: 'Proposed: planned before 1.0' }
       if (entry.phase === 3) return { tone: 'proposed', text: 'Proposed: planned for 1.0' }
       return { tone: 'proposed', text: `Proposed: planned for a later release (phase ${entry.phase ?? '?'})` }
   }
@@ -285,12 +285,12 @@ export interface PackageMenuGroup {
 
 /**
  * The Packages part of the menu, grouped by status in the order readers look for things:
- * Overview, Core, Designs, Coming in 0.3, Planned for 1.0, one "Later" group per phase, Retired.
+ * Overview, Core, Designs, Next up, Planned for 1.0, one "Later" group per phase, Retired.
  * Empty groups are left out, and every entry lands in exactly one group.
  *
  * @example
  * ```ts
- * packageMenuGroups(data).map((group) => group.label) // ['Overview', 'Core', 'Designs', 'Coming in 0.3 (proposed)', …]
+ * packageMenuGroups(data).map((group) => group.label) // ['Overview', 'Core', 'Designs', 'Next up (proposed)', …]
  * ```
  */
 export function packageMenuGroups(data: PackagesData): PackageMenuGroup[] {
@@ -303,9 +303,9 @@ export function packageMenuGroups(data: PackagesData): PackageMenuGroup[] {
   const later = [4, 5, 6, 7, 8].map((phase) => ({ label: `Later (proposed): phase ${phase}`, items: planned(phase).map(item) }))
   const groups: PackageMenuGroup[] = [
     { label: 'Overview', items: [{ slug: 'packages/catalogue', label: 'Package Catalogue' }] },
-    { label: 'Core (in development for 0.2)', items: core.map(item) },
+    { label: 'Core', items: core.map(item) },
     { label: 'Designs', items: designs.sort((a, b) => Number(a.status === 'shelved') - Number(b.status === 'shelved')).map(item) },
-    { label: 'Coming in 0.3 (proposed)', items: planned(2).map(item) },
+    { label: 'Next up (proposed)', items: planned(2).map(item) },
     { label: 'Planned for 1.0 (proposed)', items: planned(3).map(item) },
     ...later,
     { label: 'Retired', items: data.packages.filter((entry) => entry.status === 'retired').map(item) },
@@ -326,7 +326,7 @@ export function packagePageMarkdown(entry: PackageEntry, docsUrl: (slug: string)
   if (entry.replacement !== null) lines.push(`**Use instead:** ${entry.replacement}`, '')
   if (entry.note !== undefined) lines.push(entry.note, '')
   if (entry.example !== null) {
-    lines.push(entry.status === 'retired' ? '**Before and after:**' : entry.status === 'in-development' ? '**What using it looks like** (names may still change before 0.2):' : '**What using it will look like** (a proposal; names may change):', '', `\`\`\`${entry.example.lang}`, entry.example.code, '\`\`\`', '')
+    lines.push(entry.status === 'retired' ? '**Before and after:**' : entry.status === 'in-development' ? '**What using it looks like** (names may still change):' : '**What using it will look like** (a proposal; names may change):', '', `\`\`\`${entry.example.lang}`, entry.example.code, '\`\`\`', '')
   }
   const facts = [
     entry.npm === null ? '' : `- **npm:** \`${entry.npm}\``,

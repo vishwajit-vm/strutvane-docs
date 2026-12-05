@@ -44,11 +44,11 @@ function pageSource(slug: string): string {
 }
 
 describe('packages data (src/data/packages.json)', () => {
-  it('lists the 47 packages of the master list exactly once each, plus the two launch designs', () => {
+  it('lists the 47 packages of the master list exactly once each, plus the two launch designs (available since 0.3)', () => {
     const numbers = data.packages.flatMap((entry) => (entry.checklist === null ? [] : [entry.checklist])).sort((a, b) => a - b)
     assert.deepEqual(numbers, Array.from({ length: 47 }, (_, index) => index + 1))
     for (const id of ['design-crisp', 'design-vivid']) {
-      assert.equal(data.packages.find((entry) => entry.id === id)?.status, 'in-development', id)
+      assert.equal(data.packages.find((entry) => entry.id === id)?.status, 'available', id)
     }
   })
 
