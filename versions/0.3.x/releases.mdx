@@ -1,0 +1,123 @@
+---
+title: Release Notes
+description: What a Strutvane version promises, the support table, and what is new, changed and deprecated in 0.3, with links to every new feature.
+---
+
+import SupportTable from '@docs-components/SupportTable.astro'
+
+This page sums up how Strutvane's versions work, shows the support table, and lists what is new, changed and deprecated in 0.3. A **version line** is a family of releases that never break each other: 0.3.0, 0.3.1 and 0.3.2 are the 0.3 line. The full policy is on [Versioning & Support](../versioning/).
+
+:::tip[Coming from Laravel?]
+It's Laravel's policy: one version number for the framework's core packages, a yearly major release from 1.0, **18 months of bug fixes and 2 years of security fixes**, and a support table on every version's Release Notes page. Before 1.0, each `0.N` line plays the role of a major. Docs for each line live at `/docs/<line>.x/`, like `laravel.com/docs/12.x/`.
+:::
+
+## Versioning in one minute
+
+- **Within a line, nothing breaks.** 0.3.0, 0.3.1 and 0.3.2 are the 0.3 line; `npm update` keeps you inside it safely.
+- **A new line may break.** Before 1.0 each `0.N` line plays the role of a major; every breaking change is in the [upgrade guide](../upgrade/).
+- **The core packages share one number.** Framework, auth, ui, the designs and the installer release together; add-ons have their own versions.
+- **Plain version numbers on `latest`.** From 0.3, every release is a plain `0.x.y` version on npm's `latest` tag: `npm install @strutvane/framework` gets the newest one. There are no more `-next.N` pre-releases and no `@next` tag to remember.
+- **Each line has its own docs**, at `/docs/<line>.x/`, with a version switcher at the top of the menu.
+
+The full rules (support windows, branches, dist-tags, where fixes go, how deprecations and retirements work) are on [Versioning & Support](../versioning/).
+
+<SupportTable />
+
+This table is generated from the project's one support table (`versions.json`) every time the docs are built, so it is the same, and current, in every version of these docs.
+
+## What's new in Strutvane 0.3
+
+0.3 is the **background work** release. Strutvane 0.2 gave you Laravel's request flow; 0.3 adds what happens *outside* the request: jobs, mail, notifications, a timetable and a real cache. If your app is on 0.2, read the [upgrade guide](../upgrade/) first: the API moved from `/api/v1` to `/api`.
+
+On npm today, all **available** as plain 0.3 releases: [`@strutvane/framework`](../packages/catalogue/#pkg-framework), [`@strutvane/auth`](../packages/catalogue/#pkg-auth), [`@strutvane/ui`](../packages/catalogue/#pkg-ui), the designs [`@strutvane/design-crisp`](../packages/catalogue/#pkg-design-crisp) and [`@strutvane/design-vivid`](../packages/catalogue/#pkg-design-vivid), and the installer [`create-strutvane`](../packages/catalogue/#pkg-create-strutvane). Create a new app with `@latest`:
+
+```bash
+npm create strutvane@latest my-app
+```
+
+### New in 0.3
+
+**Queues.** Move slow work out of the request into jobs that a worker runs in the background, with retries and backoff, timeouts, unique jobs, chains, batches, `afterCommit` dispatch and a transactional outbox. The team (tenant) of the request is restored in the worker. Jobs carry plain, signed JSON: no code and no secrets travel. The `database` connection works on SQLite, PostgreSQL, MySQL and MariaDB; `sync` runs a job straight away. See [Queues](../queues/).
+
+```bash
+node strut queue:table
+node strut migrate
+node strut queue:work
+```
+
+**Mail.** Mailable classes, `Mail.to(…).send()`, attachments, `Mail.fake()` in tests and `node strut mail:test <to>`. The `smtp` transport needs no extra package and refuses plain text to a remote server outside local development. Settings come from the familiar `MAIL_*` keys. See [Mail](../mail/).
+
+**Notifications.** One class, several channels: `mail`, `database` (the `notifications` table, kept per team) and `broadcast` for a realtime add-on. Rate limits, `afterCommit`, languages, queued delivery and `Notification.fake()`, plus `notificationRoutes()` for an in-app bell's API. See [Notifications](../notifications/).
+
+**Task scheduling.** Your timetable lives in code (`routes/console.ts`): commands, jobs and small functions on a cron expression or helpers like `daily()`, with time zones, `withoutOverlapping()` and `onOneServer()`. One cron entry runs `node strut schedule:run` every minute. See [Task Scheduling](../scheduling/).
+
+**A real cache.** `Cache.remember()`, tags, atomic locks, `flexible()` (stale-while-revalidate) and a `RateLimiter`, on the `file`, `database` or `memory` store. Keys are kept **per team** automatically, so one tenant's cached numbers can never reach another. See [Cache](../cache/).
+
+**`make:controller`.** `node strut make:controller PostController --resource` writes a `ResourceController` you own. Name it after the model and `node strut migrate` uses it instead of the generated controller. See [Controllers](../controllers/#generating-controllers).
+
+**Accounts from the command line.** `node strut auth:user:create --email … --role admin --verified` makes an account that can sign in straight away. See [Authentication](../authentication/#creating-accounts-from-the-command-line).
+
+**Common passwords are refused.** New apps refuse common passwords everywhere a password is set (`passwords.rejectCommon` in `config/auth.ts`, on by default). See [Passwords](../passwords/#breached-and-common-passwords).
+
+### Changed in 0.3
+
+**The API lives under `/api`, like Laravel.** 0.2 apps served their API at `/api/v1`. A 0.3 app serves it at `/api`, and `@strutvane/auth` at `/api/auth`. Versioned URLs are still possible, and opt-in: wrap routes in a group with a prefix ([Routing](../routing/#versioned-apis)).
+
+**`/` is the UI.** In an app with a UI, `/` shows the sign-in page and then the admin's home page, which links to every section you may open. API-only apps keep a welcome page.
+
+**Safer server defaults.** The Node server has slow-client and connection limits (request headers within 15 seconds, at most 1024 open connections, and more), set with the `SERVER_*` keys in `.env`. Responses meant for one user get `Cache-Control: no-store`.
+
+**Plain version numbers.** Every core package is a plain `0.3.x` on `latest`, and new apps depend on `^0.3.0`.
+
+### Deprecated in 0.3
+
+Nothing new is deprecated in 0.3. The [Deprecations](../deprecations/) page lists what is still on its way out.
+
+### Removed and retired in 0.3 (with replacements)
+
+No API was removed in 0.3. Two release habits and one default were retired:
+
+| Retired | Use instead |
+|---|---|
+| `-next.N` pre-releases (`0.2.0-next.6`) | Plain versions (`0.3.0`, `0.3.1`, …) on `latest` |
+| The `next` dist-tag (`npm create strutvane@next`) | `@latest`, or no tag at all |
+| `/api/v1` as the default API prefix | `/api`, like Laravel; a version in the URL is opt-in ([Routing](../routing/#versioned-apis)) |
+
+The [upgrade guide](../upgrade/) shows what to change in an existing app.
+
+### Not in 0.3 yet
+
+Some things the 0.2 docs announced "for 0.3" didn't make it. Their pages mark them **Not yet available**: `Queue.fake()`, `make:job`, `make:mail` and `make:notification`, the `queue:listen` and `queue:monitor` commands, React mail templates, the Resend, Postmark and SES mail drivers, the failover mailer, a bell component in `@strutvane/ui`, `Cache.memo()`, `model:prune`, and `@strutvane/redis` as an installer choice.
+
+Pages that haven't been re-checked for 0.3 yet still carry boxes titled **"Status note from 0.2"**. They describe what was true when 0.2 was being built. When such a note and the code disagree, the package's README and CHANGELOG win.
+
+## Common mistakes
+
+### `npm update` didn't move me to the next line
+
+**Why:** a 0.2 range such as `^0.2.0-next.6` never matches 0.3. That's on purpose: a new line may break things, so you move to it deliberately.
+**Fix:** follow the [upgrade guide](../upgrade/), then change the ranges of the core packages together:
+
+```json title="package.json"
+"@strutvane/framework": "^0.3.0"
+```
+
+### My new app still serves `/api/v1`
+
+**Why:** it was made by a 0.2 installer, for example from a cached `npm create strutvane` run.
+**Fix:** create new apps with `@latest`, and move an existing app with the [upgrade guide](../upgrade/):
+
+```bash
+npm create strutvane@latest my-app
+```
+
+### I'm reading the docs for the wrong version
+
+**Why:** a search engine or an old link took you to another line's docs.
+**Fix:** use the version switcher at the top of the page; it keeps you on the same page when it exists. Links that start with `/docs/latest/` always go to the current line.
+
+## Next steps
+
+- [Versioning & Support](../versioning/): branches, dist-tags, support windows and deprecations.
+- [Upgrade Guide](../upgrade/): moving from 0.2 to 0.3.
+- [Package Catalogue](../packages/catalogue/): every package and its status.
