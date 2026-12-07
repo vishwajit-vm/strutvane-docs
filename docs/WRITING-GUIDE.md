@@ -11,7 +11,7 @@ This is how every Strutvane docs page is written. It applies to every "real" pag
 - **Explain every new word the first time it appears**, in the same sentence or the next one. "A **migration** is a small file that describes one change to your database." After that, use the word freely. Bold it the first time.
 - **No "simply", "just", "obviously", "easy".** If it were obvious, nobody would read the page.
 - **Friendly and warm.** Talk to the reader like a helpful teammate: encourage, never blame. "If you see this error, don't worry: it means…" beats "This error occurs when the user…".
-- **Strutvane on its own terms.** Never compare Strutvane with another framework or name one (no "like X", no "X's equivalent"). Explain each idea from scratch, so nobody needs to know another tool first. `test/content.test.ts` fails if the word "Laravel" appears in any docs page.
+- **Strutvane on its own terms.** Never compare Strutvane with another framework or name one (no "like X", no "X's equivalent"). Explain each idea from scratch, so nobody needs to know another tool first. `test/content.test.ts` and `test/site.test.ts` check this on every page.
 - **Say why.** Every rule gets a reason in one sentence: "Columns live only in migrations, so the types, the database and the screens can't drift apart."
 - **Be honest about what exists.** Anything not built yet gets a `:::caution[Coming in 0.2]` box. Never document an API that isn't in the blueprint or a spike.
 

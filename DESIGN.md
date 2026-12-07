@@ -1,4 +1,4 @@
-# Spike 15: A versioned, Laravel-style docs site
+# Spike 15: A versioned docs site
 
 **Date:** 2026-11-14. **Environment:** Windows 11, Node v24.21.0, npm 11.19.0, Astro 7.4.11, Starlight 0.43.0, Pagefind 1.6.0 (bundled by Starlight).
 
@@ -16,18 +16,18 @@ npm run verify                   # build + link check (all versions) + type chec
 
 ## Question
 
-What should Strutvane's new docs site be, so that it works like Laravel's docs (chronological menu, one docs branch per version, `/docs/{version}/{page}`, version switcher, "old version" banner, search, "Copy as Markdown"), deploys to GitHub Pages, and follows the versioning design (ADR-0020, `versions.json`)?
+What should Strutvane's new docs site be, so that it works like the best framework docs we studied (chronological menu, one docs branch per version, `/docs/{version}/{page}`, version switcher, "old version" banner, search, "Copy as Markdown"), deploys to GitHub Pages, and follows the versioning design (ADR-0020, `versions.json`)?
 
 ## Answer
 
 **Starlight, built once per version (per branch), merged into one static site.** The prototype builds 0.2.x (current, 110 pages, 41 of them full guides) and 0.1.x (end of life, 8 pages imported from the old site) into one GitHub Pages-ready `dist/`. Every internal link in both versions is checked (19,000+ links, 346 HTML pages, including switcher targets and redirects), and 101 tests pass, including a check that every full page follows the writing guide.
 
-### What Laravel's docs do (studied 2026-11-14)
+### What the reference docs site does (a widely used PHP framework's docs, studied 2026-11-14)
 
-- **Menu in learning order** from one file per branch (`documentation.md` on `laravel/docs`): Prologue → Getting Started → Architecture Concepts → The Basics → Digging Deeper → Security → Database → Eloquent ORM → AI → Testing → Packages.
+- **Menu in learning order** from one file per branch (`documentation.md` in its docs repository): Prologue → Getting Started → Architecture Concepts → The Basics → Digging Deeper → Security → Database → ORM → AI → Testing → Packages.
 - **One docs branch per version** (`12.x`, `13.x`, `master`). Contributions go to the branch of the version they describe; the next release's docs go to `master`.
-- **URLs** `/docs/{branch}/{page}`. Since 2026, laravel.com serves them at `/framework/docs/{branch}/{page}` (301 from the old path), and the unversioned `/docs/{page}` is the current version.
-- **Old versions** show "WARNING You're browsing the documentation for an old version of Laravel. Consider upgrading your project to Laravel 13.x", linking to the same page.
+- **URLs** `/docs/{branch}/{page}`. Since 2026 the site serves them under a `/framework` prefix (301 from the old path), and the unversioned `/docs/{page}` is the current version.
+- **Old versions** show a warning that you are reading an old version, with a link to the same page in the current one.
 - Search, "On this page", "Copy as markdown", and an agent playbook (`/for/agents`).
 - **Lesson:** the support table is copied into each branch's `releases.md`, and `master` still showed the 12.x table on 2026-11-14 (versioning design §1.1). We render ours from `versions.json` in every build instead.
 
@@ -35,7 +35,7 @@ What should Strutvane's new docs site be, so that it works like Laravel's docs (
 
 | Option | Versioning model | Search | Fit |
 |---|---|---|---|
-| **Starlight, one build per branch, merged** (chosen) | Each version is its own Astro build at `/docs/{branch}/`, from its branch's content | Pagefind per version, so results are always from the version you're reading | Matches Laravel's branch model and ADR-0020 §10. Old versions never have to build with today's site code. Reuses the existing Starlight site, theme and know-how. |
+| **Starlight, one build per branch, merged** (chosen) | Each version is its own Astro build at `/docs/{branch}/`, from its branch's content | Pagefind per version, so results are always from the version you're reading | Matches the reference site's branch model and ADR-0020 §10. Old versions never have to build with today's site code. Reuses the existing Starlight site, theme and know-how. |
 | Starlight + `starlight-versions` 0.10.2 | Snapshot folders in one build; current version unversioned | One shared index | Every version must build with today's toolchain forever; URLs don't follow branch names. (Rejected by ADR-0020 too.) |
 | Docusaurus versioned docs | `versioned_docs/version-x` snapshots | Algolia by default; local search via a plugin | Same snapshot model, React/MDX rewrite of the existing site, heavier. |
 | VitePress | None built in | MiniSearch, not Pagefind | Would need the same per-build merge, plus a Vue rewrite. |
@@ -50,7 +50,7 @@ Starlight already gives: dark mode, friendly typography, "On this page", Express
 | `/strutvane-docs/docs/0.2.x/installation.md` | The same page as clean Markdown ("Copy as Markdown") |
 | `/strutvane-docs/docs/0.2.x/llms.txt`, `llms-full.txt` | Per-version index and full text for AI tools |
 | `/strutvane-docs/docs/latest/{page}/` | Redirect to the current line (stable links for READMEs) |
-| `/strutvane-docs/docs/{page}/` | Redirect to the current line (like Laravel's unversioned URLs) |
+| `/strutvane-docs/docs/{page}/` | Redirect to the current line (unversioned URLs always mean the current line) |
 | `/strutvane-docs/`, `/strutvane-docs/docs/` | Redirect to the current line's Introduction |
 | `/strutvane-docs/docs/main/…` | Previews of the next line (supported; enable by adding `main` to `docs.sources.ts`) |
 | `/strutvane-docs/versions.json` | The support table, for tools (`node strut about`, the installer) |
@@ -60,7 +60,7 @@ On a custom domain, build with `DOCS_SITE=https://strutvane.dev DOCS_BASE=/` and
 ### How versions map to code branches
 
 - **`versions.json`** (the ADR-0020 support table, on `main`) decides which lines exist, which is current, and each line's status. It drives the switcher labels, the banners and the support table on every version's Release Notes page.
-- **`docs.sources.ts`** says where each branch's Markdown is read from. Here they are folders (`versions/0.2.x`, `versions/0.1.x`). In the real `strutvane-docs` repo (laid out like `laravel/docs`), each line has a branch (`0.2.x`, `0.1.x`, `main`) with its pages in `content/`, and released lines are read with `{ git: { ref: 'origin/0.2.x', path: 'content' } }` (`git ls-tree` + `git show`, no checkout; tested against a real temporary repo).
+- **`docs.sources.ts`** says where each branch's Markdown is read from. Here they are folders (`versions/0.2.x`, `versions/0.1.x`). In the real `strutvane-docs` repo (one branch per docs line), each line has a branch (`0.2.x`, `0.1.x`, `main`) with its pages in `content/`, and released lines are read with `{ git: { ref: 'origin/0.2.x', path: 'content' } }` (`git ls-tree` + `git show`, no checkout; tested against a real temporary repo).
 - **Each version's own `navigation.json`** (our `documentation.md`) lives next to its pages, so each version keeps its own menu.
 - **Edit this page** points at the file on that version's branch (`strutvane-docs/edit/0.2.x/content/installation.mdx`). End-of-life versions are frozen and have no edit link.
 - **Build contract for a branch:** `DOCS_VERSION=0.2.x DOCS_MANIFEST=manifest.json astro build`. The manifest (every version's page list + the support table) is computed once on `main` and handed to each branch build, because a branch can't see the others. That is exactly what `npm run build` does locally.
@@ -83,11 +83,11 @@ On a custom domain, build with `DOCS_SITE=https://strutvane.dev DOCS_BASE=/` and
 - **0.2.x, "being written" pages:** every other menu entry, including all 28 first-party packages, each with an accurate 2–3 line summary. The package pages were never committed before (the hub's `.gitignore` ignores every `packages/` folder); this folder's `.gitignore` now keeps them.
 - **0.1.x:** What is Strutvane?, Quick start, Project structure, Environment variables, Models and fields, Migrations and CLI commands, copied from `packages/docs` with links flattened, plus a short Release Notes page with the live support table.
 
-## Design: Laravel's reading experience, Strutvane's look
+## Design: a proven reading experience, Strutvane's look
 
-Measured on 2026-11-14 at `laravel.com/docs/13.x/installation` (1440 × 900, dark theme, computed styles). We copy the **layout, spacing, type scale and behaviour**. We don't copy the brand: no Laravel logo, red, fonts, CSS, images or wording.
+Measured on 2026-11-14 on the reference docs site's installation page (1440 × 900, dark theme, computed styles). We copy the **layout, spacing, type scale and behaviour**. We don't copy the brand: no logo, colours, fonts, CSS, images or wording.
 
-| Part | Laravel's docs | Strutvane's docs |
+| Part | Reference docs site | Strutvane's docs |
 |---|---|---|
 | **Top bar** | Full width, about 100px tall with a hairline under it. Logo on the left, a wide search box in the middle (`⌘K`), "Version 13.x" select on the right, then a theme icon. | `Header.astro`: wordmark on the left (its column is as wide as the menu, so search lines up with the text), search in the middle (`Ctrl K`), then the version select, GitHub and the theme toggle. It's 4.5rem tall on paper, with a 1.6px ink rule under it; search and the version select are outlined pills. |
 | **Left menu** | About 273px. Groups in learning order (Prologue → … → Packages). Only the group you're reading is open; group names are bold and bright, links muted; the current page has a coloured bar on its left. | Starlight's sidebar, 17.5rem, with every group `collapsed`: Starlight opens the group holding the current page by itself. A paper panel with an ink edge, apart from the dotted page. Bold group names in Bricolage Grotesque; muted links; the current page is an orange pill with ink text. On desktop (≥50rem) a header button or the `[` key hides it (`SidebarToggle.astro`; remembered in `localStorage` as `docs:nav`, applied before first paint by the inline script in `astro.config.ts`). |
@@ -106,7 +106,7 @@ Measured on 2026-11-14 at `laravel.com/docs/13.x/installation` (1440 × 900, dar
 
 ## Writing standard
 
-[docs/WRITING-GUIDE.md](docs/WRITING-GUIDE.md) sets the rules: plain words, every new term explained, a "Coming from Laravel?" box, the smallest example with "What you'll see", every way to use a feature from small to advanced, OS and Docker differences, `## Common mistakes` with the exact error text and the fix, and "Coming in 0.2" for anything not built. `test/content.test.ts` enforces the checkable parts on every full page: a fenced code example, the Laravel box, a Common mistakes section, npm-only commands, and stubs that stay short.
+[docs/WRITING-GUIDE.md](docs/WRITING-GUIDE.md) sets the rules: plain words, every new term explained, an "In short" box, no other framework named, the smallest example with "What you'll see", every way to use a feature from small to advanced, OS and Docker differences, `## Common mistakes` with the exact error text and the fix, and "Coming in 0.2" for anything not built. `test/content.test.ts` enforces the checkable parts on every full page: a fenced code example, the "In short" box, a Common mistakes section, no page naming another framework, npm-only commands, and stubs that stay short.
 
 ## Layout
 
@@ -130,7 +130,7 @@ Measured on 2026-11-14 at `laravel.com/docs/13.x/installation` (1440 × 900, dar
 
 Hub doc 19 (gate R7) makes the docs part of every change. **Any new feature, deprecation, retirement, repository archive or version bump updates all four of these in the same change**, never in a follow-up:
 
-1. **The packages data**, `src/data/packages.json`: the entry's `status`, `phase`, `since` (the line the new status starts in), `replacement` (required when retired), `repo` and `docs`. A new package gets a new entry (with its `title`, `laravel` equivalent and `example`), then `npm run packages:pages` writes its page; the menu picks it up by itself.
+1. **The packages data**, `src/data/packages.json`: the entry's `status`, `phase`, `since` (the line the new status starts in), `replacement` (required when retired), `repo` and `docs`. A new package gets a new entry (with its `title` and `example`), then `npm run packages:pages` writes its page; the menu picks it up by itself.
 2. **What's new**, the `## What's new in Strutvane 0.N` section of `versions/<branch>/releases.mdx`: link every entry whose `since` is that line (`../packages/catalogue/#pkg-<id>`), under "New", `### Deprecated in 0.N` or `### Removed and retired in 0.N (with replacements)`.
 3. **The versions data**, `versions.json`: release dates, support windows, status and dist-tag of every line. The support table, the banners and the Versioning page's tables are generated from it.
 4. **The upgrade guide**, `versions/<branch>/upgrade.md`: before and after code and the likelihood of impact for anything that changes how an app is written. A deprecation also gets a line on the [Deprecations](versions/0.2.x/deprecations.md) page.
@@ -146,7 +146,7 @@ Hub doc 19 (gate R7) makes the docs part of every change. **Any new feature, dep
 
 **How 0.3 was actually added (2026-12-06):** no `0.3.x` branch exists in `strutvane-docs` yet, so `versions/0.3.x/` here started as a copy of `versions/0.2.x/` and `docs.sources.ts` reads it as a folder, like the other lines. `versions.json` makes 0.3 current (released 2026-12-05) and marks 0.2 **end of life**, not security-only, because 0.2 was only ever published as `0.2.0-next.N` pre-releases. The 0.2.x pages stay as they were.
 
-**How 0.4 was added (2026-12-07):** the same way. `versions/0.4.x/` started as a copy of `versions/0.3.x/`, and every page was then re-checked against the 0.4.0 packages (framework `v0.4.0`, auth, ui, designs and create-strutvane 0.4.0) and rewritten in friendlier words. `versions.json` makes 0.4 current (released 2026-12-06) and gives 0.3 security fixes until 2027-06-06. The same change took every mention of Laravel out of the site, in every line, including the catalogue's old "Laravel equivalent" field. `test/content.test.ts` and `test/site.test.ts` keep it that way.
+**How 0.4 was added (2026-12-07):** the same way. `versions/0.4.x/` started as a copy of `versions/0.3.x/`, and every page was then re-checked against the 0.4.0 packages (framework `v0.4.0`, auth, ui, designs and create-strutvane 0.4.0) and rewritten in friendlier words. `versions.json` makes 0.4 current (released 2026-12-06) and gives 0.3 security fixes until 2027-06-06. The same change took every comparison with another framework out of the site, in every line, including the catalogue's old "equivalent" field. `test/content.test.ts` and `test/site.test.ts` keep it that way.
 
 ## Findings
 
@@ -164,6 +164,6 @@ Hub doc 19 (gate R7) makes the docs part of every change. **Any new feature, dep
 ## Not done (next steps)
 
 - GitHub Actions workflow (matrix over `versions.json`, deploy to Pages). Not deployed, as asked.
-- Error-code pages (`/docs/errors/<code>`) and a Laravel → Strutvane cheat sheet (requested in SHARED-DESIGN).
+- Error-code pages (`/docs/errors/<code>`).
 - A runtime refresh of the switcher on frozen end-of-life builds (Finding 7).
 - Starlight warns that the optional `i18n` collection is empty. That's harmless.
