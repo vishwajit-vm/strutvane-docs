@@ -7,16 +7,6 @@ An **event** is a short announcement that something happened: "post 42 was publi
 
 The point is that the code that **emits** (sends) the event doesn't know who listens. Your `PostController` says "a post was published" and moves on; the mail, the cache and the search index each subscribe on their own. Adding a fourth reaction doesn't touch the controller at all.
 
-:::tip[Coming from Laravel?]
-It's Laravel's event system: `Event::dispatch()` becomes `events.emit()`, `Event::listen()` becomes `events.on()`, `Event::fake()` becomes `Event.fake()`, and listeners can be queued and run only after the database commits (`ShouldDispatchAfterCommit` becomes `afterCommit: true`). `event:list`, `event:cache` and `event:clear` keep their names.
-
-What's different:
-- An event is a **name plus plain data** (`'post.published'`, `{ postId }`), not a class. Names follow `resource.pastTenseVerb`.
-- **A failing listener never breaks the code that emitted the event, or the other listeners.** Its error is collected and logged.
-- Every event carries an id, the time, the team (tenant), the user who caused it and an **idempotency key**, so a listener that runs twice can tell.
-- Model events (`creating`, `saved`…) and observers belong to the ORM and come in 0.2; see [ORM: Getting Started](../orm/#model-events-and-observers).
-:::
-
 :::caution[Status note from 0.2]
 The **event bus** on this page (`on`, `once`, `emit`, `listenerCount`, error isolation, the event's id, time, tenant, actor and idempotency key) is **built in 0.1** (`@strutvane/core`, with tests) and is being moved into `@strutvane/framework`. It isn't released in its 0.2 form yet, so import paths may still move.
 
@@ -24,7 +14,7 @@ The **event bus** on this page (`on`, `once`, `emit`, `listenerCount`, error iso
 :::
 
 :::caution[Not yet available]
-In **phase 2 (0.3)**, application events get: listener classes and **discovery** (listeners found by folder, cached with `event:cache`), **queued listeners**, **subscribers**, the durable outbox, the `afterCommit: true` option for events you emit yourself, the `Event.fake()` test fake, and the `model.changed` event with a redacted diff. **Planned API (a sketch: names may change before 0.3):** `make:listener`, the `app/listeners/` folder and the listener class shape below follow Laravel; they're marked where they appear.
+In **phase 2 (0.3)**, application events get: listener classes and **discovery** (listeners found by folder, cached with `event:cache`), **queued listeners**, **subscribers**, the durable outbox, the `afterCommit: true` option for events you emit yourself, the `Event.fake()` test fake, and the `model.changed` event with a redacted diff. **Planned API (a sketch: names may change before 0.3):** `make:listener`, the `app/listeners/` folder and the listener class shape below aren't final; they're marked where they appear.
 :::
 
 ## The smallest example
@@ -248,7 +238,7 @@ export async function publish(postId: string): Promise<void> {
 **What you'll see:** listeners run right after the commit. If anything in the transaction throws, nothing is published **and** no listener runs. The same option exists on [jobs](../queues/#only-after-the-transaction-commits-aftercommit) and mail.
 
 :::caution[Not yet available]
-The `afterCommit` option for events you emit yourself is planned for 0.3 (Laravel parity: "Events after the DB commit"). In 0.2, the framework's own domain events are already dispatched after the commit, but an `emit()` you call inside `transaction()` is delivered immediately; emit after `transaction()` returns instead.
+The `afterCommit` option for events you emit yourself is planned for 0.3 (feature plan: "Events after the DB commit"). In 0.2, the framework's own domain events are already dispatched after the commit, but an `emit()` you call inside `transaction()` is delivered immediately; emit after `transaction()` returns instead.
 :::
 
 ## Listener classes and discovery

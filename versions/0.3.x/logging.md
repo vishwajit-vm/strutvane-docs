@@ -3,16 +3,10 @@ title: Logging
 description: Write log messages from your app, choose where they go (one file, a file per day, the terminal, Slack) from .env, follow them live with log:tail, and keep secrets out of them.
 ---
 
-A **log** is your app's diary: short messages it writes while it runs ("payment failed for invoice 42"), so you can find out later what happened. Strutvane's logging is built into the framework and works like Laravel's: you write `Log.info('…')` in your code, and **channels**, chosen in `.env`, decide where each message goes.
-
-:::tip[Coming from Laravel?]
-It's Laravel's logging, in TypeScript: `config/logging.ts` with the same drivers (`single`, `daily`, `stack`, `stderr`, `slack`, `null`, custom), the same `.env` keys (`LOG_CHANNEL`, `LOG_STACK`, `LOG_LEVEL`, `LOG_DAILY_DAYS`), the same eight levels, files in `storage/logs/`, and `Log::channel('x')` becomes `Log.channel('x')`. `php artisan pail` becomes `node strut log:tail`.
-
-Three differences: every process (queue worker, scheduler) writes **its own file** instead of sharing one, so files never get corrupted; **secrets are always redacted**, on every channel; and request bodies are never logged by default.
-:::
+A **log** is your app's diary: short messages it writes while it runs ("payment failed for invoice 42"), so you can find out later what happened. Strutvane's logging is built into the framework: you write `Log.info('…')` in your code, and **channels**, chosen in `.env`, decide where each message goes.
 
 :::caution[Status note from 0.2]
-Laravel-style channels are **decided** (ADR-0022, 2026-11-15) but **designed, not built yet**. What exists today is the 0.1 logging pipeline (redaction, a bounded queue, one file per process, rotation and clean shutdown; ADR-0015, measured in spike 09), which is being moved into `@strutvane/framework` and given channels. Names on this page follow ADR-0022 and may still change in small ways.
+Channels are **decided** (ADR-0022, 2026-11-15) but **designed, not built yet**. What exists today is the 0.1 logging pipeline (redaction, a bounded queue, one file per process, rotation and clean shutdown; ADR-0015, measured in spike 09), which is being moved into `@strutvane/framework` and given channels. Names on this page follow ADR-0022 and may still change in small ways.
 :::
 
 ## The smallest example
@@ -35,7 +29,7 @@ Read it as: the time, the environment (`local`), the level (`INFO`), your messag
 
 ## Levels
 
-Every message has a **level**: how serious it is. These are the eight levels from RFC 5424, the same as Laravel's, from most to least serious:
+Every message has a **level**: how serious it is. These are the eight levels from RFC 5424, from most to least serious:
 
 | Level | Use it when… | Example |
 |---|---|---|
@@ -109,7 +103,7 @@ try {
 logger().info('Invoice job finished')   // the same as Log.info(...)
 ```
 
-`report(error)` is Laravel's `report()`: it writes the error to the log the same way the error page would, without stopping your code.
+`report(error)` writes the error to the log the same way the error page would, without stopping your code.
 
 ## Channels: where messages go
 
@@ -212,7 +206,7 @@ The exact option names inside each channel (`path`, `days`, `level`, `url`) and 
 
 ## The two file formats
 
-`LOG_FORMAT=line` (the default) is readable in any text editor, like Laravel's:
+`LOG_FORMAT=line` (the default) is readable in any text editor:
 
 ```text
 [2026-11-15 10:22:01.123] local.ERROR: Payment failed {"invoice":42,"requestId":"…"}
@@ -242,11 +236,11 @@ The rules behind those names:
 - Retention (`LOG_DAILY_DAYS`) deletes **whole days**, never half a day.
 - `log:tail` and the log viewer **merge** all the files of a day by timestamp, so you still read one timeline.
 
-**Why one file per process?** Laravel lets every process append to the same file. The 0.1 measurements (spike 09) found that with several writers on one file, the size cap broke in 24 to 25 files out of every 28 to 30: files grew past their limit. Separate files keep the guarantee, and the names stay close to Laravel's.
+**Why one file per process?** Letting every process append to the same file sounds simpler, but the 0.1 measurements (spike 09) found that with several writers on one file, the size cap broke in 24 to 25 files out of every 28 to 30: files grew past their limit. Separate files keep the guarantee.
 
 ## Following logs live: `log:tail`
 
-`node strut log:tail` shows new messages as they're written, from every process, merged in time order. Like Laravel Pail, you can narrow it to some levels or one channel.
+`node strut log:tail` shows new messages as they're written, from every process, merged in time order. You can narrow it to some levels or one channel.
 
 ```bash
 node strut log:tail

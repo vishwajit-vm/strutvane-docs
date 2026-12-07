@@ -7,15 +7,6 @@ description: "Make sure people own the email address they signed up with: switch
 
 In Strutvane it's the `emailVerification` switch in `config/auth.ts`. The installer turns it on by default (question 6, "Extra sign-in security").
 
-:::tip[Coming from Laravel?]
-It's Laravel's `MustVerifyEmail` flow with the same URLs: the link is `/email/verify/{id}/{hash}?expires=…&signature=…`, `POST /email/verification-notification` resends it, and the `verified` middleware guards routes.
-
-What's different:
-- The `{hash}` is a **keyed** digest of the address (not a plain SHA-1), so nobody can compute it from an email alone.
-- Resending is throttled for you: **60 seconds** between mails and **6 per hour**.
-- With verification on, registration never reveals that an email is already taken.
-:::
-
 :::caution[Coming in 0.2]
 The verification flow is **proven in the auth prototype** (spike 20: signed links, edited, expired and other-user links, idempotent verify, resend throttling, and a fuzz test where any one-character change to a link is refused). It isn't released yet. The `verified` middleware, the "check your inbox" screen and the framework routes are designed, not built. The answers below are the **decided** ones: lowercase error codes, and bad links answered `403 invalid_signature` or `403 signature_expired` by the framework's one signer. The prototype still answers bad links with `422 INVALID_TOKEN` and signs them with its own 64-hex HMAC.
 :::
@@ -110,7 +101,7 @@ Show the `retry-after` seconds as a countdown on the button.
 
 ## Requiring a verified email on routes
 
-Use the `verified` middleware, Laravel's name:
+Use the `verified` middleware:
 
 ```ts title="routes/api.ts"
 import { defineRoutes, Route } from '@strutvane/framework'

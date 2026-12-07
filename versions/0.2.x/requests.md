@@ -5,20 +5,6 @@ description: "Read everything about the current request from one object, ctx: pa
 
 Every controller action, middleware and closure route receives one argument: **`ctx`**, the **HTTP context**. It holds everything about the current request: the URL, the parameters, the body, the headers, the signed-in user and the records found by route model binding.
 
-:::tip[Coming from Laravel?]
-`$request->input()`, `$request->query()`, `$request->user()`, `$request->route('post')` and an injected `Post $post` all live on one object:
-
-| Laravel | Strutvane |
-|---|---|
-| `$request->query('page')` | `ctx.query.get('page')` |
-| `$request->route('post')` (raw) | `ctx.param('post')` |
-| `Post $post` (bound) | `ctx.model(Post)` |
-| `$request->user()` | `ctx.user` / `ctx.requireUser()` |
-| `$request->all()` (JSON) | `await ctx.body()` |
-| `$request->expectsJson()` | `ctx.wantsJson()` |
-| `$request->ip()` | `ctx.ip` |
-:::
-
 ## The smallest example
 
 ```ts title="routes/api.ts"
@@ -176,7 +162,7 @@ export class NoteController extends Controller {
 }
 ```
 
-**What you'll see** for `{"text":"","pinned":true}`: a `422` with one issue for `text`; once `text` is valid, `pinned` is refused as an `unknown_field`, because fields the schema doesn't list are rejected (Laravel only does that when you ask). A form request can also say who may send it (`authorize(ctx)`) and tidy input first (`prepareForValidation`). Every option is on [Validation](../validation/).
+**What you'll see** for `{"text":"","pinned":true}`: a `422` with one issue for `text`; once `text` is valid, `pinned` is refused as an `unknown_field`, because fields the schema doesn't list are rejected. A form request can also say who may send it (`authorize(ctx)`) and tidy input first (`prepareForValidation`). Every option is on [Validation](../validation/).
 
 :::caution[Coming in 0.2]
 Planned in the parity matrix, not in the prototype yet:

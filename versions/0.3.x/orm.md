@@ -7,10 +7,6 @@ The **ORM** (object-relational mapper) is the part of Strutvane that turns datab
 
 Use the ORM whenever your own code (a controller, a seeder, a job) needs to read or change data. The generated CRUD API uses exactly the same models, so what you learn here also explains what the API does.
 
-:::tip[Coming from Laravel?]
-This is Eloquent. `class Post extends Model` becomes `class Post extends Model('posts', { fillable: [...] })`, and `$fillable`, `$hidden`, `$casts` and `$perPage` move into that options object (like Laravel 13's `#[Fillable]` and `#[Hidden]` attributes). Three differences: columns keep their migration names (`created_at`), there's no implicit lazy loading (JavaScript can't wait inside a property read, so you load relations with `with()`), and unknown or non-fillable fields **throw** instead of being dropped silently.
-:::
-
 ## Your first model
 
 Say a migration created a `posts` table with `title`, `slug`, `body`, `status`, `published_on`, `meta`, `author_id`, timestamps and soft deletes (see [Your First CRUD](../first-crud/)). This is a complete model for it:
@@ -75,7 +71,7 @@ You never configure these; they follow from your migrations.
 | `t.id()` | a growing whole number (`1`, `2`, `3`…) | the database |
 | `t.uuid('id').primary()` | a **UUIDv7** string like `'019a8b2c-6a7f-7b12-9d6f-2f8a4e0c9c11'` | the ORM, before the insert |
 
-A UUIDv7 is a random-looking id that still sorts by creation time, so new rows land at the end of the index (fast inserts) and `orderBy('id')` is creation order. It's also hard to guess, which makes it a good choice for ids in URLs. Laravel 13 uses the same kind by default.
+A UUIDv7 is a random-looking id that still sorts by creation time, so new rows land at the end of the index (fast inserts) and `orderBy('id')` is creation order. It's also hard to guess, which makes it a good choice for ids in URLs.
 
 A table without an `id` column can't have a model (pivot tables like `post_tag` don't need one). And the key of a saved row never changes; see Common mistakes.
 
@@ -134,7 +130,7 @@ do {
 Memory stays flat, because only 100 posts are loaded at a time. See [Pagination](../orm-pagination/) for how cursors work.
 
 :::caution[Status note from 0.2]
-Laravel's `chunk()`, `chunkById()`, `cursor()` and `lazy()` are designed as async iterators (`for await (const post of Post.query().cursor())`) over the same keyset pages, but they're not built yet. The loop above does the same job today.
+`chunk()`, `chunkById()`, `cursor()` and `lazy()` are designed as async iterators (`for await (const post of Post.query().cursor())`) over the same keyset pages, but they're not built yet. The loop above does the same job today.
 :::
 
 ## Creating rows
@@ -231,7 +227,7 @@ Bulk deletes (`Post.query().where(...).delete()`) and `Post.destroy([1, 2, 3])` 
 **Pruning** means deleting rows you no longer need on a schedule, like posts soft-deleted more than 30 days ago.
 
 :::caution[Not yet available]
-A `prunable()` method on the model (the query of rows to delete) plus a scheduled `node strut model:prune` command, like Laravel's `Prunable`, is not available yet. Until then, a scheduled job can query the rows and `forceDelete()` them.
+A `prunable()` method on the model (the query of rows to delete) plus a scheduled `node strut model:prune` command, is not available yet. Until then, a scheduled job can query the rows and `forceDelete()` them.
 :::
 
 ## Turning models into JSON
@@ -291,7 +287,7 @@ A method or getter must not have the same name as a column (see Common mistakes)
 
 ## Model events and observers
 
-A **model event** is a hook that runs when a model is created, updated, deleted or restored, like "send a welcome mail after a user is created". An **observer** is a class that groups those hooks for one model. They follow Laravel's names (`creating`, `created`, `updating`, `updated`, `saving`, `saved`, `deleting`, `deleted`, `restoring`, `restored`), and "after" events inside a transaction wait for the commit.
+A **model event** is a hook that runs when a model is created, updated, deleted or restored, like "send a welcome mail after a user is created". An **observer** is a class that groups those hooks for one model. They use the familiar names (`creating`, `created`, `updating`, `updated`, `saving`, `saved`, `deleting`, `deleted`, `restoring`, `restored`), and "after" events inside a transaction wait for the commit.
 
 :::caution[Status note from 0.2]
 Events and observers are designed but not built yet. The full guide (hooks on the model, `make:observer`, the order events fire in, transactions, `saveQuietly()`) is on [Events & Observers](../orm-events/).
@@ -327,12 +323,12 @@ Tenancy is on only in apps created with teams (`enabled: true` in `config/tenanc
 
 **Strict mode** means "fail loudly in development instead of quietly doing something slow or wrong". Part of it is always on:
 
-- **Unknown and non-fillable fields throw** (Laravel's `preventSilentlyDiscardingAttributes`), in every environment. See [Mass Assignment](../orm-mass-assignment/).
+- **Unknown and non-fillable fields throw**, in every environment. See [Mass Assignment](../orm-mass-assignment/).
 - **Lazy loading inside a list throws** `LazyLoadingError` outside production (`preventLazyLoading`). See [Relationships](../orm-relationships/).
 - **Unknown column names throw** with a "did you mean", in `where()`, `sort()`, `filter()` and `search()`.
 
 :::caution[Status note from 0.2]
-`Model.strict()`, one switch that also refuses reading an attribute that wasn't selected (Laravel's `preventAccessingMissingAttributes`), and a development warning when the same query runs more than 5 times in one request, are designed but not built yet.
+`Model.strict()`, one switch that also refuses reading an attribute that wasn't selected, and a development warning when the same query runs more than 5 times in one request, are designed but not built yet.
 :::
 
 ### Seeing every query

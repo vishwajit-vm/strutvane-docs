@@ -10,12 +10,6 @@ Sooner or later some code throws an error. Strutvane catches every error thrown 
 
 You don't have to set anything up. This page shows what you'll see, and how to change it.
 
-:::tip[Coming from Laravel?]
-The developer page is Strutvane's Ignition (with a **"Copy as Markdown for AI"** button), `withExceptions()` in `bootstrap/app.ts` is the same place as Laravel 11's, and `render()`, `dontReport()` and `shouldRenderJson()` are here as `render()`, `dontReport()` and `shouldRenderJsonWhen()`.
-
-One stricter rule: the debug page needs `APP_DEBUG=true` **and** `APP_ENV=local` or `testing`. In production, the app **refuses to start** with `APP_DEBUG=true` (unless you force it), so a forgotten flag can't leak your source code.
-:::
-
 ## The smallest example
 
 A route with a bug:
@@ -270,12 +264,12 @@ export default Application.configure({ basePath: dirname(import.meta.dirname) })
 ## Coming in 0.2: error pages, codes and quieter logs
 
 :::caution[Coming in 0.2]
-Designed in the blueprint and the Laravel parity matrix, not in the prototype yet.
+Designed in the blueprint and the parity matrix, not in the prototype yet.
 :::
 
 - **A docs page for every error code.** Every problem `code` (`validation_failed`, `csrf_token_mismatch`, `untrusted_host`…) gets a one-line fix and a page at `/docs/errors/<code>`, linked from the problem's `type`. CLI errors follow the same "what happened / why / fix / docs" shape.
 - **"Why was this denied?" in development.** A `403` in local debug mode explains which policy rule said no, as in the `hint` above, also for rules that filter lists.
-- **Throttled reports.** Laravel's `throttle()` for reporting: when the same error happens thousands of times a minute, it's logged a limited number of times (with a count), so one broken partner can't flood your logs.
+- **Throttled reports.** When the same error happens thousands of times a minute, it's logged a limited number of times (with a count), so one broken partner can't flood your logs.
 - **Your own error pages for browsers:** a 404 or 500 page in your design instead of the minimal one.
 
 ## Errors before the app starts

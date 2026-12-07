@@ -7,19 +7,10 @@ A **cache** is a place to keep the answer to a slow question for a while, so the
 
 Strutvane's cache is part of the framework. Where the copies live is called the **store**: the `database` store (a `cache` table, no extra service) is the default, and `@strutvane/redis` adds a Redis or Valkey store. Your code doesn't change when you switch.
 
-:::tip[Coming from Laravel?]
-It's Laravel's cache: `Cache::remember('key', $ttl, fn)` becomes `Cache.remember('key', ttl, fn)`, `Cache::tags([...])`, `Cache::lock()`, `Cache::flexible()` and `Cache::memo()` all have a home, and `php artisan cache:clear` becomes `node strut cache:clear`.
-
-What's different:
-- **Every key is prefixed with the current team (tenant) automatically**, and you can't turn that off by accident, so one customer can never read another customer's cached numbers.
-- `Cache` is a **facade** in Strutvane's sense: a typed static accessor that resolves from the current application's container (no `__callStatic` magic, no global state), so tests can swap it.
-- The default store is `database`, so a new app needs no Redis.
-:::
-
 :::caution[Coming in 0.3]
-The cache is in **phase 2 of the roadmap (0.3, "background work")**, together with queues, the scheduler and `@strutvane/redis`. What exists today is the design: the commands (`cache:clear`, `cache:forget`), the installer question that picks the store, the tagged and tenant-prefixed cache (catalogue F16), stale-while-revalidate (`flexible`) and per-request memoisation (`memo`), all listed in the Laravel parity checklist.
+The cache is in **phase 2 of the roadmap (0.3, "background work")**, together with queues, the scheduler and `@strutvane/redis`. What exists today is the design: the commands (`cache:clear`, `cache:forget`), the installer question that picks the store, the tagged and tenant-prefixed cache (catalogue F16), stale-while-revalidate (`flexible`) and per-request memoisation (`memo`), all listed in the parity checklist.
 
-**Planned API (a sketch: names may change before 0.3).** The code on this page follows Laravel's names, which is the stated goal. The exact method names, the time unit and the error texts are not final. Each "What you'll see" is "something like this".
+**Planned API (a sketch: names may change before 0.3).** The code on this page shows the intended names. The exact method names, the time unit and the error texts are not final. Each "What you'll see" is "something like this".
 :::
 
 ## The smallest example

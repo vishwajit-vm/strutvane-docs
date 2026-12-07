@@ -5,10 +5,6 @@ description: "Change the generated list, form, filters, labels, sort and sidebar
 
 Every generated resource gets a small **settings file** you own: `resources/ui/posts.ui.ts`. It decides which columns the list shows, which fields the form has, which filters are offered, and how the sidebar entry looks. Strutvane writes it **once**, when the table first appears, and never touches it again. Change anything; the next `migrate` keeps your edits.
 
-:::tip[Coming from Laravel?]
-It's the `table()`, `form()` and `getNavigationIcon()` parts of a Filament resource, as data instead of a class. The difference: `auto()` keeps following your migrations, so a new column appears by itself, and every field name is **type-checked** against the schema, so a dropped column becomes a compile error instead of a blank column.
-:::
-
 :::caution[Status note from 0.2]
 **Proven in a prototype** (spike 14): the settings file, `auto()`, the `ui:sync` report and the compile-time checks, tested with the real TypeScript compiler. Overriding whole pages (levels L2 and L3) is designed, not prototyped.
 :::

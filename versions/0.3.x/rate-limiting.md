@@ -7,12 +7,6 @@ description: Limit how often a client may call your routes, per signed-in user o
 
 Strutvane rate-limits every `/api` route out of the box: **60 requests per minute**, counted **per signed-in user**, or per IP address for guests. You can change that, and add tighter limits where they matter.
 
-:::tip[Coming from Laravel?]
-It's the same `throttle` middleware: `throttle:60,1` (60 per minute) or `throttle:api` (a named limiter). `RateLimiter::for('login', …)` becomes `middleware.rateLimiter('login', { … })` inside `withMiddleware()` in `bootstrap/app.ts`.
-
-One difference: `throttle` always runs **after** `auth`, whatever order you list them in, so signed-in users always get their own bucket.
-:::
-
 :::caution[Status note from 0.2]
 The `throttle` middleware, named limiters, user and IP buckets and the headers are **proven in a prototype** (spike 12). In that prototype the counts are kept in memory, per process, with fixed one-window counting. In 0.2 the counts live in the **cache** (the database by default, Redis if you chose it), so limits hold across processes and servers, and the four named limiters below ship by default.
 :::

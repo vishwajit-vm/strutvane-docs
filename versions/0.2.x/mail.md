@@ -5,16 +5,10 @@ description: "Send email from your app: where mail goes in development, choosing
 
 Your app sends **mail** for sign-in links, password resets, invitations, invoices and "your export is ready" messages. Strutvane gives you one way to write a mail and several **mailers** (ways to deliver it): a local inbox while you develop, and SMTP or a provider such as Resend, Postmark or Amazon SES in production. Your code doesn't change when you switch.
 
-:::tip[Coming from Laravel?]
-It's Laravel's mail: a `MAIL_MAILER` key in `.env`, mailers in `config/mail.ts`, a **mailable** class per mail, `Mail.to(user).send(new InvoicePaid(invoice))`, queued mail, the `failover` and `roundrobin` mailers, Markdown-style templates, and a browser preview. `Mail::fake()` becomes `Mail.fake()`.
-
-What's different: templates are **React components** instead of Blade views, and the development inbox is Mailpit (with Docker) or the log (without), set up by the installer for you.
-:::
-
 :::caution[What exists, and when]
 - **Coming in 0.2:** a minimal mail core: SMTP, a development inbox, the `log` mailer, and the six sign-in mails (reset, verification, email link, invitation, "password changed", "someone tried to register"). The sign-in mails are **proven in the auth prototype** (spike 20); Mailpit and `MAIL_MAILER=log` are **proven in the installer prototype** (spike 13).
 - **Coming in 0.3:** mailable classes with React templates, queued mail, `afterCommit`, the browser preview, the `failover` and `roundrobin` mailers, and the Resend, Postmark and SES drivers (installer question 20).
-- **Planned API (a sketch: names may change before 0.3).** No mail-sending API exists in a prototype yet. The code on this page follows Laravel's names, as the parity checklist asks; method names and output are "something like this".
+- **Planned API (a sketch: names may change before 0.3).** No mail-sending API exists in a prototype yet. The code on this page uses the names from the parity checklist; method names and output are "something like this".
 :::
 
 ## The smallest example
@@ -74,7 +68,7 @@ MAIL_FROM_ADDRESS="hello@my-app.test"
 MAIL_FROM_NAME="My App"
 ```
 
-`MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME` are Laravel's names for the sender; their exact keys in Strutvane aren't final.
+`MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME` are the planned names for the sender; their exact keys in Strutvane aren't final.
 
 :::note[A dev inbox inside the app]
 The roadmap also plans a development inbox served by the app itself at `/_strutvane/mail`, so you can read mail without Docker. It's designed for 0.2 and not built; until it is, use the log (without Docker) or Mailpit (with Docker).
@@ -123,7 +117,7 @@ Mail providers only deliver reliably when your domain proves the mail is yours:
 ## Writing your own mail: mailables
 
 :::caution[Coming in 0.3]
-**Planned API (a sketch: names may change).** Mailable classes and React mail templates are planned for phase 2 (parity: "React mail templates"). The shape below follows Laravel's mailables.
+**Planned API (a sketch: names may change).** Mailable classes and React mail templates are planned for phase 2 (parity: "React mail templates"). The shape below may change.
 :::
 
 A **mailable** is a class that describes one kind of mail: who it's for, the subject, and what's in it. Make one:
@@ -225,7 +219,7 @@ http://localhost:3000/_strutvane/mail/preview/post-published
 ## Failover and round robin
 
 :::caution[Coming in 0.3]
-**Planned API (a sketch).** The `failover` and `roundrobin` mailers are in the parity checklist; their config shape below follows Laravel's.
+**Planned API (a sketch).** The `failover` and `roundrobin` mailers are in the parity checklist; their config shape below may change.
 :::
 
 ```ts title="config/mail.ts"
@@ -284,7 +278,7 @@ it('mails the author when a post is published', async () => {
 ```
 
 :::caution[Coming in 0.2]
-`Mail.fake()` is part of the 0.2 testing kit (blueprint §5); `assertSent` and `assertSentCount` are Laravel's names and not final. See [Mocking](../mocking/).
+`Mail.fake()` is part of the 0.2 testing kit (blueprint §5); `assertSent` and `assertSentCount` are not final names. See [Mocking](../mocking/).
 :::
 
 ## With Docker or without Docker

@@ -7,12 +7,6 @@ When something goes wrong, the fastest way to find it is to know the order thing
 
 You don't need to remember all of it. Read it once, then come back when you wonder "does my middleware run before or after the post is looked up?".
 
-:::tip[Coming from Laravel?]
-It's the same journey as Laravel's: `bootstrap/app.ts` builds the app (Laravel's `bootstrap/app.php`), providers **register** then **boot**, the request passes through middleware, route model binding runs, then your controller answers.
-
-Two differences: the app is checked **at start-up** (a typo in a middleware alias stops the app instead of failing on the first request), and helpers like `config()` read the current app from the request itself instead of from a global container, so there's no hidden global state (see [Helpers](../helpers/) and [Facades](../facades/)).
-:::
-
 :::note[Import paths]
 Examples on these pages import from `@strutvane/framework`. The exact sub-paths (for example `@strutvane/framework/http`) may still change before 0.2 ships; the names you import won't.
 :::
@@ -126,7 +120,7 @@ See [Configuration](../configuration/) for how config files read `.env`.
 
 A **service provider** is a class that sets up one part of your app: it puts services into the container and adds routes, commands or menu entries. Your providers are listed in `bootstrap/providers.ts`.
 
-Strutvane calls them in **two rounds**, exactly like Laravel:
+Strutvane calls them in **two rounds**:
 
 1. `register()` on **every** provider. Only bind things here.
 2. `boot()` on every provider. Now it's safe to use other services, because everything is registered.
@@ -164,7 +158,7 @@ Strutvane reads `routes/web.ts` and `routes/api.ts`, adds the `/api` prefix to A
 
 ## Step 5: global checks, before any of your code
 
-Before Strutvane even looks for a route, every request passes three global checks (Laravel calls these "global middleware"):
+Before Strutvane even looks for a route, every request passes three global checks (the **global middleware**):
 
 1. **Trusted host.** The `Host` header must be one your app serves: `APP_URL`'s host, plus `localhost`, `127.0.0.1` and `[::1]` in local and testing. Anything else is a `400 untrusted_host`, and the bad host name isn't echoed back. This stops attacks where a fake `Host` ends up in a password-reset link.
 2. **Maintenance mode.** While the app is "down", requests stop here with a `503` (except the health route and people with the bypass cookie). See [Maintenance Mode](../maintenance-mode/).
@@ -315,7 +309,7 @@ console.log(url) // → '/api/posts'
 See [Helpers](../helpers/).
 
 :::caution[Coming in 0.3]
-The parity plan adds a request **context** you can write to (`Context`, like Laravel's): values such as an order id that flow into every log line of the request **and into queued jobs** it dispatches. Log context per request is designed for 0.2 ([Logging](../logging/)); carrying it into queued jobs comes with the queue in 0.3.
+The parity plan adds a request **context** you can write to (`Context`): values such as an order id that flow into every log line of the request **and into queued jobs** it dispatches. Log context per request is designed for 0.2 ([Logging](../logging/)); carrying it into queued jobs comes with the queue in 0.3.
 :::
 
 ## After the response: shutdown and deferred work
@@ -323,7 +317,7 @@ The parity plan adds a request **context** you can write to (`Context`, like Lar
 When you stop the server with `Ctrl+C`, `node strut serve` stops accepting connections, waits for the open ones, then closes the database connection (`app.shutdown()`), so nothing is cut off halfway.
 
 :::caution[Coming in 0.2]
-Work that runs **after** the response is sent (Laravel's terminable middleware and `defer()`) is planned as a `terminate()` hook on middleware and a `defer(fn)` helper. Errors in deferred work are logged, never lost. See [Middleware](../middleware/).
+Work that runs **after** the response is sent is planned as a `terminate()` hook on middleware and a `defer(fn)` helper. Errors in deferred work are logged, never lost. See [Middleware](../middleware/).
 :::
 
 ## Calling the app directly (tests)

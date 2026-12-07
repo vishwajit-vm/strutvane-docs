@@ -7,12 +7,6 @@ The **service container** is the place where your app keeps its shared services,
 
 You'll rarely call the container yourself. You *will* use it when a controller needs a service in its constructor, when you register your own services in a provider, and when a test replaces a real service with a fake.
 
-:::tip[Coming from Laravel?]
-`app()->bind()`, `app()->singleton()`, `app()->instance()` and `app()->make()` are `container.bind()`, `.singleton()`, `.instance()` and `.make()`.
-
-The big difference is **autowiring**. Laravel reads PHP type hints at runtime to know what a constructor needs. TypeScript erases types when it runs, and Strutvane doesn't use decorators or reflection, so a class **lists what it needs** in `static inject`. The compiler checks that list against the constructor, so the two can't drift apart.
-:::
-
 ## The smallest example
 
 Make a key (a **token**), bind something to it, and get it back:
@@ -176,7 +170,7 @@ const ok: CheckInjectable<typeof ReportService> = ReportService
 
 ## Your own classes, built for you
 
-You don't have to bind a class to get it: an unbound **class** is built automatically from its `static inject` list (like Laravel's zero-config resolution). Only **tokens** must be bound, because a token has nothing to build from.
+You don't have to bind a class to get it: an unbound **class** is built automatically from its `static inject` list. Only **tokens** must be bound, because a token has nothing to build from.
 
 ```ts title="app/services/post-stats.ts"
 import { ConnectionToken, type Connection } from '@strutvane/framework'
@@ -262,15 +256,15 @@ There's no "per request" binding: anything about the current request (the user, 
 
 ## Contracts: the interfaces the framework uses
 
-Laravel's "contracts" are the interfaces behind its services (`Illuminate\Contracts\…`). Strutvane's live in `@strutvane/framework/contracts`: the `Logger`, the cache, the mailer and so on, so a package or your app can provide another implementation and bind it to the framework's token.
+**Contracts** are the interfaces behind the framework's services. Strutvane's live in `@strutvane/framework/contracts`: the `Logger`, the cache, the mailer and so on, so a package or your app can provide another implementation and bind it to the framework's token.
 
 :::caution[Coming in 0.2]
-The `contracts` entry point is being folded into `@strutvane/framework` from the 0.1 `@strutvane/contracts` package. The spike-12 core exports its tokens and types (`Logger`, `LoggerToken`, `ClockToken`, …) from the main entry. Laravel's contextual binding (`when()->needs()`) and tagging aren't planned: list what a class needs in `static inject` and bind a distinct token for each variant.
+The `contracts` entry point is being folded into `@strutvane/framework` from the 0.1 `@strutvane/contracts` package. The spike-12 core exports its tokens and types (`Logger`, `LoggerToken`, `ClockToken`, …) from the main entry. Contextual binding (giving one class its own implementation of a token) and tagging aren't planned: list what a class needs in `static inject` and bind a distinct token for each variant.
 :::
 
 ## Facades and the container
 
-A **facade** in Laravel is a static-looking shortcut to a service in the container (`Cache::get()`). Strutvane's plan is the same idea, typed and without magic: `Log`, `Cache`, `DB` and friends will be resolved from the current app's container, so a test can swap them by binding a fake. See [Facades](../facades/).
+A **facade** is a static-looking shortcut to a service in the container (`Cache::get()`). Strutvane's plan is the same idea, typed and without magic: `Log`, `Cache`, `DB` and friends will be resolved from the current app's container, so a test can swap them by binding a fake. See [Facades](../facades/).
 
 ## Getting a service
 

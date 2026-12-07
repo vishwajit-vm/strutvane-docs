@@ -10,12 +10,6 @@ Strutvane gives you two ways to validate:
 1. **Automatic:** a `ResourceController` derives the rules from your migrations and the model's `fillable` list. You write nothing.
 2. **Form requests:** a small class with a schema, for when you want your own rules and messages.
 
-:::tip[Coming from Laravel?]
-Form requests are here: `StorePostRequest` with `rules()`, `authorize()` and `prepareForValidation()`. The rules are a schema from any [Standard Schema](https://standardschema.dev) library (the examples use Zod) instead of rule strings like `'required|max:200'`, and the validated output is **typed**.
-
-One deliberate change: **unknown fields are refused** by default (Laravel's `#[FailOnUnknownFields]` is opt-in). Sending `is_admin: true` to an endpoint that doesn't accept it is a `422`, not silently ignored.
-:::
-
 ## The smallest example
 
 ```ts title="app/http/requests/post.request.ts"

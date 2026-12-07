@@ -5,10 +5,6 @@ description: Pick the look of your admin UI when you create the app (Crisp or Vi
 
 Your app's screens (lists, forms, detail pages, the sidebar) come from `@strutvane/ui`. How they **look** comes from a separate **design package**. You pick one when you create the app, adjust it in one small file you own, and can swap it for another design later without touching a single screen.
 
-:::tip[Coming from Laravel?]
-Think of Laravel's starter kits, which each come with their own look, but with the look split out into its own package. Picking a design is like choosing between starter-kit styles; `node strut design:use vivid` swaps it later, which Laravel can't do once a kit is installed. Your overrides live in `resources/ui/theme.css`, like the Tailwind theme you'd edit in `resources/css/app.css`.
-:::
-
 :::caution[Coming in 0.2]
 The two designs exist today as **clickable mockups** (spike 19 for Crisp, spike 17 for Vivid), not as packages. The installer prompt, `config/ui.ts` and `theme.css` are proven in the installer prototype (spike 13). `node strut design:use`, `node strut design:eject`, `defineDesign()` and `designConformance()` are designed, not built yet.
 :::

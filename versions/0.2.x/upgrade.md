@@ -5,10 +5,6 @@ description: Upgrading an app from Strutvane 0.1 to 0.2. Every breaking change, 
 
 This guide lists every change that can break an app when you move from Strutvane 0.1 to 0.2, how likely each one is to affect you, and exactly what to do.
 
-:::tip[Coming from Laravel?]
-It follows the format of Laravel's upgrade guide: an estimated time, the changes grouped by **likelihood of impact** (High, Medium, Low), and for each one what changed, why, who is affected, and the code before and after.
-:::
-
 ## Upgrading to 0.2 from 0.1
 
 #### Estimated upgrade time: not measured yet
@@ -46,7 +42,7 @@ Click **Copy as Markdown** at the top of this page and paste the guide into your
 
 - [`upgrade` and three-way merges are retired](#upgrade-and-three-way-merges-are-retired)
 - [Packages merged into `@strutvane/framework`](#packages-merged-into-strutvaneframework)
-- [Logging uses Laravel-style channels](#logging-uses-laravel-style-channels)
+- [Logging uses channels](#logging-uses-channels)
 
 ---
 
@@ -102,7 +98,7 @@ node strut doctor         # reports anything still on 0.1 conventions
 
 **What changed.** In 0.1, `app/models/*.model.ts` declared every field with `defineModel()` and `field.*`, and migrations were generated from it. In 0.2, **migrations are the source of truth**: you write columns with the Schema builder, and the model holds only behaviour.
 
-**Why.** Real projects need to rename, backfill and reshape tables, which a model file can't describe. Laravel's flow (columns in migrations) handles all of it, and Strutvane now generates the types from the migrations, so you lose no type safety.
+**Why.** Real projects need to rename, backfill and reshape tables, which a model file can't describe. Writing columns in migrations handles all of it, and Strutvane now generates the types from the migrations, so you lose no type safety.
 
 **Who is affected.** Every 0.1 app.
 
@@ -171,7 +167,7 @@ node strut make:migration create_posts_table --seeder
 
 **Likelihood of impact: Medium**
 
-**What changed.** Better Auth is no longer the default engine. Sign-in follows Laravel's Fortify + Sanctum model: a `features` list in `config/auth.ts`, standard `/login` and `/register` routes, and the auth tables as **ordinary migrations in your app**, with a real `users` model.
+**What changed.** Better Auth is no longer the default engine. Sign-in is now set up with a `features` list in `config/auth.ts`, standard `/login` and `/register` routes, and the auth tables as **ordinary migrations in your app**, with a real `users` model.
 
 **Why.** In 0.1, identity lived in a separate store and could be lost on restart, and auth needed its own migration step.
 
@@ -193,17 +189,17 @@ node strut make:migration create_posts_table --seeder
 
 **Likelihood of impact: Low**
 
-`@strutvane/core`, `@strutvane/contracts`, `@strutvane/cli`, `@strutvane/devkit` and the logging pipeline from `@strutvane/logs` are now part of `@strutvane/framework`, like `laravel/framework`. The log viewer is the separate `@strutvane/log-viewer` package. If you imported from the old packages, import from `@strutvane/framework` instead.
+`@strutvane/core`, `@strutvane/contracts`, `@strutvane/cli`, `@strutvane/devkit` and the logging pipeline from `@strutvane/logs` are now part of `@strutvane/framework`. The log viewer is the separate `@strutvane/log-viewer` package. If you imported from the old packages, import from `@strutvane/framework` instead.
 
-### Logging uses Laravel-style channels
+### Logging uses channels
 
 **Likelihood of impact: Low**
 
-**What changed.** Logging is now part of `@strutvane/framework` and works like Laravel's: you pick **channels** (`single`, `daily`, `stack`, `stderr`, `slack`, …) in `config/logging.ts` and `.env` (`LOG_CHANNEL`, `LOG_STACK`, `LOG_LEVEL`, `LOG_DAILY_DAYS`, `LOG_FORMAT`). Three things look different from 0.1:
+**What changed.** Logging is now part of `@strutvane/framework` : you pick **channels** (`single`, `daily`, `stack`, `stderr`, `slack`, …) in `config/logging.ts` and `.env` (`LOG_CHANNEL`, `LOG_STACK`, `LOG_LEVEL`, `LOG_DAILY_DAYS`, `LOG_FORMAT`). Three things look different from 0.1:
 
 | | 0.1 (`@strutvane/logs`) | 0.2 |
 |---|---|---|
-| Level names | six pino-style names (`trace`, `debug`, `info`, `warn`, `error`, `fatal`) | the eight RFC 5424 names, as in Laravel: `emergency`, `alert`, `critical`, `error`, `warning`, `notice`, `info`, `debug` |
+| Level names | six pino-style names (`trace`, `debug`, `info`, `warn`, `error`, `fatal`) | the eight RFC 5424 names: `emergency`, `alert`, `critical`, `error`, `warning`, `notice`, `info`, `debug` |
 | File names | `storage/logs/YYYY-MM-DD.w<id>.ndjson` | `storage/logs/strutvane-YYYY-MM-DD.log` (daily) or `strutvane.log` (single) |
 | File format | NDJSON (one JSON object per line) | readable lines by default; `LOG_FORMAT=json` keeps NDJSON |
 

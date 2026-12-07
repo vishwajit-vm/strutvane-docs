@@ -51,7 +51,7 @@ describe('the real versions', () => {
     }
   })
 
-  it('0.2.x follows Laravel’s learning order', () => {
+  it('0.2.x follows the learning order, from first steps to the CLI reference', () => {
     const version = versions.find((v) => v.id === '0.2.x')
     assert.ok(version)
     const nav = loadNavigation(resolveContentDir(version, { root }), version.id)

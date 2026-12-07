@@ -1,6 +1,6 @@
 ---
 title: Docker
-description: Run your whole app in containers, like Laravel Sail. What runs where, how node strut forwards into the container, the services commands, ports and .env keys, Windows, macOS and Linux notes, and the optional production Dockerfile and dev container.
+description: Run your whole app in containers. What runs where, how node strut forwards into the container, the services commands, ports and .env keys, Windows, macOS and Linux notes, and the optional production Dockerfile and dev container.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components'
@@ -8,12 +8,6 @@ import { Tabs, TabItem } from '@astrojs/starlight/components'
 When you answer **"With Docker"** during [installation](../installation/), your app, its database and a test mail inbox all run in **containers**. A container is a small, isolated Linux machine that Docker runs on your computer, built from a ready-made **image** (a snapshot of an operating system with a program installed, such as MySQL 8.4). Everyone on your team then runs exactly the same versions, and you never install MySQL or PostgreSQL yourself.
 
 You keep typing the same commands as without Docker. `node strut migrate` on your computer is passed into the app container for you, so this page is mostly about what happens behind that, and what to do when it gets in the way.
-
-:::tip[Coming from Laravel?]
-This is Laravel Sail. `./vendor/bin/sail up -d` → `node strut services:up`, `sail artisan migrate` → plain `node strut migrate` (forwarding is automatic, no `sail` prefix), `sail npm install` → `node strut npm install`, `sail shell` → `node strut shell`. The `.env` names follow Sail: `DB_HOST=db`, `FORWARD_DB_PORT`, `FORWARD_MAILPIT_PORT`.
-
-The difference: Strutvane's installer writes the Docker setup, starts it and migrates for you, and `up`/`down` keep their Laravel meaning (maintenance mode). Docker uses `services:up` and `services:down`.
-:::
 
 :::caution[Coming in 0.2]
 Docker mode is proven in the installer prototype (spike 13), with real runs of SQLite, MySQL 8.4 and PostgreSQL 18 in Docker on Windows. It isn't released yet. Each part of this page that is still only designed says so in its own box.
@@ -144,7 +138,7 @@ All five service commands are decided. The installer prototype (spike 13) has `s
 
 ## Running npm, npx, node and a shell in the container
 
-Like Sail, `node strut` passes four commands straight through to the app container:
+`node strut` passes four commands straight through to the app container:
 
 | You type | It runs in the container | Use it for |
 |---|---|---|
@@ -200,7 +194,7 @@ Every port a container publishes is bound to **127.0.0.1**, so only your own com
 
 During installation, the installer checks each port first. When one is in use, it picks the next free one and writes it into `.env` ("port 3306 is in use; using 3307"). Mailpit's mail port (1025) is never published: only the app talks to it, over Docker's own network.
 
-Inside the container the dev server listens on `0.0.0.0` (`APP_HOST`), because that is the only way traffic from your computer reaches it. A **Host allowlist** still answers any request whose `Host` header isn't `localhost`, `127.0.0.1`, `[::1]` or your `APP_URL`'s host with `400`, as Laravel does, which blocks DNS-rebinding tricks.
+Inside the container the dev server listens on `0.0.0.0` (`APP_HOST`), because that is the only way traffic from your computer reaches it. A **Host allowlist** still answers any request whose `Host` header isn't `localhost`, `127.0.0.1`, `[::1]` or your `APP_URL`'s host with `400`, which blocks DNS-rebinding tricks.
 
 ## The `.env` keys in Docker mode
 
@@ -335,7 +329,7 @@ docker run -p 3000:3000 --env APP_KEY --env APP_URL --env DB_HOST my-app
 
 **What you'll see:** Docker builds the three stages, then the container starts and `GET /up` answers `{"status":"ok"}`. Settings reach the container as environment variables from your host's dashboard (the keys are listed in `.env.example`); never copy `.env` into an image.
 
-Run migrations as a separate release step, not when each container starts. In production, `node strut migrate` asks for confirmation unless you pass `--force`, as in Laravel, so the recipe uses `node strut migrate --force`. See [Deployment](../deployment/#step-3-migrate-safely).
+Run migrations as a separate release step, not when each container starts. In production, `node strut migrate` asks for confirmation unless you pass `--force`, so the recipe uses `node strut migrate --force`. See [Deployment](../deployment/#step-3-migrate-safely).
 
 `/up` only tells you the process is alive. A readiness check that also tests the database (`/ready`) comes in 0.3.
 

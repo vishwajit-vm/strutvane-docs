@@ -7,15 +7,6 @@ description: How Strutvane stops other websites from sending requests as your si
 
 Strutvane checks every request that could change something (POST, PUT, PATCH, DELETE) and **arrives with a session cookie**. Such a request must prove it came from your own pages. The check is on by default in both the `web` and the `api` route groups, so you write nothing to get it. When you do need to adjust it, you can do so in whichever style you like, and every change stays visible in `node strut route:list --security`.
 
-:::tip[Coming from Laravel?]
-Same purpose as Laravel's `VerifyCsrfToken` / `ValidateCsrfToken`, the same `X-CSRF-TOKEN` and `X-XSRF-TOKEN` headers, the same `XSRF-TOKEN` cookie for JavaScript, the same `_token` form field, the same `419 Page Expired` status, and the same app-wide exceptions in `bootstrap/app.ts` (`validateCsrfTokens({ except: [...] })`), matched against the full path like Laravel's.
-
-Three differences:
-- the check also covers `/api` routes when they're called with a cookie;
-- the browser's `Sec-Fetch-Site: same-origin` header counts as proof, so your own React app passes without a token;
-- `csrf_field()` and `csrf.token()` take the request context (`csrf_field(ctx)`), because there are no global request facades.
-:::
-
 :::caution[Status note from 0.2]
 Everything on this page except the parts in their own "Coming in 0.2" boxes is **proven in a prototype** (spike 12, the application core, with attack-style tests). It is not released yet, and the import path inside `@strutvane/framework` may still change. Sessions and sign-in come with `@strutvane/auth`.
 :::
@@ -69,7 +60,7 @@ Send the X-CSRF-TOKEN header (csrf.token(ctx)), a _token form field (csrf_field(
 
 ### What "419" means
 
-**419** isn't an official HTTP status; Laravel made it popular as "Page Expired". It means "this request changes something, it came with your session cookie, and nothing proves it came from your pages". A user usually sees it after a page sat open so long that the session behind its token ended, which is why the message says "Reload the page".
+**419** isn't an official HTTP status; many web frameworks use it for "Page Expired". It means "this request changes something, it came with your session cookie, and nothing proves it came from your pages". A user usually sees it after a page sat open so long that the session behind its token ended, which is why the message says "Reload the page".
 
 ## Why bearer tokens skip the check
 
@@ -102,7 +93,7 @@ The check is a **protection**: a middleware you can add or remove in several sty
 
 ### App-wide exceptions (small)
 
-Use this for **webhooks**: payment providers and other services post to you from their servers, with no session cookie and no token. Listing their paths here is Laravel 11's way, and it keeps all exceptions in one file.
+Use this for **webhooks**: payment providers and other services post to you from their servers, with no session cookie and no token. Listing their paths here keeps all exceptions in one file.
 
 ```ts title="bootstrap/app.ts"
 import { dirname } from 'node:path'
@@ -129,7 +120,7 @@ export default Application.configure({ basePath: dirname(import.meta.dirname) })
 
 **What you'll see:** `POST /api/webhooks/stripe` with a cookie and no token passes; `POST /api/webhooksx` still gets 419. A page on `https://admin.example.com` passes the `Origin` check (rule 7), while `https://admin.example.com.evil.net` and `http://admin.example.com` (no `s`) don't.
 
-Patterns match the **full path**, as in Laravel, so routes in `routes/api.ts` need the `api/` prefix: `except: ['webhooks/*']` would only match `/webhooks/...`, never `/api/webhooks/...`.
+Patterns match the **full path**, so routes in `routes/api.ts` need the `api/` prefix: `except: ['webhooks/*']` would only match `/webhooks/...`, never `/api/webhooks/...`.
 
 A pattern that can never match a registered route is almost always this mistake, so the app logs a warning naming the pattern when it starts.
 
@@ -177,7 +168,7 @@ export default defineRoutes([
 
 **What you'll see:** a forged post to `/inbound/mail` passes (200), and one to `/inbound/settings` gets 419. Adding a protection is always safe, so a route or controller that adds `csrf` keeps it even inside a group that opted out.
 
-`.group()` takes the routes from a callback, Laravel's shape, or directly as an array: `Route.middleware('csrf').group([...])`. Both give the same group. `Route.group({ prefix, name, middleware, withoutMiddleware: ['csrf'] }, [...])` does the same as the fluent form, together with a prefix and a name.
+`.group()` takes the routes from a callback or directly as an array: `Route.middleware('csrf').group([...])`. Both give the same group. `Route.group({ prefix, name, middleware, withoutMiddleware: ['csrf'] }, [...])` does the same as the fluent form, together with a prefix and a name.
 
 :::caution[Status note from 0.2]
 The prototype (spike 12) takes the array form only; the callback form is decided but not built yet.

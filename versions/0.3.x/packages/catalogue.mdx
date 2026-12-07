@@ -7,10 +7,6 @@ import PackageCatalogue from '@docs-components/PackageCatalogue.astro'
 
 Strutvane's core is small on purpose. Everything else (a log viewer, billing, search, charts) is a **package**: a separate npm package that adds one feature to your app and installs itself completely with one command. There will be **more than 100** of them over time, so everything that deals with "the list of packages" is driven by data, not by code that names each package.
 
-:::tip[Coming from Laravel?]
-`node strut install:billing` is like `composer require laravel/cashier` followed by `php artisan cashier:install`, in one step: it adds the package, its config, `.env` keys, migrations, routes and screens. `node strut add` is an interactive picker over the whole catalogue, and the installer's "Extra features" question is the same picker at project creation. First-party packages are `@strutvane/<name>`; community packages are `strutvane-<name>`, like Spatie's packages next to Laravel's own.
-:::
-
 :::caution[Coming in 0.2]
 The package manifest and the catalogue index are part of phase 1 (0.2). The installer side (question 22 reading a catalogue, filtering it and asking packages' follow-up questions) is proven in a prototype (spike 13, with a 33-entry sample catalogue of packages that don't exist yet). `node strut install:<name>`, `node strut add`, the hub's catalogue build and the conformance kits are designed, not built yet. No package below is released.
 :::

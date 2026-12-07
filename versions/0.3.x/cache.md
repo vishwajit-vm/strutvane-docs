@@ -7,15 +7,6 @@ A **cache** is a place to keep the answer to a slow question for a while, so the
 
 The cache is part of `@strutvane/framework` (0.3). Where the copies live is called the **store**. Three stores are built in: `file`, `database` and `memory`. You use them all through one `Cache` object, so switching stores never changes your code.
 
-:::tip[Coming from Laravel?]
-It's Laravel's cache: `Cache::remember('key', $ttl, fn)` becomes `await Cache.remember('key', ttl, fn)`, and `tags()`, `lock()`, `flexible()`, `pull()`, `add()` and `increment()` keep their names. `php artisan cache:clear` becomes `node strut cache:clear`, and `php artisan make:cache-table` becomes `node strut cache:table`.
-
-What's different:
-- **Every key belongs to the current team (tenant) automatically**, so one customer can never read another customer's cached numbers. `Cache.global()` is the explicit way to share.
-- **Values are JSON only.** A class instance or a `Map` is refused with an error instead of coming back broken.
-- Every call is `async`, and the `ttl` is always in **seconds** (or a `Date`).
-:::
-
 ## The smallest example
 
 Count the published posts, but ask the database only once every ten minutes:
@@ -181,7 +172,7 @@ The **ttl** ("time to live") is how long an entry is kept:
 - a number of **seconds**: `Cache.put('k', v, 300)` is five minutes;
 - a `Date`: `Cache.put('k', v, new Date('2026-12-31T23:59:59Z'))` keeps it until then;
 - nothing: `Cache.put('k', v)` keeps it until you forget it;
-- `0` or less, or a past `Date`: the key is **removed** (Laravel does the same).
+- `0` or less, or a past `Date`: the key is **removed**.
 
 ### Several keys at once
 

@@ -3,13 +3,7 @@ title: Strut Console
 description: How `node strut` works (listing, help, typo hints, exit codes, Docker forwarding), and how to write, register and test your own commands with typed arguments and options.
 ---
 
-`node strut` is your app's command line: Strutvane's `php artisan`. You use it to create files (`make:migration`), change the database (`migrate`), look inside the app (`route:list`, `about`) and run your own commands. This page explains how it works and how to add commands of your own. Every built-in command is listed in the [CLI Reference](../cli-reference/).
-
-:::tip[Coming from Laravel?]
-`php artisan <command>` is `node strut <command>`. `php artisan list` is `node strut list`, and commands are namespaced with a colon (`make:controller`, `route:list`) as in artisan.
-
-The differences: a command is a plain object made with `defineCommand()`, not a class with a `$signature` string, so its arguments and options are **typed**; and inspection commands accept `--json` for scripts and AI agents.
-:::
+`node strut` is your app's command line. You use it to create files (`make:migration`), change the database (`migrate`), look inside the app (`route:list`, `about`) and run your own commands. This page explains how it works and how to add commands of your own. Every built-in command is listed in the [CLI Reference](../cli-reference/).
 
 ## The smallest example
 
@@ -45,7 +39,7 @@ Run `node strut help <command>` for details.
 `strut.js` is a small file in your project's root folder:
 
 ```js title="strut.js"
-// The project's command line, like Laravel's `artisan`. Run it from this folder:
+// The project's command line. Run it from this folder:
 //
 //   node strut                     list every command
 //   node strut route:list          show the routes
@@ -188,7 +182,7 @@ export const inspire = defineCommand({
 })
 ```
 
-Register it in `bootstrap/app.ts` (Laravel's `routes/console.php`):
+Register it in `bootstrap/app.ts`:
 
 ```ts title="bootstrap/app.ts"
 import { inspire } from '../app/console/inspire.command.ts'
@@ -312,17 +306,17 @@ test('inspire prints a quote', async () => {
 **What you'll see** with `npm test`: the test passes.
 
 :::caution[Coming in 0.2]
-A friendlier console test API is planned (Laravel's `expectsQuestion()`, `expectsOutput()`, `assertExitCode()`), as `strut('posts:publish hello-world').expectsOutput('…').assertExitCode(0)`. Today, use `runConsole` as above.
+A friendlier console test API is planned, as `strut('posts:publish hello-world').expectsOutput('…').assertExitCode(0)`. Today, use `runConsole` as above.
 :::
 
 ## Coming next
 
 :::caution[Coming in 0.2]
-In the 0.2 plan (Laravel parity matrix), not built yet:
+In the 0.2 plan (parity matrix), not built yet:
 - `node strut make:command PostsPublish` writes a command file for you.
 - **Prompts** in your commands: text, select, search, confirm, spinner, progress bar and table, with a fake for tests. See [Prompts](../prompts/).
-- `node strut lint` and `node strut format` run the Biome config every app ships with (Laravel's Pint).
-- `node strut publish <package> --tag=config` (or `migrations`, `views`) copies a package's files into your app so you can change them (Laravel's `vendor:publish`).
+- `node strut lint` and `node strut format` run the Biome config every app ships with.
+- `node strut publish <package> --tag=config` (or `migrations`, `views`) copies a package's files into your app so you can change them.
 - Run with no arguments, `make:*` commands ask their questions interactively.
 :::
 

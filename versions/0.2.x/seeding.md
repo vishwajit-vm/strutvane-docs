@@ -5,15 +5,6 @@ description: Fill your database with starting data (roles, the first admin, list
 
 **Seeding** means putting data into your database with code instead of by hand: the roles your app needs, the first admin user, a list of countries, or a few hundred fake customers so the screens look real while you build. A **seeder** is a small file with a `run()` function that creates those rows. Seeders live in `database/seeders/`, one file per table, named like `post.seeder.ts`.
 
-:::tip[Coming from Laravel?]
-Same idea, same commands: `php artisan db:seed` becomes `node strut db:seed`, `--class=PostSeeder` runs one seeder, `--force` seeds in production, and `migrate:fresh --seed` works the same. The differences:
-
-- a seeder is `defineSeeder({ after, run })` instead of a class, and it **says what it depends on** (`after: ['users']`), so you never order `$this->call([...])` by hand;
-- `database.seeder.ts` is kept up to date for you: every new seeder is registered automatically;
-- in development, `node strut migrate` runs each **new** seeder once and remembers it, so you never get duplicates;
-- the admin seeder refuses to run in production or staging at all.
-:::
-
 ## The commands at a glance
 
 | You want to | Run | Status |

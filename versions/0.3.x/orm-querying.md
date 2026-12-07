@@ -7,10 +7,6 @@ A **query** is a question you ask the database: "which posts are published, newe
 
 Every column name and value is checked by TypeScript against your migrations, and every value is sent to the database separately from the SQL (a **bound parameter**), so user input can never become SQL.
 
-:::tip[Coming from Laravel?]
-`Post::where('status', 'published')->orderBy('created_at', 'desc')->get()` becomes `Post.where('status', 'published').orderBy('created_at', 'desc').get()`, with `await`. Columns keep their migration names. Two deliberate differences: `!=` matches rows where the column is `NULL` (like JavaScript's `!==`), and raw SQL is only accepted through the `` sql`…` `` tag, never as a string. `LIKE` isn't an operator: use `whereContains()` or `search()`.
-:::
-
 ## The smallest query
 
 ```ts title="app/http/controllers/post.controller.ts (excerpt)"
@@ -155,7 +151,7 @@ await Post.onlyTrashed().get()
 
 ## Branching a query with `clone()`
 
-The builder changes in place (like Laravel's). To build two queries from a common start, `clone()` it:
+The builder changes in place. To build two queries from a common start, `clone()` it:
 
 ```ts
 const base = Post.query().where('status', 'published')

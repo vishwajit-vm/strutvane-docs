@@ -9,12 +9,6 @@ It's made for apps with sign-in, users and permissions, many tables, and screens
 
 This page takes you from nothing to a working feature in about ten minutes, then shows you where everything else is explained.
 
-:::tip[Coming from Laravel?]
-Strutvane copies Laravel's flow on purpose: the same folders (`app/models`, `database/migrations`, `routes/`), the same commands (`node strut migrate` is `php artisan migrate`) and the same habits (`bootstrap/app.ts` is `bootstrap/app.php`).
-
-The differences: everything is **TypeScript** running on **Node.js**, you only ever need **npm** (no Composer), and the admin screens you'd add with Filament or Nova are **generated for you** every time you migrate.
-:::
-
 :::note[Strutvane 0.3]
 Strutvane 0.3 is on npm: `npm create strutvane@latest` creates a 0.3 app, with its API under `/api`. New in 0.3: [queues](../queues/), [mail](../mail/), [notifications](../notifications/), [task scheduling](../scheduling/) and a [cache](../cache/) that keeps teams apart (see the [release notes](../releases/)). Pages mark anything that isn't built yet with a **Not yet available** box. Some pages still carry boxes titled **"Status note from 0.2"**: they were written while 0.2 was being built and are being re-checked; when one disagrees with the code, the package's README and CHANGELOG win.
 :::
@@ -71,7 +65,7 @@ Press **Enter** for **Recommended**. You're asked these questions; press Enter o
 | How do people sign in? | **Email and password** | Or an email link only, or no sign-in (then the API needs a token). |
 | Teams / multi-tenancy? | **No** | Yes means each customer company sees only its own data ([Tenancy](../tenancy/)). |
 | Which database? | **MySQL** | Or PostgreSQL (picked for you with teams) or SQLite. |
-| With Docker or without? | **With Docker** | Docker runs the database and a mail inbox for you, like Laravel Sail. |
+| With Docker or without? | **With Docker** | Docker runs the database and a mail inbox for you. |
 | AI coding assistants? | **Yes** | Adds an `AGENTS.md` and helpers so AI tools understand your project. |
 
 A question that brings a package is shown only once that package is published and works with your framework version. The AI assistants question brings `@strutvane/agent-tools`, which is not published yet, so in 0.2 Recommended mode asks the first six.
@@ -342,25 +336,25 @@ error TS2339: Property 'body' does not exist on type 'Post'.
 
 Route names (`route('posts.show', { post })`) and settings (`config('app.debug')`) are typed the same way.
 
-## Strutvane and Laravel, side by side
+## Everyday tasks at a glance
 
-| You want to… | Laravel | Strutvane |
-|---|---|---|
-| Create a project | `laravel new my-app` | `npm create strutvane@latest my-app` |
-| Run the app | `composer run dev` | `npm run dev` |
-| Run a command | `php artisan migrate` | `node strut migrate` |
-| Make a table | `php artisan make:migration create_posts_table` | `node strut make:migration create_posts_table` |
-| Describe a column | `$table->string('title')` | `t.string('title')` |
-| Write a model | `class Post extends Model {}` | `class Post extends Model('posts', { fillable: [...] }) {}` |
-| Define routes | `Route::get('/', ...)` in `routes/web.php` | `Route.get('/', ...)` in `routes/web.ts` |
-| Configure the app | `bootstrap/app.php` | `bootstrap/app.ts` |
-| Admin screens | Filament or Nova (add-ons) | Built in, generated on `migrate` |
-| Docker for development | Sail | "With Docker" in the installer |
-| Package manager | Composer + npm | npm only |
+| You want to… | In Strutvane |
+|---|---|
+| Create a project | `npm create strutvane@latest my-app` |
+| Run the app | `npm run dev` |
+| Run a command | `node strut migrate` |
+| Make a table | `node strut make:migration create_posts_table` |
+| Describe a column | `t.string('title')` |
+| Write a model | `class Post extends Model('posts', { fillable: [...] }) {}` |
+| Define routes | `Route.get('/', ...)` in `routes/web.ts` |
+| Configure the app | `bootstrap/app.ts` |
+| Admin screens | Built in, generated on `migrate` |
+| Docker for development | "With Docker" in the installer |
+| Package manager | npm only |
 
 ## Find your way around these docs
 
-The menu on the left follows Laravel's order, so you always know where to look:
+The menu on the left goes from first steps to advanced topics, so you always know where to look:
 
 | Section | What's in it | Start with |
 |---|---|---|
@@ -379,14 +373,14 @@ The menu on the left follows Laravel's order, so you always know where to look:
 ## Who is it for?
 
 - **Small teams building internal tools and B2B products** with many tables and roles.
-- **Laravel developers moving to TypeScript** who want the same productivity.
+- **Developers moving to TypeScript from another backend language** who want the same productivity.
 - **TypeScript developers** who are tired of gluing ten libraries together before the first feature.
 - **Beginners:** these docs explain every new word, and every example can be copied as it is.
 
 ## What Strutvane is not
 
 - It isn't a website builder or a CMS: you write code.
-- It doesn't render pages on the server with templates (Laravel's Blade). The UI is a React app in the same project ([Frontend](../frontend/)).
+- It doesn't render pages on the server with templates. The UI is a React app in the same project ([Frontend](../frontend/)).
 - It isn't a hosting product. You deploy it to any Node host or as a Docker image ([Deployment](../deployment/)).
 
 ## Common mistakes

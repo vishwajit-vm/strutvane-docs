@@ -5,10 +5,6 @@ description: "How generated resources and package pages appear in the admin side
 
 The **sidebar** is the menu on the left of the admin UI. Every resource you may list gets an entry, by itself, the moment `node strut migrate` creates its table. Packages (the log viewer, billing) add their own pages to it. You decide the label, icon, group, order and badge of each entry.
 
-:::tip[Coming from Laravel?]
-It's Filament's navigation: `$navigationIcon`, `$navigationGroup`, `$navigationSort`, `getNavigationBadge()` and `shouldRegisterNavigation()`. Here they're the `navigation` settings in `resources/ui/<table>.ui.ts`, and an entry is hidden automatically when the user's policy denies `viewAny`.
-:::
-
 :::caution[Status note from 0.2]
 The sidebar (ordering, groups, icons, badges, permissions, collapse-to-icons, the mobile drawer) is **proven in a prototype** (spike 14). How package pages are registered is proven in two prototypes with slightly different shapes; the final shape is described below.
 :::

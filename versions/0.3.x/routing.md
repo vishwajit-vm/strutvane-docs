@@ -8,12 +8,6 @@ A **route** connects a URL and an HTTP method (GET, POSTâ€¦) to the code that an
 - `routes/api.ts`: your JSON API. Every route here is served under `/api` and gets the `api` middleware group (CSRF check and rate limit).
 - `routes/web.ts`: pages for the browser (the React app's HTML shell). These get the `web` group (CSRF check).
 
-:::tip[Coming from Laravel?]
-`Route::get()`, `->name()`, `->middleware()`, `Route::group()`, `Route::resource()` and `Route::apiResource()` are all here as `Route.get()`, `.name()`, `.middleware()`, `Route.group()`, `Route.resource()` and `Route.apiResource()`. `{post:slug}` binding works the same way.
-
-Two differences: routes are **values** in an array (`defineRoutes([...])`), not global side effects, and every route **name and parameter is typed**, so `route('posts.shwo')` doesn't compile.
-:::
-
 ## The smallest example
 
 ```ts title="routes/api.ts"
@@ -50,7 +44,7 @@ The route was defined as `/hello`, but it's served at `/api/hello`, because ever
 
 ### The routes file as a callback
 
-The decided shape for 0.2 is Laravel's: a routes file **exports a callback** that receives the router, and `bootstrap/app.ts` passes the files to `withRouting()`:
+The decided shape for 0.2: a routes file **exports a callback** that receives the router, and `bootstrap/app.ts` passes the files to `withRouting()`:
 
 ```ts title="routes/api.ts"
 import type { Router } from '@strutvane/framework'
@@ -222,7 +216,7 @@ The name prefix is typed too: `route('admin.stats')` compiles, `route('stats')` 
 
 ### Fluent groups: `Route.middleware(...).group(...)`
 
-When all you share is middleware, the fluent form reads like Laravel's `Route::middleware([...])->group(...)`. The middleware names are separate arguments, and `.group()` takes the routes either from a callback (Laravel's shape) or as an array:
+When all you share is middleware, the fluent form reads best. The middleware names are separate arguments, and `.group()` takes the routes either from a callback or as an array:
 
 ```ts title="routes/api.ts"
 import { defineRoutes, Route } from '@strutvane/framework'
@@ -230,7 +224,7 @@ import { ProfileController } from '../app/http/controllers/profile.controller.ts
 import { StatsController } from '../app/http/controllers/stats.controller.ts'
 
 export default defineRoutes([
-  // the callback form, as in Laravel: register the routes inside the callback
+  // the callback form: register the routes inside the callback
   Route.middleware('auth').group(() => {
     Route.get('/me', [ProfileController, 'show']).name('me')
     Route.patch('/me', [ProfileController, 'update']).name('me.update')
@@ -243,10 +237,10 @@ export default defineRoutes([
 ])
 ```
 
-Inside the callback, `Route.get()` and friends add their routes **to that group**, exactly like Laravel. The callback runs only when Strutvane builds the route table, never when the file is imported, so loading a routes file twice (the server, `route:list`, your tests) still registers nothing twice.
+Inside the callback, `Route.get()` and friends add their routes **to that group**. The callback runs only when Strutvane builds the route table, never when the file is imported, so loading a routes file twice (the server, `route:list`, your tests) still registers nothing twice.
 
 :::caution[Status note from 0.2]
-Registering routes inside the callback is the decided syntax (it matches Laravel), with a returned array also accepted; the prototype (spike 12) accepts only the array form so far.
+Registering routes inside the callback is the decided syntax, with a returned array also accepted; the prototype (spike 12) accepts only the array form so far.
 :::
 
 ### Versioned APIs
@@ -325,7 +319,7 @@ A **signed URL** has a signature on the end, made with your `APP_KEY`. Anyone ca
 `signed` runs before `auth`, so a bad link is refused whoever you are.
 
 :::note[Naming]
-The names are Laravel's: `url.signedRoute()` and `url.temporarySignedRoute()`. The prototype (spike 12) exports them as plain functions, `signedRoute()` and `temporarySignedRoute()`; the `url.` form and the `expiresIn` and `oneTime` options come in 0.2.
+The names are `url.signedRoute()` and `url.temporarySignedRoute()`. The prototype (spike 12) exports them as plain functions, `signedRoute()` and `temporarySignedRoute()`; the `url.` form and the `expiresIn` and `oneTime` options come in 0.2.
 :::
 
 ## Resource routes
@@ -428,12 +422,12 @@ A closure can also carry protections, with a wrapper: `withAuth(async (ctx) => â
 ## Coming in 0.2: more route types
 
 :::caution[Status note from 0.2]
-These are on the 0.2 plan (Laravel parity matrix) and **not in the prototype yet**. The names are decided; the exact options shown are a preview.
+These are on the 0.2 plan (feature plan) and **not in the prototype yet**. The names are decided; the exact options shown are a preview.
 :::
 
 ### Fallback route: `Route.fallback()`
 
-Laravel's `Route::fallback()`: one route that answers when nothing else matches, instead of the default `404` problem. Useful for a custom "not found" page.
+One route that answers when nothing else matches, instead of the default `404` problem. Useful for a custom "not found" page.
 
 ```ts title="routes/web.ts"
 Route.fallback([SpaController, 'show']),   // let the React app show its own "not found" screen
@@ -443,7 +437,7 @@ It runs only after every other route failed to match, and still goes through the
 
 ### Subdomain routing
 
-Laravel's `Route::domain('{account}.example.com')`: routes that match a host name, with the subdomain as a parameter. It's planned together with teams picked by subdomain (`acme.yourapp.com`, installer question 12). Until then, every route answers on every trusted host.
+Routes that match a host name, such as `{account}.example.com`, with the subdomain as a parameter. It's planned together with teams picked by subdomain (`acme.yourapp.com`, installer question 12). Until then, every route answers on every trusted host.
 
 ### Singleton resources: `Route.singleton()`
 
@@ -495,7 +489,7 @@ Only POST can be turned into PUT, PATCH or DELETE (a GET never becomes a write),
 Planned for phase 2 (0.3).
 :::
 
-Laravel's `->block()`: while one request of a user's session runs on this route, a second one waits, so two quick clicks on "Pay" can't run side by side. Planned as `.block()` on a route. For API calls today, use the `idempotent` middleware: a retry with the same `Idempotency-Key` gets the first response instead of running twice. See [Middleware](../middleware/).
+While one request of a user's session runs on this route, a second one waits, so two quick clicks on "Pay" can't run side by side. Planned as `.block()` on a route. For API calls today, use the `idempotent` middleware: a retry with the same `Idempotency-Key` gets the first response instead of running twice. See [Middleware](../middleware/).
 
 ## Checking your routes
 

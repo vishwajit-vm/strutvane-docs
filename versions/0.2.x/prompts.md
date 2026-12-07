@@ -5,12 +5,8 @@ description: Ask questions in your own `node strut` commands (text, select, sear
 
 **Prompts** are the friendly questions a command asks in the terminal: "What's the post title?", a list you move through with the arrow keys, "Are you sure? (y/N)". They turn a command with ten flags into a short conversation. Strutvane's installer already works this way; the prompts API brings the same to **your own** commands.
 
-:::tip[Coming from Laravel?]
-It's Laravel Prompts: `text()`, `select()`, `search()`, `confirm()`, `spin()`, `progress()` and `table()`, with the same idea of a fake for tests. They'll be imported from `@strutvane/framework/console`.
-:::
-
 :::caution[Coming in 0.2]
-The prompts API is a **gap found on 2026-11-15** and added to the 0.2 plan (Laravel parity matrix): "text, select, search, confirm, spinner, progress, table, with a test fake". It isn't built yet. The installer prototype (spike 13) proves the mechanics underneath (questions, defaults, flags, CI mode, a scripted fake), but the function names and options on this page are a **sketch that may change**.
+The prompts API is a **gap found on 2026-11-15** and added to the 0.2 plan (parity matrix): "text, select, search, confirm, spinner, progress, table, with a test fake". It isn't built yet. The installer prototype (spike 13) proves the mechanics underneath (questions, defaults, flags, CI mode, a scripted fake), but the function names and options on this page are a **sketch that may change**.
 :::
 
 ## The smallest example (preview)

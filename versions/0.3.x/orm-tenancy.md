@@ -14,10 +14,6 @@ Strutvane's ORM does the separation for you:
 
 You set the active tenant once per request (the HTTP layer does it for you); your queries look exactly like single-tenant ones.
 
-:::tip[Coming from Laravel?]
-Laravel has no built-in tenancy; packages like stancl/tenancy or a global scope on a `team_id` column are common. Strutvane's version is a global scope you can't forget plus a check on the final SQL, and on PostgreSQL also row-level security in the database. The tenant comes from the request context (`runWithTenant`), not from a static property, so concurrent requests can't mix tenants.
-:::
-
 ## The smallest example
 
 ```ts title="app/models/project.ts"

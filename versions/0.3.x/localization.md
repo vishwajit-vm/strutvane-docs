@@ -7,14 +7,6 @@ description: "Translate your app's messages into other languages: message catalo
 
 You'd use this page to add a second language, to change a built-in message ("Title is required." → "Please give your post a title."), or to write your own messages with numbers that need plurals ("1 post", "5 posts").
 
-:::tip[Coming from Laravel?]
-It's Laravel's `lang/` folder and `__('key')`, with a few changes:
-- catalogs are TypeScript files, `lang/<locale>/*.ts`, made with `defineMessages()`;
-- placeholders are `{name}` instead of `:name`, and plurals use the ICU standard, `{count, plural, one {# post} other {# posts}}`, instead of `trans_choice` with `|`;
-- the per-request language comes from `Accept-Language` (or the user's choice), like Laravel's `SetLocale` middleware patterns;
-- `node strut lang:check` lists keys missing in each language.
-:::
-
 :::caution[Status note from 0.2]
 Message catalogs, the formatter (placeholders and ICU plurals), locale fallback chains, override layers and `Accept-Language` negotiation are **built in 0.1** (`@strutvane/framework` core, with fuzz tests on the formatter) and being moved into 0.2. The short `t()` helper, the `lang/` folder convention, the installer's language question (question 30), the UI language switcher and `node strut lang:check` are designed for 0.2, not built. Their names may change.
 :::

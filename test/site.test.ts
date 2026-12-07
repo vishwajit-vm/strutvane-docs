@@ -40,39 +40,40 @@ describe('built site', { skip }, () => {
   })
 
   it('the switcher keeps you on the same page, or falls back to the version’s home', () => {
-    assert.deepEqual(switcher('docs/0.3.x/migrations'), [
-      ['0.3 (current)', `${base}docs/0.3.x/migrations/`, true],
+    assert.deepEqual(switcher('docs/0.4.x/migrations'), [
+      ['0.4 (current)', `${base}docs/0.4.x/migrations/`, true],
+      ['0.3 (security fixes only)', `${base}docs/0.3.x/migrations/`, false],
       ['0.2 (end of life)', `${base}docs/0.2.x/migrations/`, false],
       ['0.1 (end of life)', `${base}docs/0.1.x/migrations/`, false],
     ])
-    assert.deepEqual(switcher('docs/0.3.x/first-crud')[2], ['0.1 (end of life)', `${base}docs/0.1.x/introduction/`, false])
-    assert.deepEqual(switcher('docs/0.1.x/models-and-fields')[0], ['0.3 (current)', `${base}docs/0.3.x/introduction/`, false])
-    assert.match(html('docs/0.3.x/migrations'), /data-docs-version-switcher/)
+    assert.deepEqual(switcher('docs/0.4.x/first-crud')[3], ['0.1 (end of life)', `${base}docs/0.1.x/introduction/`, false])
+    assert.deepEqual(switcher('docs/0.1.x/models-and-fields')[0], ['0.4 (current)', `${base}docs/0.4.x/introduction/`, false])
+    assert.match(html('docs/0.4.x/migrations'), /data-docs-version-switcher/)
   })
 
   it('end-of-life pages carry the old-docs banner, linking to the current page', () => {
     const page = html('docs/0.1.x/migrations')
     assert.match(page, /data-docs-version-banner="eol"/)
     assert.match(page, /which has reached end of life/)
-    assert.ok(page.includes(`href="${base}docs/0.3.x/migrations/"`))
-    assert.match(page, new RegExp(`<link rel="canonical" href="https://vishwajit-vm\\.github\\.io${base}docs/0\\.3\\.x/migrations/"`))
+    assert.ok(page.includes(`href="${base}docs/0.4.x/migrations/"`))
+    assert.match(page, new RegExp(`<link rel="canonical" href="https://vishwajit-vm\\.github\\.io${base}docs/0\\.4\\.x/migrations/"`))
     // 0.2 shipped only pre-releases and is end of life since 0.3.0: its pages carry the same banner.
     assert.match(html('docs/0.2.x/migrations'), /data-docs-version-banner="eol"/)
     assert.ok(!page.includes('/edit/'), 'frozen versions must not offer "Edit this page"')
   })
 
   it('current pages have no old-docs banner, and edit links point at their branch', () => {
-    const page = html('docs/0.3.x/installation')
+    const page = html('docs/0.4.x/installation')
     assert.ok(!page.includes('data-docs-version-banner="eol"'))
-    // 0.3 is released (versions.json has its date), so no pre-release banner either.
+    // 0.4 is released (versions.json has its date), so no pre-release banner either.
     assert.ok(!page.includes('data-docs-version-banner="prerelease"'))
-    assert.ok(page.includes('https://github.com/vishwajit-vm/strutvane/edit/main/spikes/15-versioned-docs-site/versions/0.3.x/installation.mdx'))
+    assert.ok(page.includes('https://github.com/vishwajit-vm/strutvane/edit/main/spikes/15-versioned-docs-site/versions/0.4.x/installation.mdx'))
   })
 
   it('/docs/latest/…, /docs/<page>/ and / redirect to the current version', () => {
-    assert.ok(html('docs/latest/installation').includes(`location.replace("${base}docs/0.3.x/installation/"`))
-    assert.ok(html('docs/installation').includes(`location.replace("${base}docs/0.3.x/installation/"`))
-    assert.ok(html('').includes(`location.replace("${base}docs/0.3.x/introduction/"`))
+    assert.ok(html('docs/latest/installation').includes(`location.replace("${base}docs/0.4.x/installation/"`))
+    assert.ok(html('docs/installation').includes(`location.replace("${base}docs/0.4.x/installation/"`))
+    assert.ok(html('').includes(`location.replace("${base}docs/0.4.x/introduction/"`))
     assert.ok(html('docs/0.1.x').includes(`location.replace("${base}docs/0.1.x/introduction/"`))
     assert.match(readFileSync(join(dist, '404.html'), 'utf8'), /docs\/latest\//)
   })
@@ -88,24 +89,35 @@ describe('built site', { skip }, () => {
   })
 
   it('every version renders today’s support table from versions.json', () => {
-    for (const id of ['0.3.x', '0.2.x', '0.1.x']) {
+    for (const id of ['0.4.x', '0.3.x', '0.2.x', '0.1.x']) {
       const page = html(`docs/${id}/releases`)
+      assert.match(page, /data-support-line="0\.4"/)
       assert.match(page, /data-support-line="0\.3"/)
       assert.match(page, /data-support-line="0\.2"/)
       assert.match(page, /data-support-line="0\.1"/)
       assert.match(page, /End of life/)
     }
     assert.match(readFileSync(join(dist, 'docs', '0.1.x', 'releases.md'), 'utf8'), /\| \*\*0\.1\*\* \(you are reading these docs\) \|/)
-    assert.deepEqual(JSON.parse(readFileSync(join(dist, 'versions.json'), 'utf8')).current, '0.3')
+    assert.deepEqual(JSON.parse(readFileSync(join(dist, 'versions.json'), 'utf8')).current, '0.4')
+  })
+
+  it('no built page, Markdown export or llms file names Laravel', () => {
+    // The docs explain Strutvane on its own terms (docs/WRITING-GUIDE.md §1); this also covers
+    // text that comes from site settings and components, not only the pages.
+    const files = readdirSync(dist, { recursive: true, encoding: 'utf8' }).filter((file) => /\.(html|md|txt)$/.test(file))
+    assert.ok(files.length > 0)
+    for (const file of files) {
+      assert.doesNotMatch(readFileSync(join(dist, file), 'utf8'), /laravel/i, `dist/${file} names Laravel`)
+    }
   })
 
   it('publishes llms.txt and llms-full.txt per version, and a Copy as Markdown button', () => {
-    const llms = readFileSync(join(dist, 'docs', '0.3.x', 'llms.txt'), 'utf8')
-    assert.match(llms, /^# Strutvane 0\.3 documentation/)
-    assert.ok(llms.includes('## Prologue') && llms.includes('docs/0.3.x/installation.md'))
-    const full = readFileSync(join(dist, 'docs', '0.3.x', 'llms-full.txt'), 'utf8')
+    const llms = readFileSync(join(dist, 'docs', '0.4.x', 'llms.txt'), 'utf8')
+    assert.match(llms, /^# Strutvane 0\.4 documentation/)
+    assert.ok(llms.includes('## Prologue') && llms.includes('docs/0.4.x/installation.md'))
+    const full = readFileSync(join(dist, 'docs', '0.4.x', 'llms-full.txt'), 'utf8')
     assert.ok(full.includes('# Installation') && !full.includes("import { Tabs"))
-    assert.match(html('docs/0.3.x/installation'), new RegExp(`data-copy-markdown="${base}docs/0\\.3\\.x/installation\\.md"`))
+    assert.match(html('docs/0.4.x/installation'), new RegExp(`data-copy-markdown="${base}docs/0\\.4\\.x/installation\\.md"`))
     assert.ok(existsSync(join(dist, '.nojekyll')))
   })
 })

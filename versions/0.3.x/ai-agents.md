@@ -7,10 +7,6 @@ An **AI coding agent** is an assistant that reads your project and writes or cha
 
 This page is about agents that **help you build** the app. Letting agents **use** your running app (an MCP server) and adding AI features **inside** your app are covered at the end.
 
-:::tip[Coming from Laravel?]
-`@strutvane/agent-tools` is Laravel Boost: guidelines for `AGENTS.md`, skills contributed by each installed package, a local MCP server for development, and offline docs search. Like Laravel 13's skeleton, a new app gets an `AGENTS.md`. Laravel's docs "Copy as markdown" and `/for/agents` become every page's **Copy as Markdown** and each version's `llms.txt`.
-:::
-
 :::caution[What exists, and when]
 - **Works today:** this docs site's **Copy as Markdown**, **View as Markdown**, `llms.txt` and `llms-full.txt` for every version.
 - **Proven in prototypes:** the installer writes `AGENTS.md` when you answer yes to question 24 (spike 13); `route:list --json`, `about --json` (without secrets) and `model:show` (spike 12); the debug error page's **Copy as Markdown for AI** button (spike 12). Not released yet; coming in 0.2.
@@ -113,7 +109,7 @@ API errors in development carry a `hint` (for example which policy method denied
 ## The agent-tools package
 
 :::caution[Not yet available]
-`@strutvane/agent-tools` is designed (Laravel Boost's role), not built. The details below are from the package catalogue and may change.
+`@strutvane/agent-tools` is designed, not built. The details below are from the package catalogue and may change.
 :::
 
 ```bash
@@ -141,7 +137,7 @@ Agents run commands with your permissions. A few rules keep that safe:
 ## Agents using your app: MCP server (later)
 
 :::caution[Coming after 1.0]
-`@strutvane/mcp-server` (phase 5; installer question 29, "Let AI agents use your app safely") exposes your app to AI agents as MCP tools, under your **policies and tenancy**: an agent acting for a user can do only what that user may do. Laravel's equivalent is Laravel MCP.
+`@strutvane/mcp-server` (phase 5; installer question 29, "Let AI agents use your app safely") exposes your app to AI agents as MCP tools, under your **policies and tenancy**: an agent acting for a user can do only what that user may do.
 :::
 
 ## AI features in your app (later)

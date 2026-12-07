@@ -5,16 +5,6 @@ description: Create migration files with one command, describe your tables with 
 
 A **migration** is a small TypeScript file that describes one change to your database: "create a `posts` table", "add a `subtitle` column", "rename `body` to `content`". Your migrations, run in order, build your whole database. This page shows every command that creates or runs them, every column you can write, and what Strutvane builds for you from them.
 
-:::tip[Coming from Laravel?]
-Almost everything carries over:
-
-- `php artisan make:migration create_posts_table` → `node strut make:migration create_posts_table`
-- `php artisan migrate` (and `:status`, `:rollback`, `:fresh`, `:refresh`, `:reset`) → `node strut migrate` (and the same sub-commands)
-- `Schema::create('posts', function (Blueprint $table) { … })` → `schema.create('posts', (t) => { … })`, and `$table->string('title')` → `t.string('title')`
-
-Three differences: `schema` is passed **into** `up()` and `down()` (there's no global `Schema`); `create_x_table` **always** writes the model too; and the migrations are the **source of truth** for your TypeScript types, your API and your screens, so you never repeat columns in the model.
-:::
-
 ## The commands at a glance
 
 Every database command in one table. The sections below explain each one with examples.
@@ -156,7 +146,7 @@ Migrations run in the order of their file names, so a migration created later al
 
 ### The name tells Strutvane what you're doing
 
-Strutvane reads the name to give you a head start, like Laravel:
+Strutvane reads the name to give you a head start:
 
 | Name pattern | Example | What the file contains | Model |
 |---|---|---|---|
@@ -276,7 +266,7 @@ prints the arguments, the options and two examples (`create_posts_table --seeder
 
 ## Creating a model: `make:model`
 
-You rarely need this, because `make:migration create_…_table` writes the model for you. It's for when you want the model first, or several files at once, like Laravel's `make:model`.
+You rarely need this, because `make:migration create_…_table` writes the model for you. It's for when you want the model first, or several files at once.
 
 ```bash
 node strut make:model Post        # app/models/post.ts
@@ -525,7 +515,7 @@ Rolling back by batch and rolling back everything are proven in the schema proto
 
 ### Where Strutvane remembers what ran
 
-A table called `migrations` holds one row per migration that has run, with its batch number. Like Laravel's, it's internal: it never gets an API or a screen. Never edit it by hand unless a fix below tells you to.
+A table called `migrations` holds one row per migration that has run, with its batch number. It's internal: it never gets an API or a screen. Never edit it by hand unless a fix below tells you to.
 
 :::caution[Status note from 0.2]
 The prototypes still use their own names for this table (`strutvane_migrations` and `strut_migrations`). 0.2 uses `migrations`.
@@ -565,7 +555,7 @@ Every column method takes the column name first. Columns are **required** (`NOT 
 
 | Method | Example | TypeScript type | Notes |
 |---|---|---|---|
-| `t.id(name = 'id')` | `t.id()` | `number` | Auto-increment primary key (a 64-bit integer), Laravel's default. One per table, only in `schema.create`. |
+| `t.id(name = 'id')` | `t.id()` | `number` | Auto-increment primary key (a 64-bit integer). One per table, only in `schema.create`. |
 | `t.uuid('id').primary()` | `t.uuid('id').primary()` | `string` | A UUID primary key instead: a time-ordered UUIDv7 that Strutvane makes before the insert. Hard to guess, so good for ids in URLs. *(Coming in 0.2.)* |
 | `t.string(name, length = 255)` | `t.string('title', 200)` | `string` | Short text. The length is enforced on every engine, SQLite included. |
 | `t.text(name)` | `t.text('body')` | `string` | Long text, no length limit. Not sortable in the API. |
@@ -650,7 +640,7 @@ schema.table('posts', (t) => {
 })
 ```
 
-Names follow Laravel's rule, `<table>_<columns>_index` or `<table>_<columns>_unique`, and must be unique across the **whole database** (PostgreSQL and SQLite require it). Remove one by its name:
+Names follow one rule, `<table>_<columns>_index` or `<table>_<columns>_unique`, and must be unique across the **whole database** (PostgreSQL and SQLite require it). Remove one by its name:
 
 ```ts
 t.dropIndex('posts_status_index')
@@ -681,7 +671,7 @@ schema.create('comments', (t) => {
 
 | Method | What it does |
 |---|---|
-| `.constrained(table?, column = 'id')` | Adds the foreign key. With no table, it's guessed Laravel's way: `category_id` → `categories`, `post_id` → `posts`. |
+| `.constrained(table?, column = 'id')` | Adds the foreign key. With no table, it's guessed from the column name: `category_id` → `categories`, `post_id` → `posts`. |
 | `.cascadeOnDelete()` | Deleting the parent deletes this row too. |
 | `.nullOnDelete()` | Deleting the parent sets this column to `NULL`. The column must be `.nullable()`. |
 | `.restrictOnDelete()` | The parent can't be deleted while rows point at it. |
@@ -775,8 +765,8 @@ t.decimal('cost_price', 12, 2).hidden() // left out of the API and the screens; 
 
 | You want | Status |
 |---|---|
-| Change a column's type or length (Laravel's `->change()`) | Coming in 0.2 (needs a table rebuild on SQLite) |
-| Raw SQL in a migration (Laravel's `DB::statement`) | Coming in 0.2, as a recorded escape hatch |
+| Change a column's type or length | Coming in 0.2 (needs a table rebuild on SQLite) |
+| Raw SQL in a migration | Coming in 0.2, as a recorded escape hatch |
 | A migration that changes data, not structure | Coming in 0.2, as a separate data hook |
 | `unsigned`, `useCurrent()`, CHECK constraints beyond enums, partial or expression indexes, views | Not planned for 0.2 |
 | A UUID primary key: `t.uuid('id').primary()` (a time-ordered UUIDv7 made by Strutvane) | Coming in 0.2 |
@@ -988,7 +978,7 @@ Your migrations are written once and run on every supported database. **MariaDB*
 
 On **PostgreSQL** and **SQLite**, each migration runs in a **transaction** (an all-or-nothing unit): if any step fails, nothing from that migration is left behind, it isn't recorded as run, and the error names the file. Fix the file and run `migrate` again.
 
-On **MySQL**, the database itself can't undo table changes: it saves each one the moment it runs. A migration that fails halfway can leave some of its steps applied. `migrate` will report each step as it goes and, on failure, say exactly which steps were applied and how to recover *(coming in 0.2)*. Laravel has the same MySQL limit. Two habits make it painless:
+On **MySQL**, the database itself can't undo table changes: it saves each one the moment it runs. A migration that fails halfway can leave some of its steps applied. `migrate` will report each step as it goes and, on failure, say exactly which steps were applied and how to recover *(coming in 0.2)*. Two habits make it painless:
 
 1. Keep each migration small: one table, or one change.
 2. Try new migrations on your machine (or with `--pretend`) before a shared database.

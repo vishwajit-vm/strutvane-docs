@@ -7,10 +7,6 @@ A **slug** is the readable part of an address: `hello-world` in `/posts/hello-wo
 
 This page is about slugs in the **generated API and screens**. How a model makes and stores slugs (uniqueness, the `-2` suffix, changing a slug) is on [ORM: Slugs](../orm-slugs/).
 
-:::tip[Coming from Laravel?]
-It's spatie/laravel-sluggable plus Laravel's `{post:slug}` route binding, switched on by one line in the migration: `t.slug('slug').from('title')`. The generated screens and API use the slug everywhere a record has one.
-:::
-
 :::caution[Status note from 0.2]
 **Proven in prototypes:** slug generation and by-slug lookup in spike 10, `{post:slug}` binding in spike 12, the form's slug field in spike 14. Refusing reserved words such as `new` is designed, not built.
 :::

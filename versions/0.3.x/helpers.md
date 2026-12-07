@@ -5,12 +5,6 @@ description: The plain, fully typed helper functions you can import anywhere (co
 
 **Helpers** are small functions you import and call from anywhere in your app's code: `config('app.name')`, `route('posts.show', { post })`, `now()`. They save you from passing the application object around, and every one of them is **fully typed**: a wrong config key or route name is a compile error, not a runtime surprise.
 
-:::tip[Coming from Laravel?]
-`config()`, `route()`, `now()`, `app()`, `redirect()`, `abort()`, `encrypt()` and `decrypt()` work as you expect, and `URL::signedRoute()` is `url.signedRoute()`.
-
-The difference: Laravel's helpers reach a global container. Strutvane's read **the current app** from the request or command that's running, so two apps (two tests) in one process never see each other. Laravel's static facades (`Cache::get()`) are planned as typed accessors resolved the same way: see [Facades](../facades/).
-:::
-
 ## The smallest example
 
 ```ts title="app/http/controllers/home.controller.ts"
@@ -39,19 +33,19 @@ What you'll see at `GET /api/home`:
 
 ## Every helper at a glance
 
-| Helper | Returns | Laravel equivalent | Status |
-|---|---|---|---|
-| `config(key)` | A config value, typed by your `config/*.ts` files | `config('app.name')` | proven (spike 12) |
-| `route(name, params?, options?)` | The URL of a named route | `route('posts.show', $post)` | proven |
-| `now()` | The current `Date`, from the app's clock | `now()` | proven |
-| `app()` | The current application: `container`, `config`, `url` | `app()` | proven |
-| `redirect()` | A redirector: `.to()`, `.intended()`, `.away()` | `redirect()` | proven |
-| `abort(status, detail?)` | Never returns: stops the request with 401, 403 or 404 | `abort(404)` | proven |
-| `url.signedRoute(name, params?, { expiresIn?, oneTime? })` | A tamper-proof URL of a named route | `URL::signedRoute()` | proven (as `signedRoute()`) |
-| `url.temporarySignedRoute(name, expiresAt, params?)` | A signed URL that expires | `URL::temporarySignedRoute()` | proven (as `temporarySignedRoute()`) |
-| `encrypt(value, options?)` / `decrypt(payload, options?)` | An encrypted string / the original value | `encrypt()` / `decrypt()` | proven |
-| `Str`, `Num`, `retry`, `rescue`, `once`, `Pipeline`, `Benchmark`, `Sleep`, `Timebox`, `Lottery` | Everyday utilities | the same names (`Number` is `Num`) | coming in 0.2 |
-| `Concurrency`, `Process` | Run work in parallel; run other programs | the same names | not yet available |
+| Helper | Returns | Status |
+|---|---|---|
+| `config(key)` | A config value, typed by your `config/*.ts` files | proven (spike 12) |
+| `route(name, params?, options?)` | The URL of a named route | proven |
+| `now()` | The current `Date`, from the app's clock | proven |
+| `app()` | The current application: `container`, `config`, `url` | proven |
+| `redirect()` | A redirector: `.to()`, `.intended()`, `.away()` | proven |
+| `abort(status, detail?)` | Never returns: stops the request with 401, 403 or 404 | proven |
+| `url.signedRoute(name, params?, { expiresIn?, oneTime? })` | A tamper-proof URL of a named route | proven (as `signedRoute()`) |
+| `url.temporarySignedRoute(name, expiresAt, params?)` | A signed URL that expires | proven (as `temporarySignedRoute()`) |
+| `encrypt(value, options?)` / `decrypt(payload, options?)` | An encrypted string / the original value | proven |
+| `Str`, `Num`, `retry`, `rescue`, `once`, `Pipeline`, `Benchmark`, `Sleep`, `Timebox`, `Lottery` | Everyday utilities | coming in 0.2 |
+| `Concurrency`, `Process` | Run work in parallel; run other programs | not yet available |
 
 ## `config()`: typed settings
 
@@ -241,10 +235,10 @@ In a test, `await app.run(async () => …)` works the same way and supports `awa
 
 ## Coming next: the support helpers
 
-Laravel ships a toolbox of small utilities (`Str`, `Number`, `retry`, `once`…). Strutvane's will live in `@strutvane/framework/support`, built on the platform where it can (`Intl` for numbers, native arrays rather than a Collection class).
+Strutvane's toolbox of small utilities (`Str`, `Num`, `retry`, `once`…) will live in `@strutvane/framework/support`, built on the platform where it can (`Intl` for numbers, native arrays rather than a Collection class).
 
 :::caution[Status note from 0.2]
-None of the helpers in this section exist yet. They're planned for 0.2 in the Laravel parity matrix; the names below are decided, while every signature and output shown is a **preview that may change**.
+None of the helpers in this section exist yet. They're planned for 0.2 in the feature plan; the names below are decided, while every signature and output shown is a **preview that may change**.
 :::
 
 | Helper | What it's for | Preview |
@@ -296,12 +290,12 @@ const user = await Timebox.call(300, async () => findAndCheck(email, password))
 Planned for phase 2 (0.3) in the parity matrix. Each has its own page.
 :::
 
-- **`Concurrency.run([...])`** runs several independent, CPU-heavy tasks on other threads or processes and returns all results (Laravel's `Concurrency::run`). Worker tasks are **modules**, named like `task('reports/build', args)`, because a closure can't travel to another thread; closures work only with the `sync` driver used in tests. The current team and request context are passed along explicitly. For several database or HTTP calls at once, plain `Promise.all()` already works today. See [Concurrency](../concurrency/).
-- **`Process.run()`** runs another program **without a shell** (so nothing in an argument can become a second command), with time limits, pools, pipes and a fake for tests (Laravel's `Process`). On Windows, `npm` and `npx` are run through Node directly, and other `.cmd` files are refused unless you pass `{ windowsShell: true }`. See [Processes](../processes/).
+- **`Concurrency.run([...])`** runs several independent, CPU-heavy tasks on other threads or processes and returns all results. Worker tasks are **modules**, named like `task('reports/build', args)`, because a closure can't travel to another thread; closures work only with the `sync` driver used in tests. The current team and request context are passed along explicitly. For several database or HTTP calls at once, plain `Promise.all()` already works today. See [Concurrency](../concurrency/).
+- **`Process.run()`** runs another program **without a shell** (so nothing in an argument can become a second command), with time limits, pools, pipes and a fake for tests. On Windows, `npm` and `npx` are run through Node directly, and other `.cmd` files are refused unless you pass `{ windowsShell: true }`. See [Processes](../processes/).
 
 ## What about collections?
 
-Laravel's `Collection` class isn't copied. Query results are ordinary arrays, so `map`, `filter`, `reduce` and `Object.groupBy` already work, and the ORM adds a few typed helpers (`pluck`, `keyBy`, `groupBy`, `chunk`) plus `cursor()` / `lazy()` for streaming big tables. See [ORM: Collections](../orm-collections/).
+There's no `Collection` class. Query results are ordinary arrays, so `map`, `filter`, `reduce` and `Object.groupBy` already work, and the ORM adds a few typed helpers (`pluck`, `keyBy`, `groupBy`, `chunk`) plus `cursor()` / `lazy()` for streaming big tables. See [ORM: Collections](../orm-collections/).
 
 ## Common mistakes
 

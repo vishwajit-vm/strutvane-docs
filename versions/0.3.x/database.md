@@ -7,10 +7,6 @@ Almost every app keeps its data in a **database**: a program that stores tables 
 
 Most of the time you won't write SQL at all: [migrations](../migrations/) create your tables and [models](../orm/) read and write rows. This page is about the layer underneath.
 
-:::tip[Coming from Laravel?]
-It's `config/database.php` and `.env` again: `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` keep their names, as do `DB_URL`, `DB_SOCKET` and `DB_SSLMODE`, and `DB_CONNECTION` takes `mysql`, `mariadb`, `pgsql` or `sqlite`. Like Laravel, any server works: XAMPP, WAMP, MAMP, Laragon, Postgres.app, a normal install or the cloud; Docker (Strutvane's Sail) is optional. `DB::select('… where id = ?', [1])` becomes ``defaultConnection().run(sql`… WHERE id = ${1}`)``: the `sql` tag binds values for you, and there's deliberately no way to pass a plain string. `DB::transaction` becomes `transaction()`, and `DB::listen` becomes `onQuery()`.
-:::
-
 ## The smallest working setup
 
 A new app is already connected: the installer asked which database you want and wrote `.env` for you. For SQLite, the whole configuration is two lines:
@@ -66,7 +62,7 @@ A **socket** is a file the database server listens on when the app runs on the s
 ```ts title="config/database.ts"
 import { defineConfig } from '@strutvane/framework'
 
-/** Database connections. MySQL is the default, as in Laravel. */
+/** Database connections. MySQL is the default. */
 export default defineConfig((env) => {
   // Shared by MySQL and MariaDB: same keys, same defaults for a local server.
   const mysqlLike = {
@@ -390,7 +386,7 @@ You don't configure any of this, and nothing needs changing on your server.
 
 When your app starts, the framework opens one **connection** (a pool of sessions to the database, shared by all requests) from `config/database.ts` and hands it to the ORM. Every model, query and command uses it. Importing a model never opens a database; the connection is used only when a query runs.
 
-Queries go through three layers, like Laravel's:
+Queries go through three layers:
 
 1. the **query builder** turns `Post.query().where('status', 'draft')` into a plain description of the query;
 2. a **grammar** (one per database) turns it into SQL with placeholders (`?` on MySQL and SQLite, `$1` on PostgreSQL);

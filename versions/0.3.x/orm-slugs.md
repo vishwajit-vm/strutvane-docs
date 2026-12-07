@@ -7,10 +7,6 @@ A **slug** is the readable part of a URL: in `/posts/creme-brulee`, the slug is 
 
 In Strutvane you declare the slug once in the migration, and the ORM fills it in every time a row is created and keeps it unique.
 
-:::tip[Coming from Laravel?]
-This is the popular spatie/laravel-sluggable package, built in and declared in the migration: `t.slug('slug').from('title')`. A taken slug gets `-2`, `-3`, … as in that package. Two differences: slugs are unique **per team** when your app has teams, and slugs don't change when the title changes, so shared links keep working.
-:::
-
 ## Declaring a slug
 
 ```ts title="database/migrations/2026_11_14_093000_create_posts_table.ts"

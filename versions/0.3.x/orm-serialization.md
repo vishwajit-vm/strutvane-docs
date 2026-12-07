@@ -5,10 +5,6 @@ description: "Turn models into JSON for your API: what toJSON() returns, hiding 
 
 **Serialization** means turning a model into plain data you can send, usually JSON: `{ "id": 1, "title": "Hello" }`. Every model has a `toJSON()` method that does it, and `JSON.stringify(post)` and `ctx.json(post)` call it for you. This page shows exactly what comes out, how to keep columns out, and how the TypeScript types follow along.
 
-:::tip[Coming from Laravel?]
-`$post->toArray()` and `$post->toJson()` become `post.toJSON()` (one method; `JSON.stringify` turns it into text). `$hidden` moves into the model options (`Model('users', { hidden: ['password'] })`) and is reflected **in the type**: `user.toJSON().password` doesn't compile. Dates are always ISO 8601 strings in UTC. `$visible`, `$appends`, `makeVisible()` and `makeHidden()` are coming in 0.2; until then, [API Resources](../orm-resources/) give you full control.
-:::
-
 ## The smallest example
 
 ```ts title="app/http/controllers/post.controller.ts (excerpt)"
@@ -198,7 +194,7 @@ return ctx.json({ data: { ...post.toJSON(), is_published: post.isPublished } })
 ## Coming in 0.2
 
 :::caution[Status note from 0.2]
-These are designed as model options and methods, Laravel-style, but not built yet:
+These are designed as model options and methods, but not built yet:
 
 - `visible: ['id', 'title']`: an allowlist instead of `hidden`;
 - `appends: ['is_published']`: add getters to the JSON;

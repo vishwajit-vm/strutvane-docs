@@ -7,15 +7,6 @@ An **audit log** is a permanent list of important things that happened in your a
 
 Each entry is an **audit event**: one record with *who* (the actor), *what* (the action), *when*, *which record*, and for changes, *which fields* went from what to what. Strutvane writes the security events for you and gives you `recordAudit()` for your own.
 
-:::tip[Coming from Laravel?]
-Laravel has no audit log in the framework; you'd add `owen-it/laravel-auditing` or `spatie/laravel-activitylog`. In Strutvane:
-- **security events** (sign-ins, role changes, tokens, impersonation, policy bypasses) are recorded by the framework itself;
-- `recordAudit()` is the small API for your own events (like `activity()->log()`);
-- the per-record **history tab**, the activity feed and an audit explorer come with `@strutvane/activity-log` (Spatie's Activitylog), later.
-
-What's different: audit events are written **in the same database transaction** as the change, so the data and its audit record can never disagree, and secret fields are redacted before they're stored.
-:::
-
 :::caution[Coming in 0.2]
 `recordAudit()`, `diffChanges()`, `memoryAuditSink()` and the `AuditEvent` shape are **built in 0.1** (`@strutvane/auth`, with tests) and being moved into the framework for 0.2, so the import path below may change. The auth events (sign-in, two-factor, tokens, impersonation…) are **proven in the auth prototype** (spike 20), including a test that runs every feature and checks that no secret ever reaches an event. The framework's audit table writer, the `assertAudited()` test helper and the `audit:verify` hash chain are designed, not built. `@strutvane/activity-log` is coming after 1.0 (phase 4; see [the activity-log package](#the-activity-log-package-later)).
 :::

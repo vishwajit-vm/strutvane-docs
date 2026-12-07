@@ -5,15 +5,6 @@ description: "Save, read, list and delete files on named disks, accept uploads s
 
 Apps keep files: avatars, invoice PDFs, CSV exports, attachments. **File storage** gives you one small API for all of them. Files live on a **disk**: a named place such as a folder on your server (`local`) or, later, a cloud bucket (S3, Azure). Your code talks to the disk, never to paths, so moving from a folder to the cloud needs no code change.
 
-:::tip[Coming from Laravel?]
-It's Laravel's filesystem: `config/filesystems.ts` with named disks and a `default`, `Storage::disk('local')->put()` becomes `Storage.disk('local').put()`, `temporaryUrl()` gives expiring links, `visibility` is `private` or `public`, and `php artisan storage:link` becomes `node strut storage:link`.
-
-What's different:
-- **Files are private by default**, and a stored file's name is never the name the user uploaded (a random id is used instead).
-- Uploads are checked by their **bytes** (magic numbers), not by the extension or the browser's claim.
-- `forTenant(teamId)` gives a disk that can only see one team's files.
-:::
-
 :::caution[What exists, and when]
 - **Coming in 0.2:** the local and memory disks, `config/filesystems.ts`, streaming uploads with limits, `UploadedFile`, expiring signed links and the tenant-confined disk. These are **built in 0.1** (`@strutvane/framework`, with path-traversal, atomic-write and upload attack tests) and being moved into 0.2. The `Storage` accessor is new in 0.2 (in 0.1 you get the disks from the container with `StorageManagerToken`). `storage:link` and `storage:prune-temp` are designed, not built.
 - **Coming before 1.0:** S3, Azure Blob and Google Cloud disks, image fields and a virus-scan hook come with `@strutvane/files` (phase 3, which ends with 1.0). A media library is a separate package, coming after 1.0.
@@ -251,7 +242,7 @@ const file = await Storage.disk('public').put('logos/acme.png', bytes, { visibil
 await Storage.disk('public').url(file.key)   // → '/files/logos/acme.png'
 ```
 
-`url()` on a private file throws `"logos/acme.png" has no public URL`. Serving the public folder at `/files` is the job of `node strut storage:link` (designed, Laravel's command) or your web server.
+`url()` on a private file throws `"logos/acme.png" has no public URL`. Serving the public folder at `/files` is the job of `node strut storage:link` (designed) or your web server.
 
 ## Keeping each team's files apart
 

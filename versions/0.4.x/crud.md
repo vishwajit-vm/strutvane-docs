@@ -1,0 +1,305 @@
+---
+title: Resources
+description: Every table with a model gets a secured CRUD API and admin screens after `node strut migrate`. What you get, the endpoints and their answers, including related rows with ?include=, the screens, who may see what, which tables never get one, and how to opt out or take over.
+---
+
+A **resource** is one table seen from the outside: its API (list, show, create, update, delete) and its screens (a list, forms, a detail page, a sidebar entry). In Strutvane you don't build resources by hand: after `node strut migrate`, **every table with a model gets one**, behind sign-in and your policies. You then customise what you want, and nothing you customise is overwritten.
+
+:::tip[In short]
+Run `node strut migrate` and every table with a model gets an API at `/api/<table>` and admin screens.
+Your policy decides who may do what, and `?include=` adds related rows using your model's relationship methods.
+:::
+
+## The smallest example
+
+```bash
+node strut make:migration create_tags_table
+```
+
+Add a column to the migration (`t.string('name', 50).unique()`), then:
+
+```bash
+node strut migrate
+```
+
+**What you'll see** at the end of the `migrate` output:
+
+```text
+✔ registered: API /api/tags · UI /tags · menu "Tags"
+```
+
+That means **Tags** is in the sidebar (for people whose policy allows it), with a list, a "New tag" form, a detail page, and edit and delete; and there's an API:
+
+```bash
+curl http://localhost:3000/api/tags -H "Authorization: Bearer $TOKEN"
+```
+
+```json
+{ "data": [], "meta": { "page": { "number": 1, "size": 25, "hasMore": false } } }
+```
+
+[Your First CRUD](../first-crud/) walks through the same flow with a bigger table.
+
+## What `migrate` generates
+
+| Piece | Where | Owned by |
+|---|---|---|
+| Types (`Tag`, `NewTag`, `TagPatch`, `TagJson`) | `.strutvane/types/models.d.ts` | Strutvane (regenerated) |
+| Metadata: labels, searchable, sortable and filterable fields, the relationship allow-list, slug source | `.strutvane/resources.json` | Strutvane |
+| The API routes | `routes/resources.gen.ts`, imported by `routes/api.ts` | Strutvane |
+| The model, written by `make:migration` | `app/models/tag.ts` | **You** |
+| The policy, written by `node strut make:policy Tag` | `app/policies/tag.policy.ts` | **You** |
+
+The screens need no file of their own. The API publishes a **manifest** (a description of every resource you may use, at `/.well-known/strutvane.json`), and `@strutvane/ui` builds the sidebar, lists and forms from it. So a new column shows up on the screens as soon as `migrate` has run.
+
+## The API
+
+| Method | URI | Does | Policy check | Answers |
+|---|---|---|---|---|
+| GET | `/api/posts` | One page of posts, with search, sort, filters and includes | `viewAny` | `200` `{ data, meta }` |
+| POST | `/api/posts` | Validate and create | `create` | `201` + `Location` header |
+| GET | `/api/posts/{post}` | One post (by id, or by slug for tables with a slug) | `view` | `200` `{ data }` |
+| PUT/PATCH | `/api/posts/{post}` | Validate and change (PATCH: only the fields sent) | `view`, then `update` | `200` `{ data }` |
+| DELETE | `/api/posts/{post}` | Delete (soft delete when the table has `deleted_at`) | `view`, then `delete` | `204` |
+| POST | `/api/posts/{post}/restore` | Bring back a soft-deleted post (tables with `deleted_at`) | `restore` | `200` `{ data }` |
+
+### List options
+
+| Query | Example | Rules |
+|---|---|---|
+| `page[number]` | `?page[number]=2` | 1 or more |
+| `page[size]` | `?page[size]=50` | 1 to 100 |
+| `page[total]` | `?page[total]=true` | adds `total` to `meta.page` (one extra count query) |
+| `search` | `?search=launch` | see [Search & Filters](../crud-search/) |
+| `sort` | `?sort=-created_at,title` | up to 5 sortable fields; `-` means newest/largest first |
+| `filter[field]` | `?filter[status]=draft` | only filterable fields; the same as `filter[status][eq]=draft` |
+| `filter[field][op]` | `?filter[price][gte]=10` | operators per field type |
+| `fields` | `?fields=title,status` | only these fields (the key is always included) |
+| `include` | `?include=author,tags` | the model's relationship methods; see [Including related rows](#including-related-rows) |
+
+**What you'll see** for a list:
+
+```json
+{
+  "data": [ { "id": 1, "title": "Hello world", "status": "draft" } ],
+  "meta": { "page": { "number": 1, "size": 25, "hasMore": false } }
+}
+```
+
+`hasMore` tells you whether another page follows, so you know when to stop.
+
+Every bad option is reported **at once** in a `422`, so you can fix them all in one go:
+
+```json
+{
+  "status": 422,
+  "code": "validation_failed",
+  "issues": [
+    { "path": ["query", "sort"], "code": "sort_not_allowed", "message": "Sorting by \"body\" is not allowed." },
+    { "path": ["query", "page", "size"], "code": "invalid_page_size", "message": "Page size must be between 1 and 100." }
+  ]
+}
+```
+
+### Including related rows
+
+`?include=` adds related rows to each record. The names are your model's own relationship methods: `Post.author()` is `?include=author`, and `Post.tags()` (a `belongsToMany` through `post_tag`) is `?include=tags`.
+
+```bash
+curl "http://localhost:3000/api/posts/1?include=author,tags" -H "Authorization: Bearer $TOKEN"
+```
+
+**What you'll see** (something like this):
+
+```json
+{
+  "data": {
+    "id": 1,
+    "title": "Hello world",
+    "author_id": 1,
+    "author": { "id": 1, "name": "Ada" },
+    "tags": [ { "id": 3, "name": "news" } ]
+  }
+}
+```
+
+The rules, in short (every detail is on [Relationships](../orm-relationships/#using-relationships-in-the-generated-api)):
+
+- **Only allow-listed names.** `node strut migrate` writes the includable relationships into `.strutvane/resources.json`. A method is includable when its body is one `return this.belongsTo/hasMany/belongsToMany(…)` with no parameters. Others are listed under `skippedRelations`, and `migrate` warns about each one.
+- **A refused name answers `422`** with the issue code `include_not_allowed`. Nothing is loaded.
+- **The related policy decides.** `?include=author` needs `viewAny` on the user policy (otherwise `403`), and shows only the users the person may `view`.
+- **Limits:** at most 5 includes per request, one level deep, and at most 100 related rows per parent for `belongsToMany` (`configureOrm({ maxIncludedPerParent })`). When rows are cut, a list says so in `meta.truncated` and one record in the `Strutvane-Truncated-Includes` header.
+
+```json
+{ "data": [ … ], "meta": { "page": { "number": 1, "size": 25, "hasMore": false }, "truncated": ["tags"] } }
+```
+
+### What the API refuses
+
+| Request | Answer |
+|---|---|
+| Not signed in | `401 unauthenticated` |
+| A record you may not **see** | `404`, exactly like a missing one, so hidden records can't be discovered by guessing URLs |
+| A record you may see but not **change** | `403 forbidden` |
+| A field that isn't in the model's `fillable` list, or isn't a column | `422 unknown_field` |
+| An include that isn't on the allow-list | `422` with the issue code `include_not_allowed` |
+| A duplicate value in a unique column | `422` with the issue code `unique` on that field ("This Email is already taken.") |
+| Deleting a row that other rows still point at | `409 record_in_use` |
+| A body that isn't JSON | `415` |
+
+### What the API never shows
+
+- **Hidden and secret columns** (`password`, tokens, keys, and any name the shared redaction matcher catches, such as `api_key` or `remember_token`) are never serialised, searched, sorted, filtered or accepted.
+- **Internal tables never get an API or screens:** `migrations`, `seeders`, `sessions`, `cache*`, `jobs`, `failed_jobs`, `job_batches`, `password_reset_tokens`, `personal_access_tokens`, `passkeys`, roles and team memberships, invitations, audit logs and outboxes. The app refuses to start if a resource controller would serve one.
+
+### Pivot tables get an API, not a screen
+
+A **pure pivot table** links rows of two other tables (like `post_tag`: two foreign keys, plus only `id`, timestamps and the tenant column). It keeps its API at `/api/post-tag`, and `migrate` tells you it gets no screen:
+
+```text
+✔ registered: API /api/post-tag (pivot table: no screen or menu entry)
+```
+
+Writing a pivot row through the API needs the pivot's own policy **and** `update` on both rows it links (the post and the tag), otherwise `403`. Adding a tag changes the post, so it needs permission to change the post.
+
+## The screens
+
+| Screen | Address | What's on it |
+|---|---|---|
+| List | `/posts` | Search, sortable columns, a filter panel and filter chips, pages of 25 (10, 50 or 100), deleted rows on request |
+| Create | `/posts/new` | One field per fillable column, the right widget per type, the slug following the title |
+| Detail | `/posts/hello-world` | Every visible field, relation links, a tab per related list, previous/next record |
+| Edit | `/posts/hello-world/edit` | The form, sending only what changed |
+
+Widgets by column type:
+
+| Column | Widget |
+|---|---|
+| `string` | text box (with a character counter when it has a length) |
+| `text` | multi-line text |
+| `decimal`, `integer` | number box (the decimal point survives typing) |
+| `enum` | select |
+| `boolean` | switch; "✓ Yes / — No" in lists |
+| `date`, `timestamp` | date picker; lists show relative time ("3 hours ago") with the exact time on hover |
+| `foreignId` | a searchable picker ("combobox") over the related table; lists show the related title as a link |
+| `slug` | follows the title until you edit it, with a live URL preview |
+
+:::caution[Not yet available]
+Many-to-many on the screens: a post's form and detail page don't show its tags yet, and the pivot table has no screen of its own. Use the API (`?include=tags`, and `/api/post-tag` to add or remove links) until this arrives.
+:::
+
+## Conveniences you get for free
+
+- **Back** returns to the list with its page, filters, sort and scroll restored (Alt+←).
+- **Breadcrumbs** on every page; **deep links**: search, filters, sort, page and size live in the URL, so you can share a view.
+- **Ctrl/Cmd+K** opens a command palette: jump to a screen, a record by title, or an action ("New post").
+- **Keyboard shortcuts:** `?` help, `/` search, `n` new, `e` edit, `g d` dashboard; never while you type.
+- **Lists:** sticky header, show/hide columns, compact density, filter chips with "Clear all", "Copy link to this view", search-term highlight.
+- **Forms:** "Save and add another", an unsaved-changes guard, the first error scrolled into view and focused.
+- **Safety:** Undo after delete (10 seconds), type-to-confirm for permanent deletes, automatic retry of reads on network errors.
+- **Detail:** previous/next record, related-record counts on tabs, Copy ID.
+
+:::caution[Not yet available]
+Column resize and reorder, saved views, a quick-view drawer, inline edit, duplicate record, autosaved drafts, recently viewed records, pinned favourites, offline and session-expiry notices, created/updated by, activity history and a first-run tour.
+:::
+
+## Who sees what
+
+Everything goes through the model's policy, found **by name**: the model `Post` uses `app/policies/post.policy.ts` with no registration. Until that file exists, only admins may use the resource. `node strut make:policy Post` writes one that denies by default.
+
+| Policy method | Controls |
+|---|---|
+| `viewAny` | the sidebar entry, the list, search in the command palette, and including posts from another resource |
+| `view` | the detail page (and whether a record "exists" for this user at all) |
+| `create` | the "New" button and the create form |
+| `update` | the Edit button and the edit form, and writing pivot rows that link this post |
+| `delete` | the Delete button |
+
+Hiding a button is a convenience; the API refuses the same action regardless. See [Authorization](../authorization/).
+
+## High-level endpoints and actions
+
+:::caution[Not yet available]
+These are designed, not built yet: `/api/posts/options` (`{ value, label }` pairs for select boxes), `/api/posts/count`, `/api/posts/aggregate` (group-by counts and sums), CSV export, bulk actions on up to 100 ids, one `/api/search` across every resource, and `ETag` / `If-Match` conflict checks.
+:::
+
+## Opting out and taking over
+
+| You want | Do |
+|---|---|
+| No API (and so no screens) for a model | add `static readonly api = false` to the model class, then run `node strut migrate` |
+| Change one step of the API, keep the rest | `node strut make:controller PostController --resource`, then `node strut migrate` uses your controller for `Post` |
+| A plain controller for your own routes | `node strut make:controller ReportController`, and route it in `routes/api.ts` |
+
+```ts title="app/models/audit-note.ts"
+import { Model } from '@strutvane/framework/database'
+
+export class AuditNote extends Model('audit_notes', { fillable: ['body'] }) {
+  // No generated API or screens for this table
+  static readonly api = false
+}
+```
+
+Your own controller extending `ResourceController` keeps every safety check (policies, unique checks, includes, problem+json) and lets you override one step. See [Controllers](../controllers/).
+
+## With teams
+
+With teams switched on, every resource is limited to the current team: lists, details, includes, unique checks and slugs. See [Tenancy](../tenancy/).
+
+## Common mistakes
+
+### My table has no screen after `migrate`
+
+**Why:** one of: it has no model (`create_*_table` migrations write one; others don't), it's an internal table, it's a pure pivot table, the model says `api = false`, or your policy denies `viewAny`.
+**Fix:** look at the `registered:` lines of `migrate`, then check the policy:
+
+```bash
+node strut models
+```
+
+### `?include=tags` answers 422
+
+```json
+{ "status": 422, "code": "validation_failed", "issues": [ { "path": ["query", "include"], "code": "include_not_allowed", "message": "Including \"tags\" is not allowed." } ] }
+```
+
+**Why:** `tags` isn't on the allow-list. Most often, the `tags()` method doesn't exist yet (`migrate` writes only `belongsTo` methods for you), or `migrate` hasn't run since you added it.
+**Fix:** add a one-line `tags()` method to the model, then run `migrate`:
+
+```ts title="app/models/post.ts (excerpt)"
+  tags() {
+    return this.belongsToMany(Tag, 'post_tag')
+  }
+```
+
+### `?include=author` answers 403
+
+**Why:** the person may not list users: includes follow the **related** model's policy, and `viewAny` said no.
+**Fix:** that's intended when they shouldn't see users. If they should, allow `viewAny` (and `view`) in `app/policies/user.policy.ts`.
+
+### `?page=2` answers 422
+
+```text
+The query parameter "page" is not supported.
+```
+
+**Why:** pages are chosen with `page[number]` and `page[size]`.
+**Fix:**
+
+```bash
+curl "http://localhost:3000/api/posts?page[number]=2&page[size]=25" -H "Authorization: Bearer $TOKEN"
+```
+
+In PowerShell, use `curl.exe` and keep the URL in double quotes, as above.
+
+### A member gets 404 for a post that exists
+
+**Why:** their policy's `view` says no, and hidden records answer exactly like missing ones.
+**Fix:** that's intended. If they should see it, change `view` in the policy.
+
+## Next steps
+
+- [Relationships](../orm-relationships/): relationship methods and every `?include=` rule.
+- [Sidebar](../crud-sidebar/): what appears in the menu, and adding your own pages.
+- [Search & Filters](../crud-search/): what search matches, and every filter.
+- [Slugs](../crud-slugs/): readable URLs.

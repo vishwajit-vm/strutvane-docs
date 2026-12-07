@@ -10,10 +10,6 @@ Strutvane has two kinds:
 - **`paginate(perPage, page)`**: numbered pages with a total ("page 2 of 8"). Best for tables with page numbers, like the admin screens.
 - **`cursorPaginate(perPage, cursor)`**: "give me the next 25 after this one". No total, but fast at any depth and stable while rows are being added. Best for infinite scrolling and APIs.
 
-:::tip[Coming from Laravel?]
-`paginate()` and `cursorPaginate()` work like Eloquent's, with two changes: the page number is an argument (`paginate(25, 2)`) instead of being read from the request, and the result is a plain object (`{ data, total, perPage, currentPage, lastPage }`). Cursors are tied to their sort order, so a cursor from one list can't be replayed on another. `simplePaginate()` is coming in 0.2.
-:::
-
 ## The smallest example
 
 ```ts

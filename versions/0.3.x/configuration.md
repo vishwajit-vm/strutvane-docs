@@ -5,10 +5,6 @@ description: How settings work in a Strutvane app. Secrets and per-machine value
 
 **Settings** are the values your app needs that aren't code: its name, its address, how to reach the database, secret keys. This page shows where they live, how to read them from your code, what happens when one is wrong, and every key a new app's `.env` contains.
 
-:::tip[Coming from Laravel?]
-It's the same model: `.env` plus `config/*.php` becomes `.env` plus `config/*.ts`, and `config('app.name')` works the same way. Most keys keep Laravel's names (`APP_KEY`, `DB_HOST`, `LOG_CHANNEL`, `LOG_STACK`, `FORWARD_DB_PORT` as in Sail). Two differences: `env('APP_DEBUG', false)` becomes a **typed reader** (`env.boolean('APP_DEBUG', false)`), so `config('app.debug')` is a real `boolean`; and the app checks **every** setting at start-up and lists all the problems at once.
-:::
-
 ## Two places for settings
 
 A Strutvane app keeps its settings in two places:
@@ -57,7 +53,7 @@ After `git clone`, a teammate runs `npm run setup`, which creates `.env` and fil
 
 ### Real environment variables win
 
-On servers you often set variables in the environment instead of a file (in your hosting dashboard, Docker or CI). When a key is set both in the environment and in `.env`, **the environment wins**. That's Laravel's rule too, and it means one build works everywhere.
+On servers you often set variables in the environment instead of a file (in your hosting dashboard, Docker or CI). When a key is set both in the environment and in `.env`, **the environment wins**. That way, one build works everywhere.
 
 ## Config files
 
@@ -109,7 +105,7 @@ export const config = { app, database }
 | `env.oneOf(key, list, default?)` | one value from the list, typed as that list | required | `env.oneOf('APP_ENV', ['local', 'production'])` |
 | `env.url(key, default?)` | an absolute `http(s)` URL | required | `env.url('APP_URL')` |
 
-An empty value (`APP_NAME=`) counts as "not set", as in Laravel.
+An empty value (`APP_NAME=`) counts as "not set".
 
 ### Reading a setting anywhere
 
@@ -178,7 +174,7 @@ The installer and its `.env` writer are proven in a prototype (spike 13). Keys m
 | Key | What it's for | Default in a new app |
 |---|---|---|
 | `APP_NAME` | Your app's name, shown in the UI and in emails. | the project name |
-| `APP_ENV` | `local`, `testing`, `staging` or `production`. In production, seeders don't run by themselves, and `node strut migrate` asks for confirmation unless you pass `--force` (as in Laravel). The debug error page only appears in `local` and `testing`. | `local` (`.env.example`: `production`) |
+| `APP_ENV` | `local`, `testing`, `staging` or `production`. In production, seeders don't run by themselves, and `node strut migrate` asks for confirmation unless you pass `--force`. The debug error page only appears in `local` and `testing`. | `local` (`.env.example`: `production`) |
 | `APP_KEY` | The root secret: it signs cookies and CSRF tokens and encrypts data, and every other key is derived from it. 32 random bytes, **generated**. Keep it secret. | generated |
 | `APP_DEBUG` | `true` shows detailed error pages, in `local`/`testing` only. With `APP_ENV=production`, `APP_DEBUG=true` stops the app from starting unless you pass `--force-debug`, and even then the debug page stays off. | `true` (`.env.example`: `false`) |
 | `APP_URL` | The address people use to reach the app. Also the origin the CSRF check trusts. | `http://localhost:3000` |
@@ -196,7 +192,7 @@ The installer and its `.env` writer are proven in a prototype (spike 13). Keys m
 | `DB_USERNAME`, `DB_PASSWORD` | How the app signs in to the database. With Docker the password is **generated**; with your own server it's the one you typed. An empty password is accepted for a server on your own computer (XAMPP's `root`), with a warning. | `root` (PostgreSQL `postgres`); Docker: your project name |
 | `DB_URL` | The whole connection in one line, as cloud providers give it: `mysql://user:<password>@host:3306/my_app`. When it's set, it wins over the separate keys above. A secret, because it contains the password. | not set |
 | `DB_SOCKET` | A Unix socket instead of host and port (MySQL, MariaDB or PostgreSQL on macOS and Linux). | not set |
-| `DB_SSLMODE` | Encrypt the connection: `disable`, `prefer`, `require`, `verify-ca` or `verify-full` (PostgreSQL's names, as in Laravel). Use `require` or stricter for a remote or cloud database. | not set (no TLS for a local server) |
+| `DB_SSLMODE` | Encrypt the connection: `disable`, `prefer`, `require`, `verify-ca` or `verify-full` (PostgreSQL's names). Use `require` or stricter for a remote or cloud database. | not set (no TLS for a local server) |
 | `DB_SSL_CA` | The path to your provider's CA certificate, for `verify-ca` and `verify-full`. | not set |
 | `DB_MIGRATION_USERNAME`, `DB_MIGRATION_PASSWORD` | **PostgreSQL.** Migrations run as an "owner" role, while the app connects as a plain role that can't bypass row-level security. With Docker the installer creates both roles; on your own server it creates them when your account may, or prints the SQL. Password **generated** in Docker. | `<name>_owner` |
 | `DB_ROOT_PASSWORD` | **Docker only.** The database image needs an administrator password; the app never uses it. **Generated.** | generated |
@@ -209,7 +205,7 @@ DB_SSL_CA=storage/certs/provider-ca.pem
 ```
 
 :::caution[Status note from 0.2]
-Decided on 2026-11-15 and not built yet: `mariadb` (and detecting it), `DB_URL`, `DB_SOCKET`, `DB_SSLMODE`, `DB_SSL_CA`, the empty-password warning and the PostgreSQL roles on your own server. The values accepted by `DB_SSLMODE` follow Laravel's PostgreSQL setting; how they map onto MySQL and MariaDB isn't written down yet.
+Decided on 2026-11-15 and not built yet: `mariadb` (and detecting it), `DB_URL`, `DB_SOCKET`, `DB_SSLMODE`, `DB_SSL_CA`, the empty-password warning and the PostgreSQL roles on your own server. The values accepted by `DB_SSLMODE` are PostgreSQL's; how they map onto MySQL and MariaDB isn't written down yet.
 :::
 
 ### Mail
@@ -319,7 +315,7 @@ set APP_ENV=production && node strut about
 
 ## Committing an encrypted `.env.production`
 
-Some teams want production settings in git, encrypted. Like Laravel's `env:encrypt`:
+Some teams want production settings in git, encrypted. `env:encrypt` and `env:decrypt` make that safe:
 
 ```bash
 node strut env:encrypt --env=production   # writes .env.production.encrypted
@@ -327,7 +323,7 @@ node strut env:decrypt --env=production   # on the server, with the key in an en
 ```
 
 :::caution[Status note from 0.2]
-`env:encrypt` and `env:decrypt` are designed (blueprint §2.2) but not built yet. The options above follow Laravel's and may change.
+`env:encrypt` and `env:decrypt` are designed (blueprint §2.2) but not built yet. The options above may change.
 :::
 
 ## Switching database

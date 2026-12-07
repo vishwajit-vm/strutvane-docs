@@ -7,16 +7,6 @@ Some work is too slow to do while a person waits: sending mail, building a repor
 
 The piece of work is a **job**: a named handler plus the plain data it needs. **Dispatching** a job writes it to the queue. A **worker** is a separate, long-running process (`node strut queue:work`) that takes jobs off the queue and runs them. A job that throws is **retried**; one that keeps failing lands in the **failed jobs** list, where you can retry it once you've fixed the cause.
 
-:::tip[Coming from Laravel?]
-It's Laravel's queue: `tries`, `backoff`, `timeout`, `failed()`, unique jobs, chains, batches, `afterCommit`, and the commands `queue:table`, `queue:work`, `queue:restart`, `queue:failed`, `queue:retry`, `queue:forget`, `queue:flush` and `queue:clear`.
-
-What's different:
-- A job is made with `defineJob({ name, handle })`, not a class. It's found by its **name**, never by file path, and only plain JSON data travels (signed with a key derived from `APP_KEY`).
-- The dispatching **team (tenant)** is restored in the worker, so tenant scopes and row-level security apply as in the request.
-- Batch callbacks are `onSuccess` / `onFailure` / `onFinish` (Laravel's `then` / `catch` / `finally`), and they are jobs, never closures.
-- A **transactional outbox** (`viaOutbox`) is built in.
-:::
-
 ## The smallest example
 
 **Step 1: write a job.** Every file in `app/jobs/` is loaded by the worker, and every `defineJob` it exports is registered:

@@ -7,16 +7,6 @@ Your React UI signs in with a cookie session. But a nightly script, a mobile app
 
 In Strutvane, tokens are the `apiTokens` feature in `config/auth.ts`. The installer turns it on by default (question 9, "API access for other apps": personal access tokens).
 
-:::tip[Coming from Laravel?]
-This is Laravel Sanctum's personal access tokens: `$user->createToken('CI', ['post:view'])` becomes `POST /api/auth/user/api-tokens` with `abilities`, `tokenCan('post:view')` becomes `token.can('post.view')`, and requests send `Authorization: Bearer …`.
-
-What's different:
-- Tokens **expire after a year** by default (Sanctum's default is never), and a user can pick a shorter life.
-- Abilities use dots (`post.view`, `post.*`) and must fit an **allowed list** you set for the app.
-- Only a **keyed digest** is stored, and tokens start with `svp_` plus a checksum, so leaked tokens are spotted by GitHub's secret scanning and typos are refused without touching the database.
-- A password reset revokes **all** of a user's tokens.
-:::
-
 :::caution[Status note from 0.2]
 Tokens are **proven in the auth prototype** (spike 20: format, digest-only storage, abilities within the allowed list, expiry, last-used throttling, revoke, forged and mutated tokens, and "a disabled feature authenticates nothing"). They aren't released yet. The routes and answers below are the prototype's. The `abilities:` middleware, the API-tokens settings screen and the `tokens:prune` and `token:revoke --all` commands are designed, not built. The feature is named `apiTokens` (the decided name; the prototype still calls the switch `tokens`), the session cookie `strutvane_session`, and error codes are lowercase (`unauthenticated`; the prototype uses uppercase).
 :::
@@ -59,7 +49,7 @@ Tokens are **proven in the auth prototype** (spike 20: format, digest-only stora
 
    **What you'll see:** the same posts list the user would see in the browser, filtered by your [policies](../authorization/).
 
-With no `abilities` given, the token gets every ability the app allows (`["*"]` by default), like Sanctum.
+With no `abilities` given, the token gets every ability the app allows (`["*"]` by default).
 
 ## What a token looks like
 
@@ -136,11 +126,11 @@ A badly written pattern in the config stops the app at start-up:
 TypeError: auth config: invalid token ability "post:view"
 ```
 
-(Abilities use dots, not Sanctum's colons.)
+(Abilities use dots, such as `post.view`, not colons.)
 
 ### Checking an ability on a route
 
-Use the `abilities:` middleware, Laravel's name:
+Use the `abilities:` middleware:
 
 ```ts title="routes/api.ts"
 import { defineRoutes, Route } from '@strutvane/framework'
