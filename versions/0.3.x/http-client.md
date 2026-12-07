@@ -7,10 +7,6 @@ Your app often needs to call **other servers**: a payment provider, a currency-r
 
 The most important one: it refuses to call **your own private network**. When a URL comes from a user (a webhook address, an "import from URL" field), an attacker could type `http://169.254.169.254/` (the cloud's secret metadata service) or `http://localhost:6379/` (your Redis) and make **your server** fetch it for them. That attack is called **SSRF** (server-side request forgery). `safeFetch` blocks it.
 
-:::tip[Coming from Laravel?]
-Laravel's `Http::get()` is a convenient client; guarding against SSRF is left to you. Strutvane's `safeFetch()` is the guarded building block, proven today. The convenient `Http` client (`Http.get()`, retries, pools, `Http.fake()`, `Http.preventStrayRequests()`) is planned for 0.2 on top of it.
-:::
-
 :::caution[Status note from 0.2]
 `safeFetch` is **proven in a prototype** (spike 12: the SSRF guard, DNS pinning, redirect checks and limits, with attack-style tests). The `Http` client with retries, pools, middleware and fakes, and webhook signatures, are planned for 0.2 and not built yet.
 :::
@@ -140,7 +136,7 @@ export async function preview(url: string): Promise<string | undefined> {
 ## Coming in 0.2: the `Http` client
 
 :::caution[Status note from 0.2]
-Planned in the Laravel parity matrix, built on `safeFetch` so the SSRF guard always applies. A preview; names may change.
+Planned in the feature plan, built on `safeFetch` so the SSRF guard always applies. A preview; names may change.
 :::
 
 ```ts

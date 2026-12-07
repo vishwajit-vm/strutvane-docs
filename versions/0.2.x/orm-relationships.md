@@ -7,10 +7,6 @@ Tables point at each other: a post has an `author_id` that points at a user, and
 
 Strutvane loads relationships **eagerly**: you say up front which ones you need with `with()`, and it fetches them for the whole list in one extra query per relationship. That avoids the **N+1 problem**: one query for the list, then one more query for every row in it.
 
-:::tip[Coming from Laravel?]
-`belongsTo`, `hasMany`, `belongsToMany`, `with()`, `withCount()`, `whereHas()`, `load()`, `attach()`, `detach()` and `sync()` all work like Eloquent's. The difference: there's no lazy loading through a property. In PHP, `$post->author` quietly runs a query; in JavaScript a property can't wait for the database, so `post.author` is the relation *method* until you load it with `with('author')`. Strutvane also refuses loading one row at a time inside a loop (Laravel's `preventLazyLoading`, on by default outside production).
-:::
-
 ## Defining relationships
 
 Relationships are plain methods in the model class that return `this.belongsTo(...)`, `this.hasMany(...)` or `this.belongsToMany(...)`:
@@ -64,7 +60,7 @@ export class Tag extends Model('tags', { fillable: ['name'] }) {
 
 ### What Strutvane guesses for you
 
-You can leave out the names that follow Laravel's conventions:
+You can leave out the names that follow the usual conventions:
 
 | Relationship | Full form | Guessed when left out |
 |---|---|---|

@@ -7,16 +7,6 @@ Strutvane is MIT-licensed and built in the open. Every kind of help counts: a cl
 
 You don't need to be a TypeScript expert to contribute. Fixing a confusing sentence on this site is a real contribution, and it starts from the **Edit this page** link at the bottom of every page.
 
-:::tip[Coming from Laravel?]
-The rules are Laravel's:
-- **bug fixes** go to the oldest supported line that has the bug (`0.2.x`), and are merged up into newer lines;
-- **compatible features** go to the current line;
-- **breaking changes** go to `main`;
-- **docs** live in their own repository with one branch per version, like `laravel/docs`.
-
-Two additions: commits are **signed off** (`git commit -s`, the Developer Certificate of Origin), and changes to public APIs start with an **RFC**.
-:::
-
 :::caution[Before 0.2 is released]
 Strutvane is between lines: 0.1 is published as previews, and 0.2 is being built (see [Release Notes](../releases/)). Until 0.2 ships, almost all work happens on `main`, and the `0.2.x` branches don't exist yet. The repositories are also being reorganised (the framework absorbs core, contracts, CLI and devkit), so some paths below describe the layout 0.2 will have.
 :::
@@ -54,7 +44,7 @@ All repositories are in the `vishwajit-vm` GitHub organisation.
 
 ## Which branch?
 
-Strutvane follows Laravel's branch model (ADR-0020):
+Here's where each kind of change goes (ADR-0020):
 
 | Your change | Target branch | Example |
 |---|---|---|
@@ -161,7 +151,7 @@ A change to a **public API**, a shared contract, the installer protocol, or a **
 The docs site has its own rules, in `docs/WRITING-GUIDE.md` of the docs repository, and tests check the parts a machine can check. In short:
 
 - plain words, second person, short sentences; explain every new term the first time;
-- a "Coming from Laravel?" box, a complete smallest example with **What you'll see**, then small → typical → advanced;
+- a short tip box near the top, a complete smallest example with **What you'll see**, then small → typical → advanced;
 - a **Common mistakes** section with the exact error text and the fix;
 - **npm only** in commands, `node strut …` for the CLI;
 - anything not built yet is marked "Coming in 0.2" (or the line it's planned for). Never document an API that isn't in a release, the blueprint or a prototype.
@@ -229,7 +219,7 @@ git push --force-with-lease
 
 ### The docs check says "needs a Common mistakes section"
 
-**Why:** a full docs page must have `## Common mistakes`, a code example and a "Coming from Laravel?" box.
+**Why:** a full docs page must have `## Common mistakes`, a code example and a tip box.
 **Fix:** add the missing section, following the writing guide.
 
 ## Next steps

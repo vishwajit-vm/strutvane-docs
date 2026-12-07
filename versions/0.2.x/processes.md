@@ -7,16 +7,10 @@ Sometimes your app needs another program: `git` to show which version is deploye
 
 Strutvane's `Process` runs child processes the safe way: the program and each argument are passed **separately, with no shell in between**, so nothing a user typed can turn into a second command. Every run has a **time limit**, and in tests you swap in a **fake** that records what would have run.
 
-:::tip[Coming from Laravel?]
-It's Laravel's `Process` facade: `Process::run()`, results with `successful()`, `output()` and `exitCode()`, timeouts, `Process::pool()`, `Process::pipe()` and `Process::fake()`, all as `Process.…`.
-
-The difference: **there is no shell**. Laravel's `Process::run('ls -la')` passes a string to a shell; Strutvane takes the program and its arguments as a list, `Process.run(['ls', '-la'])`. That removes shell injection completely and works the same in PowerShell, cmd, bash and zsh, the same reason `node strut` has no shell wrapper.
-:::
-
 :::caution[Coming in 0.3]
-`Process` is in **phase 2 of the roadmap (0.3)**. The design states: `Process.run()` with no shell, timeouts, a pool and a fake (Laravel parity checklist), and on Windows `npm`/`npx` run as `node <npm-cli.js>` while other `.cmd` files need `{ windowsShell: true }`. Nothing is built yet.
+`Process` is in **phase 2 of the roadmap (0.3)**. The design states: `Process.run()` with no shell, timeouts, a pool and a fake (parity checklist), and on Windows `npm`/`npx` run as `node <npm-cli.js>` while other `.cmd` files need `{ windowsShell: true }`. Nothing is built yet.
 
-**Planned API (a sketch: names may change before 0.3).** The method names, the result's fields, the option names and the error names below follow Laravel's and aren't final. Every "What you'll see" is "something like this".
+**Planned API (a sketch: names may change before 0.3).** The method names, the result's fields, the option names and the error names below aren't final. Every "What you'll see" is "something like this".
 :::
 
 ## The smallest example

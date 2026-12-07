@@ -7,10 +7,6 @@ A **model event** is a moment in a model's life that your code can react to: "a 
 
 Use them for side effects that must happen **every** time, wherever the change comes from (the generated API, a controller, a seeder, a job): audit entries, cache clearing, notifications, keeping a counter in step.
 
-:::tip[Coming from Laravel?]
-Same event names and the same order: `creating`, `created`, `updating`, `updated`, `saving`, `saved`, `deleting`, `deleted`, `restoring`, `restored`. `protected static function booted()` with `static::created(...)` becomes a typed `static events = { created: … }` on the model, `php artisan make:observer` becomes `node strut make:observer`, and `Post::observe(PostObserver::class)` becomes `observe(Post, new PostObserver())`. One difference: "after" events inside a transaction wait for the commit **by default** (Laravel's `afterCommit`), so a rolled-back write never sends an email.
-:::
-
 :::caution[Coming in 0.2]
 Model events and observers are **decided for 0.2** (ORM design §6.7 and the 2026-11-15 consistency decisions) but not built yet; the ORM prototype has none. Until then, call your code next to the write (see [What works today](#what-works-today)).
 :::

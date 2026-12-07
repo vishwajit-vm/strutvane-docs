@@ -7,20 +7,11 @@ Your app has commands: the built-in `node strut make:migration`, and your own, s
 
 Console tests run the command **in the same process** as the test, with output captured in memory, so they take milliseconds and never touch your real terminal.
 
-:::tip[Coming from Laravel?]
-It's Laravel's console testing:
-- `$this->artisan('make:migration create_posts_table')` → `strut(app, 'make:migration create_posts_table')`;
-- `->expectsQuestion('Name?', 'Post')`, `->expectsOutput('…')`, `->doesntExpectOutput('…')` and `->assertExitCode(0)` keep their names;
-- `->expectsConfirmation()` and `->expectsChoice()` cover prompts, like Laravel Prompts' test helpers.
-
-What's different: commands are typed objects made with `defineCommand()` (no `$signature` string to parse), and there's a lower-level `runConsole()` you can call today in the prototype.
-:::
-
 :::caution[What exists, and when]
 - **Proven in the application-core prototype (spike 12):** commands as `defineCommand({ name, description, arguments, options, run })`; `runConsole(app, argv, { output, now })`, which runs a command line in-process, returns its exit code and captures output into a buffer; typed options; friendly errors for unknown commands and options. Spike 12 has 14 console tests built this way, including real `node strut` processes.
 - **Coming in 0.2:** the fluent `strut()` test helper (`expectsQuestion()`, `expectsOutput()`, `assertExitCode()`…), the console prompts API with its test fake, and `make:command`.
 
-**Planned API (a sketch: names may change).** The fluent helper's name comes from the parity checklist (`strut('cmd').expectsQuestion()…`); the rest follows Laravel.
+**Planned API (a sketch: names may change).** The fluent helper's name comes from the parity checklist (`strut('cmd').expectsQuestion()…`); the rest may change.
 :::
 
 ## The smallest example (works in the prototype)
@@ -64,7 +55,7 @@ it('lists the admin routes as JSON', async () => {
 ## The fluent helper: `strut()`
 
 :::caution[Status note from 0.2]
-**Planned API (a sketch).** `strut()` wraps `runConsole()` with Laravel-style expectations.
+**Planned API (a sketch).** `strut()` wraps `runConsole()` with fluent expectations.
 :::
 
 ```ts title="tests/feature/make-migration.test.ts"
@@ -190,10 +181,10 @@ Both exit with code `1`.
 
 ## Prompts: questions, confirmations and choices
 
-When a command runs without the arguments it needs, it can **ask** (Laravel Prompts' style: text, select, search, confirm, spinner, progress, table). In tests there's no keyboard, so the prompts are **faked**: each `expectsQuestion()` provides the answer, in order.
+When a command runs without the arguments it needs, it can **ask** (text, select, search, confirm, spinner, progress, table). In tests there's no keyboard, so the prompts are **faked**: each `expectsQuestion()` provides the answer, in order.
 
 :::caution[Status note from 0.2]
-**Planned API (a sketch).** The prompts API (`@strutvane/framework/console`) and its test fake are in the parity checklist for 0.2; the names below follow Laravel Prompts.
+**Planned API (a sketch).** The prompts API (`@strutvane/framework/console`) and its test fake are in the parity checklist for 0.2; the names below may change.
 :::
 
 ```ts title="app/console/commands/team-invite.command.ts"

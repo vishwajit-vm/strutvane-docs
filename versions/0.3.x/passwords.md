@@ -7,15 +7,6 @@ People forget passwords. **Password reset** lets them prove they own their email
 
 Password sign-in is the `password` feature in `config/auth.ts` (on by default; "email link only" apps set `password: false, emailLink: true`). Reset is the `passwordReset` feature, always on when `password` is, and confirming is the `passwordConfirmation` feature. You don't build these routes: they come with `@strutvane/auth`, and your sign-in screens call them.
 
-:::tip[Coming from Laravel?]
-These are Fortify's routes with Laravel's names: `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`, `PUT /api/auth/user/password` and `POST /api/auth/user/confirm-password`. The reset link lasts 60 minutes, like Laravel's default `expire`.
-
-What's stricter:
-- A reset **signs the user out everywhere**: every session, every API token, every remembered device and every other emailed link.
-- The reset token is stored only as a keyed digest, works **once**, and dies if the password changes any other way.
-- Passwords need **12 characters** by default (Laravel's `Password::defaults()` is 8), with no "one symbol, one capital" rules (NIST's advice), plus an optional breached-password check.
-:::
-
 :::caution[Status note from 0.2]
 Everything on this page is **proven in the auth prototype** (spike 20: 215 tests, including token-reuse races, expiry, lockout lifting and "every other link dies"). It isn't released yet. The routes and answers below are the prototype's. The feature names `passwordReset` and `passwordConfirmation`, the cookie name `strutvane_session`, the lowercase error codes (`weak_password`), the issue shape with `path`, `field` and `message` and the breach check being on by default are the decided names and defaults (the prototype still uses `passwordLogin`, `sv_session`, uppercase codes and an opt-in check). The maximum stays at 256 characters: scrypt's cost doesn't grow with the length. The framework wiring, the reset and settings **screens**, the `auth:clear-resets` command and the `Password` rule builder are designed, not built. (`node strut auth:user:password` exists since 0.2; see [below](#resetting-a-password-from-the-command-line).) In 0.3 the routes are under `/api/auth`, and common passwords are refused by default.
 :::
@@ -268,9 +259,9 @@ curl -i -X POST http://localhost:3000/api/auth/user/confirm-password \
   -d '{"password":"a long sentence I can remember 42"}'
 ```
 
-**What you'll see:** `204 No Content`. The confirmation counts for **3 hours** (`sessions.confirmPasswordMinutes`, Laravel's `password_timeout`), then retry the original action. Confirmations are limited to 5 attempts per 5 minutes per account. Passkey-only users confirm with a passkey (`mode: "confirm"`, see [Authentication](../authentication/#signing-in-with-a-passkey)).
+**What you'll see:** `204 No Content`. The confirmation counts for **3 hours** (`sessions.confirmPasswordMinutes`), then retry the original action. Confirmations are limited to 5 attempts per 5 minutes per account. Passkey-only users confirm with a passkey (`mode: "confirm"`, see [Authentication](../authentication/#signing-in-with-a-passkey)).
 
-Protect your own route the Laravel way:
+Protect your own route like this:
 
 ```ts title="routes/web.ts"
 import { defineRoutes, Route } from '@strutvane/framework'

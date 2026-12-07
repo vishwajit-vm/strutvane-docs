@@ -7,15 +7,6 @@ description: "Encrypt values you need to read back later (API secrets, notes, to
 
 Strutvane encrypts with your app's **`APP_KEY`**, the secret the installer wrote into `.env`. You call `encrypt(value)` to lock a value and `decrypt(payload)` to unlock it. Anyone who steals your database but not your `APP_KEY` sees only scrambled text.
 
-:::tip[Coming from Laravel?]
-It's Laravel's `Crypt`: `encrypt($value)` and `decrypt($payload)` work the same way (and a `Crypt` accessor with `Crypt.encrypt()` / `Crypt.decrypt()` is planned for 0.2), with the same `APP_KEY` and `APP_PREVIOUS_KEYS` for key rotation, and `php artisan key:generate` becomes `node strut key:generate`.
-
-What's different:
-- The cipher is **AES-256-GCM** (Laravel defaults to AES-256-CBC with a separate MAC).
-- Every value can carry a **purpose** (`{ purpose: 'webhook-secret' }`). A value encrypted for one purpose won't decrypt as another, so a stolen value can't be replayed somewhere else.
-- `decrypt()` returns `unknown`, not a typed value: validate it like any other input.
-:::
-
 :::caution[Status note from 0.2]
 `encrypt()`, `decrypt()`, the `Encrypter` class, key rotation and the `key:rotate`, `env:encrypt` and `env:decrypt` commands are **built in the prototype** (spike 12, with tests for tampering, truncated tags, wrong purposes and rotation) and ship in 0.2. They aren't released yet. `node strut key:generate` and the `encrypted()` model cast are designed, not built. Names may still change before 0.2.
 :::
@@ -270,7 +261,7 @@ If you'd rather not use the command, or you're on a server without the CLI:
 
 | Form | Example | Notes |
 |---|---|---|
-| `base64:` + base64 | `base64:qUXgZwZVTFOLD…` (44 characters after the prefix) | Laravel's format, and what `key:generate` writes. Recommended. |
+| `base64:` + base64 | `base64:qUXgZwZVTFOLD…` (44 characters after the prefix) | What `key:generate` writes. Recommended. |
 | plain text | a random string of 32+ characters | Used as UTF-8 bytes. Prefer a generated `base64:` key, even in tests. |
 
 Each use of the key gets its **own subkey** from the framework's one **keyring**: `keyring.derive(purpose)` is HKDF-SHA-256 over `APP_KEY`, with salt `strutvane` and info `strutvane:<purpose>:v1`, and it knows `APP_PREVIOUS_KEYS` too. Encryption, signed links, cookies and the auth engine all derive through it, so they never share the raw key, and a weakness in one can't spill into another.
@@ -289,7 +280,7 @@ Encryption works the same in both. Only where `APP_KEY` lives differs:
 
 ## Encrypted environment files
 
-`node strut env:encrypt` encrypts `.env.production` so you can commit it, and `env:decrypt` turns it back on the server, like Laravel's commands. Both are built in the prototype and ship in 0.2. See [Configuration](../configuration/) for their options.
+`node strut env:encrypt` encrypts `.env.production` so you can commit it, and `env:decrypt` turns it back on the server. Both are built in the prototype and ship in 0.2. See [Configuration](../configuration/) for their options.
 
 ## When decryption fails
 

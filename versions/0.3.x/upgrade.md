@@ -5,10 +5,6 @@ description: Upgrading an app from Strutvane 0.2 to 0.3. Every change that can a
 
 This guide lists every change that can affect an app when you move from Strutvane 0.2 to 0.3, how likely each one is to affect you, and exactly what to do. Most apps need three things: new version ranges, the `/api` prefix, and one line in `config/index.ts`.
 
-:::tip[Coming from Laravel?]
-It follows the format of Laravel's upgrade guide: an estimated time, the changes grouped by **likelihood of impact** (High, Medium, Low), and for each one what changed, why, who is affected, and the code before and after.
-:::
-
 ## Upgrading to 0.3 from 0.2
 
 #### Estimated upgrade time: about 15 minutes for a typical app
@@ -91,9 +87,9 @@ node strut migrate
 
 **Likelihood of impact: High**
 
-**What changed.** 0.2 apps served their API under `/api/v1`, and `@strutvane/auth` under `/api/v1/auth`. A 0.3 app serves its API under **`/api`**, exactly like Laravel, and auth under `/api/auth`. `@strutvane/ui` 0.3 calls `/api` by default.
+**What changed.** 0.2 apps served their API under `/api/v1`, and `@strutvane/auth` under `/api/v1/auth`. A 0.3 app serves its API under **`/api`**, and auth under `/api/auth`. `@strutvane/ui` 0.3 calls `/api` by default.
 
-**Why.** Matching Laravel's default makes Strutvane predictable for everyone coming from Laravel, and a version in the URL is a choice you make when you need it, not a default (decision #138).
+**Why.** A plain `/api` is short and predictable, and a version in the URL is a choice you make when you need it, not a default (decision #138).
 
 **Who is affected.** Every app made by a 0.2 installer.
 
@@ -235,7 +231,7 @@ See [Passwords](../passwords/#breached-and-common-passwords).
 
 **What changed.** 0.3 adds queues. With `QUEUE_CONNECTION` empty or unset, the default is `sync` under `APP_ENV=testing` and `database` everywhere else. The `database` connection needs its tables.
 
-**Why.** `database` needs no extra service, like Laravel's default.
+**Why.** `database` needs no extra service, so it works out of the box.
 
 **Who is affected.** Apps that start dispatching jobs or queued notifications. Nothing changes for an app that doesn't use the queue.
 

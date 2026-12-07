@@ -7,12 +7,6 @@ A full-stack Strutvane app has two halves in one project: the **API** (your rout
 
 The UI is built with **React 19**, **Vite** (the tool that serves and bundles the browser code), **Tailwind CSS 4** (styling with utility classes) and **shadcn-style components**: component files that are copied into your project, so you own and can change every one of them.
 
-:::tip[Coming from Laravel?]
-There's no Blade and no `resources/views`. The closest Laravel setup is a React starter kit with Inertia, except there's no Inertia layer: the React app calls your JSON API directly, and the admin screens Filament would give you are generated for you.
-
-Vite works like `laravel-vite-plugin`, but you don't run `npm run dev` *and* `php artisan serve`: one `npm run dev` serves everything on one port.
-:::
-
 :::caution[Status note from 0.2]
 The generated screens, sidebar, command palette and conveniences are **proven in a prototype** (spike 14: 133 tests, axe accessibility checks on 11 screens). In that prototype the UI runs on its own Vite server with a mock API; serving it inside `npm run dev` on the API's port, the generated API client (`.strutvane/client.gen.ts`) and owned page overrides are designed, not built yet.
 :::
@@ -307,11 +301,11 @@ It installs `@strutvane/ui` and a design, writes `resources/ui/`, `config/ui.ts`
 
 ## What isn't included
 
-| Laravel feature | In Strutvane |
+| Feature | In Strutvane |
 |---|---|
-| Blade views | Not included: React owns the pages. Emails will use React components as templates. |
-| Inertia, Livewire | Not included: the React app calls the JSON API directly. |
-| Folio (file-based pages) | Not for now: your React app owns its routes. It may come back if people ask. |
+| Server-rendered page templates | Not included: React owns the pages. Emails will use React components as templates. |
+| Server-driven page bridges (the server sends each page's data or HTML) | Not included: the React app calls the JSON API directly. |
+| File-based pages | Not for now: your React app owns its routes. It may come back if people ask. |
 | Vue, Svelte starters | Not in 0.2 (React only); other stacks may come later. |
 
 ## Common mistakes

@@ -7,10 +7,6 @@ import SupportTable from '@docs-components/SupportTable.astro'
 
 This page sums up how Strutvane's versions work, shows the support table, and lists what is new, changed and deprecated in 0.3. A **version line** is a family of releases that never break each other: 0.3.0, 0.3.1 and 0.3.2 are the 0.3 line. The full policy is on [Versioning & Support](../versioning/).
 
-:::tip[Coming from Laravel?]
-It's Laravel's policy: one version number for the framework's core packages, a yearly major release from 1.0, **18 months of bug fixes and 2 years of security fixes**, and a support table on every version's Release Notes page. Before 1.0, each `0.N` line plays the role of a major. Docs for each line live at `/docs/<line>.x/`, like `laravel.com/docs/12.x/`.
-:::
-
 ## Versioning in one minute
 
 - **Within a line, nothing breaks.** 0.3.0, 0.3.1 and 0.3.2 are the 0.3 line; `npm update` keeps you inside it safely.
@@ -27,7 +23,7 @@ This table is generated from the project's one support table (`versions.json`) e
 
 ## What's new in Strutvane 0.3
 
-0.3 is the **background work** release. Strutvane 0.2 gave you Laravel's request flow; 0.3 adds what happens *outside* the request: jobs, mail, notifications, a timetable and a real cache. If your app is on 0.2, read the [upgrade guide](../upgrade/) first: the API moved from `/api/v1` to `/api`.
+0.3 is the **background work** release. Strutvane 0.2 gave you the request flow (routes, middleware, controllers); 0.3 adds what happens *outside* the request: jobs, mail, notifications, a timetable and a real cache. If your app is on 0.2, read the [upgrade guide](../upgrade/) first: the API moved from `/api/v1` to `/api`.
 
 On npm today, all **available** as plain 0.3 releases: [`@strutvane/framework`](../packages/catalogue/#pkg-framework), [`@strutvane/auth`](../packages/catalogue/#pkg-auth), [`@strutvane/ui`](../packages/catalogue/#pkg-ui), the designs [`@strutvane/design-crisp`](../packages/catalogue/#pkg-design-crisp) and [`@strutvane/design-vivid`](../packages/catalogue/#pkg-design-vivid), and the installer [`create-strutvane`](../packages/catalogue/#pkg-create-strutvane). Create a new app with `@latest`:
 
@@ -61,7 +57,7 @@ node strut queue:work
 
 ### Changed in 0.3
 
-**The API lives under `/api`, like Laravel.** 0.2 apps served their API at `/api/v1`. A 0.3 app serves it at `/api`, and `@strutvane/auth` at `/api/auth`. Versioned URLs are still possible, and opt-in: wrap routes in a group with a prefix ([Routing](../routing/#versioned-apis)).
+**The API lives under `/api`.** 0.2 apps served their API at `/api/v1`. A 0.3 app serves it at `/api`, and `@strutvane/auth` at `/api/auth`. Versioned URLs are still possible, and opt-in: wrap routes in a group with a prefix ([Routing](../routing/#versioned-apis)).
 
 **`/` is the UI.** In an app with a UI, `/` shows the sign-in page and then the admin's home page, which links to every section you may open. API-only apps keep a welcome page.
 
@@ -81,7 +77,7 @@ No API was removed in 0.3. Two release habits and one default were retired:
 |---|---|
 | `-next.N` pre-releases (`0.2.0-next.6`) | Plain versions (`0.3.0`, `0.3.1`, …) on `latest` |
 | The `next` dist-tag (`npm create strutvane@next`) | `@latest`, or no tag at all |
-| `/api/v1` as the default API prefix | `/api`, like Laravel; a version in the URL is opt-in ([Routing](../routing/#versioned-apis)) |
+| `/api/v1` as the default API prefix | `/api`; a version in the URL is opt-in ([Routing](../routing/#versioned-apis)) |
 
 The [upgrade guide](../upgrade/) shows what to change in an existing app.
 

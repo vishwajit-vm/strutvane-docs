@@ -10,10 +10,6 @@ There are two kinds:
 - **Local scopes** you call by name when you want them: `Post.query().published()`.
 - **Global scopes** apply to every query of the model automatically, until you remove them by name.
 
-:::tip[Coming from Laravel?]
-Local scopes are Laravel's `scopePublished()` / `#[Scope]` methods; global scopes are `addGlobalScope()` / `#[ScopedBy]`. In Strutvane both are plain objects of functions on the model (`static scopes` and `static globalScopes`), and TypeScript turns each local scope into a typed builder method. `withoutGlobalScope('name')` works as in Laravel.
-:::
-
 ## Your first local scope
 
 ```ts title="app/models/post.ts"

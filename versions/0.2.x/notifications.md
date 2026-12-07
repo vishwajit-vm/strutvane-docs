@@ -5,16 +5,10 @@ description: "Tell people when something happens, over mail and the in-app bell 
 
 A **notification** is a short message to a person about something that happened: "Your export is ready", "Grace invited you to Acme", "Your post was published". Unlike a [mail](../mail/), a notification doesn't care *how* it arrives. You write it once, and it goes out over one or more **channels**: an email, an entry in the **bell** menu at the top of your app, and later SMS, Slack, Microsoft Teams or a phone push.
 
-:::tip[Coming from Laravel?]
-It's Laravel's notifications: a class per notification with `via()`, `toMail()` and `toDatabase()`, `user.notify(new InvoicePaid(invoice))`, a `notifications` table for the database channel, on-demand notifications for people without an account, and `Notification.fake()` in tests.
-
-What's different: the **bell and the notifications page are built into the admin UI** (no Livewire or Echo setup), and extra channels (SMS, Slack, Teams, web push, WhatsApp) come from one package, `@strutvane/notification-channels`, instead of a dozen community ones.
-:::
-
 :::caution[Coming in 0.3]
 Notifications are in **phase 2 of the roadmap (0.3, "background work")**: the mail and database channels, broadcast, on-demand notifications, queueing, and the bell plus `/notifications` page in `@strutvane/ui`. Extra channels come with `@strutvane/notification-channels` in phase 6. Nothing here is built or proven in a prototype yet.
 
-**Planned API (a sketch: names may change before 0.3).** The code follows Laravel's names, as the parity checklist asks. Output is "something like this".
+**Planned API (a sketch: names may change before 0.3).** The code uses the names from the parity checklist. Output is "something like this".
 :::
 
 ## The smallest example
@@ -184,7 +178,7 @@ it('notifies the author when a post is published', async () => {
 })
 ```
 
-`Notification.fake()` is a phase 2 fake (parity checklist); the assertion names follow Laravel and aren't final. See [Mocking](../mocking/).
+`Notification.fake()` is a phase 2 fake (parity checklist); the assertion names aren't final. See [Mocking](../mocking/).
 
 ## With Docker or without Docker
 

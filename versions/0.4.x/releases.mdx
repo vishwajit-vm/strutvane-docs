@@ -1,0 +1,220 @@
+---
+title: Release Notes
+description: What a Strutvane version promises, the support table, and what is new, changed and fixed in 0.4 and in the 0.3 line before it, with links to every new feature.
+---
+
+import SupportTable from '@docs-components/SupportTable.astro'
+
+This page sums up how Strutvane's versions work, shows the support table, and lists what's new in each line, newest first. A **version line** is a family of releases that never break each other: 0.4.0, 0.4.1 and 0.4.2 are the 0.4 line. The full policy is on [Versioning & Support](../versioning/).
+
+:::tip[In short]
+0.4 is the current line. Create a new app with `npm create strutvane@latest my-app`.
+Moving an existing app? Put the core packages on `^0.4.0` together, run `npm install`, then `node strut migrate` ([upgrade guide](../upgrade/)).
+:::
+
+## Versioning in one minute
+
+- **Within a line, nothing breaks.** 0.4.0, 0.4.1 and 0.4.2 are the 0.4 line; `npm update` keeps you inside it safely.
+- **A new line may break.** Before 1.0, each `0.N` line is where breaking changes are allowed; every one of them is in the [upgrade guide](../upgrade/).
+- **The core packages share one number.** The framework, auth, ui, the designs and the installer release together; add-ons have their own versions.
+- **Plain version numbers on `latest`.** Every release is a plain `0.x.y` version on npm's `latest` tag, so `npm install @strutvane/framework` gets the newest one. There are no `-next.N` pre-releases and no `@next` tag to remember.
+- **Each line has its own docs**, at `/docs/<line>.x/`, with a version switcher at the top of the menu.
+
+The full rules (support windows, branches, dist-tags, where fixes go, how deprecations and retirements work) are on [Versioning & Support](../versioning/).
+
+<SupportTable />
+
+This table is generated from the project's one support table (`versions.json`) every time the docs are built, so it's the same, and current, in every version of these docs.
+
+## What's new in Strutvane 0.4
+
+0.4 is the **relationships** release, released on 2026-12-06. Relationships between your tables now reach the generated API exactly as you wrote them in your models: a post's tags, an order's items, a user's posts. If your app is on 0.3, read the [upgrade guide](../upgrade/) first. For most apps it's a version bump plus one `node strut migrate`.
+
+On npm today, all **available** as 0.4.0: [`@strutvane/framework`](../packages/catalogue/#pkg-framework), [`@strutvane/auth`](../packages/catalogue/#pkg-auth), [`@strutvane/ui`](../packages/catalogue/#pkg-ui), the designs [`@strutvane/design-crisp`](../packages/catalogue/#pkg-design-crisp) and [`@strutvane/design-vivid`](../packages/catalogue/#pkg-design-vivid), and the installer [`create-strutvane`](../packages/catalogue/#pkg-create-strutvane). A new app gets all of them:
+
+```bash
+npm create strutvane@latest my-app
+```
+
+**What you'll see** in the new app's `package.json`:
+
+```json title="package.json (excerpt)"
+{
+  "dependencies": {
+    "@strutvane/auth": "^0.4.0",
+    "@strutvane/design-crisp": "^0.4.0",
+    "@strutvane/framework": "^0.4.0",
+    "@strutvane/ui": "^0.4.0"
+  }
+}
+```
+
+0.4 also carries every fix from the 0.3 patch releases (0.3.1 to 0.3.4, listed [below](#fixes-in-the-03-line)).
+
+### New in 0.4
+
+**Includes come from your models.** The names you can ask for with `?include=` are now your model's own relationship methods. `Post.tags()` means `GET /api/posts?include=tags`, and `Order.items()` means `?include=items`. Before, the name was guessed from the child table, and a custom name answered 422. See [Relationships](../orm-relationships/#using-relationships-in-the-generated-api).
+
+```ts title="app/models/post.ts"
+import { Model } from '@strutvane/framework/database'
+import { Tag } from './tag.ts'
+
+export class Post extends Model('posts', { fillable: ['title', 'body', 'status'] }) {
+  tags() {
+    return this.belongsToMany(Tag, 'post_tag')
+  }
+}
+```
+
+**Many-to-many in the API.** A `belongsToMany` relationship (rows linked through a pivot table, like posts and tags through `post_tag`) works with `?include=tags`. The tags are loaded through the pivot, and only the tags the tag policy lets the person see are shown.
+
+**An allow-list you can read.** `node strut migrate` reads your model files (without running them) and writes the relationships it finds into `.strutvane/resources.json`. That list is what the API accepts. A relationship method must be one plain `return this.belongsTo/hasMany/belongsToMany(…)` with no parameters to be on it. Anything else is listed under `skippedRelations` with the reason, and `migrate` prints a warning for it.
+
+**A cap per parent.** A `belongsToMany` include shows at most 100 related rows per parent by default. Change it with `configureOrm({ maxIncludedPerParent })`. When rows are cut, a list says so in `meta.truncated`, and one record says so in the `Strutvane-Truncated-Includes` header.
+
+**Pivot tables stay out of the admin.** A pure pivot table (two foreign keys, plus only `id`, timestamps and the tenant column) gets `"pivot": true` in `resources.json`. The admin shows no screen or sidebar entry for it, and its API is still served. See [The Sidebar](../crud-sidebar/#pivot-tables-have-no-entry).
+
+**New ORM helpers.** `Post.relationNames()` lists a model's relationship methods, and `Post.relation('tags').describe()` tells you a relationship's kind, table and keys. See [Relationships](../orm-relationships/#looking-at-a-models-relationships).
+
+**Three add-on packages you can install.** These are on npm and work with both 0.3 and 0.4 apps. Add one with `node strut add <name>`:
+
+- [Redis](../packages/catalogue/#pkg-redis) (`@strutvane/redis`): Redis and Valkey stores for the cache and sessions. See [Redis](../redis/).
+- [Health checks](../packages/catalogue/#pkg-health) (`@strutvane/health`): checks for your database, migrations, cache, disk and more, run with `node strut health:check` or read from a protected `/health.json`.
+- [Social login](../packages/catalogue/#pkg-social-login) (`@strutvane/social-login`): sign in with Google, Microsoft, GitHub and Apple.
+
+### Changed in 0.4
+
+**A refused include answers 422 `include_not_allowed`.** A name that isn't on the allow-list, or a method that no longer matches it, is refused, and nothing is loaded. If a model was edited without running `migrate`, the app also logs one warning per relationship that names the fix.
+
+**Changing a pivot row needs more permission.** Creating, changing or deleting a pivot row needs the pivot's own policy **and** `update` on both rows it links; otherwise the answer is 403.
+
+**Resources list only real relationships.** A resource with a model no longer lists foreign-key relationships that the model doesn't declare (they could never be included).
+
+**Add-ons must say they support 0.4.** The 0.4 command line refuses an add-on whose range still says `^0.3.0`, with exit code 7 and `incompatible_package`.
+
+**Auth, ui and the designs.** No API changes. They moved to 0.4 so they can be installed together with framework 0.4. Auth's tables are internal, so the new pivot and include rules don't touch them.
+
+**The installer.** New apps are created on the 0.4 core train, and their setup already runs `migrate`, so `.strutvane/resources.json` has the allow-list from the start.
+
+### Deprecated in 0.4
+
+Nothing new is deprecated in 0.4. The [Deprecations](../deprecations/) page lists what is still on its way out.
+
+### Not in 0.4 yet
+
+These are **Not yet available**: writing `hasMany` and `belongsToMany` methods for you (`migrate` fills in only `belongsTo`, so you add the others by hand), and managing a post's tags from the admin screens (the API works; the admin has no widget for many-to-many yet).
+
+## Fixes in the 0.3 line
+
+These patch releases fixed the 0.3 line, and every one of these fixes is also in 0.4.
+
+### framework 0.3.4
+
+- `node strut make:test <Name>` writes a test that boots your app and sends it requests (`tests/feature/<name>.test.ts`); `--unit` writes `tests/unit/<name>.test.ts`, which boots nothing. `--model=<Model>` imports your model, and an existing file is kept unless you pass `--force`.
+- The hint for an unknown queued job names the two real ways to register a job.
+- The `MAIL_LOG_BODIES` docs now match what the code does.
+- The table names you set in `config/queue.ts`, `config/cache.ts` and `config/notifications.ts` count as internal: no resource, sidebar entry or route.
+
+### framework 0.3.3
+
+- `APP_ENV=testing node strut migrate` (and the other `migrate:*` commands and `db:seed`) now work on the test database. If the test database is missing or is the same as your development database, the risky commands stop with `test_database_required`.
+- The framework's own bookkeeping tables (notifications, scheduler locks, queue outbox and others) are internal.
+- A busy or briefly unreachable database answers 503 `service_unavailable` with `Retry-After: 2` instead of a 500, so clients know that trying again will work.
+
+### framework 0.3.2
+
+- `queue:work`, `queue:failed`, `queue:forget` and `queue:flush` without the queue tables stop with `queue_tables_missing` and a hint.
+- `queue:work --max-time` also stops a worker that is waiting for jobs, and `queue:work --once` processes the next job, if there is one, then stops.
+- Generated files type-check under your app's strict settings.
+- New factories are filled with fake values from their migration, so seeders from `make:migration --seeder` work on the first `migrate`.
+- Seeders can call `skip(reason)`; a skipped seeder is offered again next time.
+- `filter[field]=value` means `filter[field][eq]=value`, as documented.
+- `make:resource` in an app points you to `make:controller <Name>Controller --resource`.
+
+### framework 0.3.1
+
+- `node strut dev` gives the UI's development server only the files it needs.
+- An `https://` `APP_URL` makes the `XSRF-TOKEN` cookie `Secure` and turns on HSTS in production; `TRUST_PROXY` sets how many proxies are in front of the app.
+- New `node strut make:controller <Name>Controller` (see [Controllers](../controllers/#generating-controllers)).
+- Responses meant for one user get `Cache-Control: no-store`.
+- The Node server has slow-client and connection limits, set with the `SERVER_*` keys in `.env`.
+
+### auth, ui and create-strutvane 0.3.1
+
+- **auth:** `node strut auth:user:create` makes an account that can sign in, with `--role` and `--verified` ([Authentication](../authentication/#creating-accounts-from-the-command-line)). Common passwords are refused by default ([Passwords](../passwords/#breached-and-common-passwords)).
+- **ui:** signing in at `/login` lands on the home page, which links to every section you may open.
+- **create-strutvane:** the cache and queue settings follow your answers, new apps refuse common passwords, and `/` is the UI in apps with a UI.
+
+## What's new in Strutvane 0.3
+
+0.3 was the **background work** release (2026-12-05). It added what happens *outside* a request: jobs, mail, notifications, a timetable and a real cache.
+
+### New in 0.3
+
+**Queues.** Move slow work out of the request into jobs that a worker runs in the background, with retries, timeouts, unique jobs, chains, batches and a transactional outbox. See [Queues](../queues/).
+
+```bash
+node strut queue:table
+node strut migrate
+node strut queue:work
+```
+
+**Mail.** Mailable classes, `Mail.to(…).send()`, attachments, `Mail.fake()` in tests and `node strut mail:test <to>`. See [Mail](../mail/).
+
+**Notifications.** One class, several channels: `mail`, `database` and `broadcast`. See [Notifications](../notifications/).
+
+**Task scheduling.** Your timetable lives in code (`routes/console.ts`), and one cron entry runs `node strut schedule:run` every minute. See [Task Scheduling](../scheduling/).
+
+**A real cache.** `Cache.remember()`, tags, atomic locks, `flexible()` and a `RateLimiter`, kept **per team** automatically. See [Cache](../cache/).
+
+**`make:controller` and accounts from the command line**, both added in 0.3.1 (see above).
+
+### Changed in 0.3
+
+**The API lives under `/api`.** 0.2 apps served their API at `/api/v1`. A 0.3 app serves it at `/api`, and `@strutvane/auth` at `/api/auth`. A version in the URL is still possible, and opt-in ([Routing](../routing/#versioned-apis)).
+
+**`/` is the UI.** In an app with a UI, `/` shows the sign-in page and then the admin's home page. API-only apps keep a welcome page.
+
+**Plain version numbers.** Every core package became a plain `0.3.x` on `latest`.
+
+### Removed and retired in 0.3 (with replacements)
+
+No API was removed in 0.3. Two release habits and one default were retired:
+
+| Retired | Use instead |
+|---|---|
+| `-next.N` pre-releases (`0.2.0-next.6`) | Plain versions (`0.3.0`, `0.4.0`, …) on `latest` |
+| The `next` dist-tag (`npm create strutvane@next`) | `@latest`, or no tag at all |
+| `/api/v1` as the default API prefix | `/api`; a version in the URL is opt-in ([Routing](../routing/#versioned-apis)) |
+
+## Common mistakes
+
+### `npm update` didn't move me to the next line
+
+**Why:** a 0.3 range such as `^0.3.4` never matches 0.4. That's on purpose: a new line may break things, so you move to it when you're ready.
+**Fix:** follow the [upgrade guide](../upgrade/), then change the ranges of the core packages together:
+
+```json title="package.json"
+"@strutvane/framework": "^0.4.0"
+```
+
+### My new app still says `^0.3.0`
+
+**Why:** it was made by an older installer, for example from a cached `npm create strutvane` run.
+**Fix:** create new apps with `@latest`, and move an existing app with the [upgrade guide](../upgrade/):
+
+```bash
+npm create strutvane@latest my-app
+```
+
+### I'm reading the docs for the wrong version
+
+**Why:** a search engine or an old link took you to another line's docs.
+**Fix:** use the version switcher at the top of the page; it keeps you on the same page when it exists. Links that start with `/docs/latest/` always go to the current line.
+
+## Next steps
+
+- [Upgrade Guide](../upgrade/): moving from 0.3 to 0.4.
+- [Relationships](../orm-relationships/): relationship methods and `?include=`.
+- [Versioning & Support](../versioning/): branches, dist-tags, support windows and deprecations.
+- [Package Catalogue](../packages/catalogue/): every package and its status.

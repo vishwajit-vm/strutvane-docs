@@ -12,12 +12,6 @@ node strut up
 
 You'd use it during a deploy that changes the database in a way the running code can't handle, or when something is broken and you'd rather show a clean page than errors.
 
-:::tip[Coming from Laravel?]
-It's `php artisan down` and `php artisan up`, with the same options: `--secret`, `--with-secret`, `--retry`, `--refresh`, `--render` and `--redirect`. The `/up` health route keeps answering, as in Laravel 11.
-
-One naming difference: Docker's own start and stop commands are `node strut services:up` and `services:down`, so `up` and `down` keep their Laravel meaning.
-:::
-
 :::caution[Status note from 0.2]
 Maintenance mode is **proven in a prototype** (spike 12): the `down` and `up` commands, the 503 answer, the bypass secret and cookie, `--redirect`, `--render`, and the health route staying up, with tests. It's not released yet.
 :::
@@ -207,7 +201,7 @@ Every process that shares the project folder reads the same state file, so one `
 
 ### I ran `node strut down` to stop Docker, and my app answers 503
 
-**Why:** `down` is maintenance mode, as in Laravel. Docker's stop command is a different one.
+**Why:** `down` is maintenance mode. Docker's stop command is a different one.
 **Fix:** bring the app back and stop the containers with the right command:
 
 ```bash

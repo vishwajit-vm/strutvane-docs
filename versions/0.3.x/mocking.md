@@ -7,19 +7,13 @@ Some things your code does shouldn't really happen in a test: sending mail to a 
 
 Strutvane is built for this: services come from the app's **container** (a registry of the app's services), so a test can replace any of them for **that test's app only**, without touching global state.
 
-:::tip[Coming from Laravel?]
-Laravel's fakes keep their names: `Mail::fake()` → `Mail.fake()`, `Http::fake()` → `Http.fake()`, `Http::preventStrayRequests()` → `Http.preventStrayRequests()`, `Queue::fake()`, `Event::fake()`, `Notification::fake()`, `Storage::fake()`, `Process::fake()`, and `$this->travelTo()` / `$this->freezeTime()` → `travelTo()` / `freezeTime()`. `actingAs(user)` and `withToken(token)` sign requests in, see [HTTP Tests](../http-tests/). `$this->app->instance(...)` → `app.container.instance(...)`. Every fake belongs to the decided accessor list (`Mail`, `Queue`, `Event`, `Bus`, `Notification`, `Storage`, `Http`, …).
-
-What's different: fakes live in the **current app's** container, not in a global, so two tests running at the same time never share a fake.
-:::
-
 :::caution[What exists, and when]
 - **Proven in a prototype:** replacing any container service with `app.container.instance(token, value)`, including the clock (`ClockToken`) that `now()` reads (spike 12); injecting a DNS resolver into the SSRF-safe HTTP client (spike 12's SSRF tests); a manual clock in the auth engine (spike 20).
 - **Coming in 0.2:** the typed accessors and their fakes for mail and outgoing HTTP (`Mail.fake()`, `Http.fake()`, `Http.preventStrayRequests()`), and time travel (`travelTo()`, `freezeTime()`).
 - **New in 0.3:** `Mail.fake()` and `Notification.fake()` (see [Mail](../mail/) and [Notifications](../notifications/)).
 - **Not yet available:** fakes for queues, events, storage and processes.
 
-**Planned API (a sketch: names may change).** Fake and assertion names follow Laravel, as the parity checklist asks. Only the container and clock examples run in a prototype today.
+**Planned API (a sketch: names may change).** Fake and assertion names come from the parity checklist. Only the container and clock examples run in a prototype today.
 :::
 
 ## The smallest example: freeze the clock
@@ -175,7 +169,7 @@ await app.run(async () => {
 
 These fakes arrive with their features in 0.3. They all work the same way: call `.fake()`, run your code, then assert.
 
-| Fake | Asserts (Laravel's names) | Page |
+| Fake | Asserts | Page |
 |---|---|---|
 | `Queue.fake()` | `assertPushed(Job)`, `assertNotPushed(Job)`, `assertNothingPushed()` | [Queues](../queues/) |
 | `Event.fake()` | `assertEmitted('post.published')`, `assertNotEmitted(…)` | [Events](../events/) |

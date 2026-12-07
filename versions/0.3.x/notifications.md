@@ -5,12 +5,6 @@ description: "Tell people when something happens, over mail and an in-app inbox 
 
 A **notification** is a short message to a person about something that happened: "Your post was published", "Grace invited you to Acme", "Your export is ready". Unlike a [mail](../mail/), a notification doesn't care *how* it arrives. You write it once, and it goes out over one or more **channels**: an email, a row in the `notifications` table that an in-app **bell** reads, or a live push through a realtime add-on.
 
-:::tip[Coming from Laravel?]
-It's Laravel's notifications: a class per notification with `via()`, `toMail()`, `toDatabase()`, `toBroadcast()` and `shouldSend()`, `notify(user, …)`, `Notification.send()` and `sendNow()`, on-demand `Notification.route('mail', …)`, a `notifications` table (`node strut notifications:table`, Laravel's `make:notifications-table`), and `Notification.fake()` in tests.
-
-What's different: every class has a stable `static type` name, and its inputs live in `data` as plain JSON. That is what the table stores and what the queue carries, so nothing in a queue row is ever code. `user.notify()` is a one-line method you add to your model, and the bell's HTTP API ships as `notificationRoutes()`.
-:::
-
 ## The smallest example
 
 1. Create a folder `app/notifications/` and write the notification:
@@ -130,7 +124,7 @@ Each person gets their own notification id (a random UUID, also the database row
 
 ### `user.notify()`
 
-To write `author.notify(…)` like in Laravel, add the method to your model:
+To write `author.notify(…)`, add the method to your model:
 
 ```ts title="app/models/user.ts"
 import { type AnyNotification, notify } from '@strutvane/framework'

@@ -5,12 +5,6 @@ description: A guided tour of a new Strutvane app. Which folder holds what, whic
 
 Every Strutvane app has the same folders, so you (and your teammates, and AI coding agents) always know where to look. This page is a tour: what each folder is for, which files are yours, which ones Strutvane writes, and where new code belongs.
 
-:::tip[Coming from Laravel?]
-It's Laravel's layout with TypeScript file names: `app/Http/Controllers/PostController.php` becomes `app/http/controllers/post.controller.ts`, `app/Models/Post.php` becomes `app/models/post.ts`, `bootstrap/app.php` becomes `bootstrap/app.ts`, and `artisan` becomes `strut.js` (run with `node strut`).
-
-There's no `resources/views`: the UI is a React app, and its customisations live in `resources/ui`. There's no `vendor/` either: packages live in `node_modules/`, installed by npm.
-:::
-
 ## The big picture
 
 Here is what `npm create strutvane@latest my-app` gives you with the default answers (a full app with email sign-in, MySQL with Docker):
@@ -169,7 +163,7 @@ See [ORM: Getting Started](../orm/).
 
 ### `bootstrap/`: how the app starts
 
-`bootstrap/app.ts` builds your application in one readable chain, like Laravel's `bootstrap/app.php`:
+`bootstrap/app.ts` builds your application in one readable chain:
 
 ```ts title="bootstrap/app.ts"
 import { dirname } from 'node:path'
@@ -269,7 +263,7 @@ The installer prototype (spike 13) still git-ignores the whole `.strutvane/` fol
 
 ### `strut.js`: the command line
 
-`node strut <command>` is Strutvane's `php artisan`. It's a plain `.js` file, so it works the same in PowerShell, cmd, bash and zsh, with no wrapper scripts. `npx strutvane <command>` does the same. See [Strut Console](../strut-console/) and the [CLI Reference](../cli-reference/).
+`node strut <command>` is your app's command line. It's a plain `.js` file, so it works the same in PowerShell, cmd, bash and zsh, with no wrapper scripts. `npx strutvane <command>` does the same. See [Strut Console](../strut-console/) and the [CLI Reference](../cli-reference/).
 
 ### `docker/` (only with Docker)
 
@@ -335,26 +329,6 @@ The rule is simple: **files you own are never overwritten**. Generated files say
 | Starting data | `database/seeders/` | `--seeder` on `make:migration` |
 
 Jobs, mail, events and notifications get their folders when those features arrive (see [Queues](../queues/) and [Mail](../mail/)).
-
-## Laravel folder by folder
-
-| Laravel | Strutvane |
-|---|---|
-| `app/Http/Controllers/PostController.php` | `app/http/controllers/post.controller.ts` |
-| `app/Http/Middleware/` | `app/http/middleware/` |
-| `app/Http/Requests/StorePostRequest.php` | `app/http/requests/post.request.ts` |
-| `app/Models/Post.php` | `app/models/post.ts` |
-| `app/Policies/PostPolicy.php` | `app/policies/post.policy.ts` |
-| `app/Providers/AppServiceProvider.php` | `app/providers/app.provider.ts` |
-| `bootstrap/app.php`, `bootstrap/providers.php` | `bootstrap/app.ts`, `bootstrap/providers.ts` |
-| `config/*.php` | `config/*.ts` |
-| `database/migrations/`, `seeders/`, `factories/` | the same |
-| `resources/views/` (Blade) | `resources/ui/` (React) |
-| `routes/web.php`, `routes/api.php` | `routes/web.ts`, `routes/api.ts` |
-| `routes/console.php` | commands registered in `bootstrap/app.ts` |
-| `storage/` | `storage/` |
-| `vendor/` | `node_modules/` |
-| `artisan` | `strut.js` |
 
 ## Common mistakes
 

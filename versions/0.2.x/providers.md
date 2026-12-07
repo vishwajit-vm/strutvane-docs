@@ -7,18 +7,12 @@ A **service provider** is a small class that sets up one part of your app when i
 
 Every app has at least one, `AppServiceProvider`, and every package you install brings its own. They're all listed, in order, in `bootstrap/providers.ts`.
 
-:::tip[Coming from Laravel?]
-Same idea, same two methods: `register()` binds, `boot()` uses. `bootstrap/providers.ts` is Laravel 11's `bootstrap/providers.php`.
-
-One difference: there is **no auto-discovery** from `node_modules`. A package's installer adds its provider line to `bootstrap/providers.ts`, so the file always shows exactly what runs when your app starts.
-:::
-
 ## The smallest example
 
 ```ts title="app/providers/app.provider.ts"
 import { ServiceProvider, type Application } from '@strutvane/framework'
 
-/** The app's own provider, Laravel's AppServiceProvider. */
+/** The app's own provider. */
 export class AppServiceProvider extends ServiceProvider {
   override boot(app: Application): void {
     app.navigation.add({ label: 'Posts', route: 'posts.index', order: 10 })
@@ -245,10 +239,10 @@ export class AppServiceProvider extends ServiceProvider {
 
 A Strutvane package (the log viewer, billing, your own) ships one provider. Installing it with `node strut install:<name>` runs the **installer protocol**: it adds the package's config file, `.env` keys (and `.env.example` entries, never secrets), migrations, routes, screens and sidebar entries, and the provider line in `bootstrap/providers.ts`. Install order never changes the result.
 
-Each package describes what it installs in a `strutvane` block in its `package.json` (its id, name, the framework versions it supports, its config and `.env` keys, its optional installer questions), and no code runs to read it. To copy a package's files into your app so you can change them, `node strut publish <package> --tag=config` (or `migrations`, `views`) will do what Laravel's `vendor:publish` does.
+Each package describes what it installs in a `strutvane` block in its `package.json` (its id, name, the framework versions it supports, its config and `.env` keys, its optional installer questions), and no code runs to read it. To copy a package's files into your app so you can change them, `node strut publish <package> --tag=config` (or `migrations`, `views`) will do it.
 
 :::caution[Coming in 0.2]
-The package manifest, `install:<name>` and `publish` are designed (blueprint §3.3, Laravel parity matrix). `app.addRoutes()`, `app.addCommand()` and `app.navigation.add()` from a provider are proven in spike 12.
+The package manifest, `install:<name>` and `publish` are designed (blueprint §3.3, parity matrix). `app.addRoutes()`, `app.addCommand()` and `app.navigation.add()` from a provider are proven in spike 12.
 :::
 
 ## Testing a provider

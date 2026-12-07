@@ -5,12 +5,6 @@ description: "Send email from your app: check your mail settings with one comman
 
 Your app sends **mail** for password resets, invitations, invoices and "your export is ready" messages. In Strutvane you describe a mail once, and a **mailer** (a named way to deliver mail) carries it: the app log while you develop, an SMTP server in production, or memory in tests. Your code doesn't change when you switch.
 
-:::tip[Coming from Laravel?]
-It's Laravel's mail: `MAIL_MAILER` and the other `MAIL_*` keys in `.env`, a **mailable** class per mail with `envelope()`, `content()` and `attachments()`, `Mail.to(user).send(new InvoicePaid(invoice))`, `Mail.raw()`, `Mail.mailer('smtp')` and `Mail.fake()`. `php artisan` becomes `node strut`.
-
-What's different: there are no Blade views. A template is a small `{{ placeholder }}` string or the `html` tag, and neither can run code. The built-in transports are `smtp`, `log` and `array`. Queued mailables need one extra binding in 0.3 (see [Sending later](#sending-later-queued-mail)).
-:::
-
 ## The smallest example
 
 A new app can already send mail. Check it with one command:
@@ -478,7 +472,7 @@ Inside a request or `await app.run(async () => …)`, `Mail.fake()` from the fac
 
 ## A transport from a package
 
-Packages add transports (SES, Postmark, Resend) the way Laravel's `Mail::extend()` does. In the package's provider:
+Packages can add their own transports (SES, Postmark, Resend). In the package's provider:
 
 ```ts
 app.make(MailDriverRegistryToken).extend('postmark', (config, context) => new PostmarkTransport(config))
@@ -487,7 +481,7 @@ app.make(MailDriverRegistryToken).extend('postmark', (config, context) => new Po
 Any mailer in `config/mail.ts` can then say `{ transport: 'postmark', … }`. A package can't replace `smtp`, `log` or `array`.
 
 :::caution[Not yet available]
-These parts of Laravel's mail are not in Strutvane 0.3:
+These mail features are not in Strutvane 0.3:
 
 - `node strut make:mail` (write the class by hand, as above);
 - queued mailables without your own `MailQueueToken` binding;

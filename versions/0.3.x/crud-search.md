@@ -5,10 +5,6 @@ description: "How `?search=`, `filter[...]`, `sort=` and paging work in the gene
 
 Every generated list can be **searched** (type a word, find matching rows), **filtered** (only drafts, price at least 10), **sorted** (newest first) and **paged** (25 at a time). The screens send these as query parameters to the API, so a script can do exactly what the UI does, and every view has a URL you can share.
 
-:::tip[Coming from Laravel?]
-It's Filament's searchable columns, table filters and sorting, and in the API the `filter[field]=value` / `sort=-field` style of spatie/laravel-query-builder. The differences: which fields are searchable, sortable and filterable comes from your **migration** (no lists to maintain), and every field name and operator is checked against that list before it gets near SQL.
-:::
-
 :::caution[Status note from 0.2]
 **Proven in prototypes:** search, filters, sort and paging in the API (spikes 10 and 12, on SQLite, with MySQL and PostgreSQL SQL pinned by tests), and the search box, filter panel, chips and palette in the UI (spike 14). Items marked "Coming" below are designed only.
 :::

@@ -38,8 +38,6 @@ export interface PackageEntry {
   readonly note?: string | undefined
   /** Menu label and page heading in words: "Auth", "Crisp (default)", "Registry compiler". */
   readonly title: string
-  /** The Laravel equivalent, in words, or `null`. */
-  readonly laravel: string | null
   /** What using it will look like (a proposal for anything not built), or `null`. */
   readonly example: PackageExample | null
 }
@@ -166,7 +164,6 @@ export function parsePackagesData(json: unknown, where: string): PackagesData {
     if (docs !== null && !SLUG.test(docs)) problems.push(`${label}: "docs" must be a page slug like "packages/auth" (no slashes at the ends, no #).`)
     const title = raw['title']
     if (typeof title !== 'string' || title.trim() === '') problems.push(`${label}: "title" is required (the menu label).`)
-    const laravel = nullableString(raw, 'laravel', label, problems)
     const exampleRaw = raw['example']
     let example: PackageExample | null = null
     if (exampleRaw !== null) {
@@ -197,7 +194,6 @@ export function parsePackagesData(json: unknown, where: string): PackagesData {
       checklist: typeof checklist === 'number' ? checklist : null,
       note: typeof note === 'string' ? note : undefined,
       title: String(title),
-      laravel,
       example,
     }]
   })
@@ -330,7 +326,6 @@ export function packagePageMarkdown(entry: PackageEntry, docsUrl: (slug: string)
   }
   const facts = [
     entry.npm === null ? '' : `- **npm:** \`${entry.npm}\``,
-    entry.laravel === null ? '' : `- **Laravel equivalent:** ${entry.laravel}`,
     entry.phase === null ? '' : `- **Phase:** ${entry.phase}`,
     entry.repo === null ? '' : `- **Repository:** ${entry.repo}`,
     entry.docs === null ? '' : `- **Docs:** ${docsUrl(entry.docs)}`,

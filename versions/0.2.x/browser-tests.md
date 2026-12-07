@@ -7,12 +7,6 @@ A **browser test** opens your app in a real browser (Chromium, Firefox or WebKit
 
 Strutvane uses **Playwright**, a free, open-source browser-testing tool from Microsoft. It runs **headless** (without a visible window) by default, which is what CI needs, and can open a visible browser when you want to watch.
 
-:::tip[Coming from Laravel?]
-This is the job of Laravel Dusk. `php artisan dusk` → `npm run test:e2e`, `$browser->visit('/login')->type('email', …)->press('Sign in')` → `await page.goto('/login')`, `await page.getByLabel('Email').fill(…)`, `await page.getByRole('button', { name: 'Sign in' }).click()`.
-
-What's different: Playwright drives the browser directly (no ChromeDriver to keep in sync), waits for elements on its own, and runs Chromium, Firefox and WebKit.
-:::
-
 :::caution[What exists, and when]
 - **Coming after 1.0:** `@strutvane/browser-testing` (phase 7) adds ready-made **page objects** for the generated screens (the posts list, the create form, the sidebar), sign-in helpers and test data set-up.
 - **In the installer:** 0.2 offers **`vitest` (default) or `none`** for question 23; the "Vitest + Playwright" answer is hidden until `@strutvane/browser-testing` is published. The installer prototype (spike 13) already has that answer behind a preview flag: it adds an `npm run test:e2e` script (`playwright test`), a `tests/browser/` folder and the Playwright VS Code extension.

@@ -7,10 +7,6 @@ HTTP forgets everything between requests. A **session** is how your app remember
 
 Your React UI uses a session automatically when people sign in. API clients (scripts, mobile apps, other servers) don't: they send an API token on every request instead.
 
-:::tip[Coming from Laravel?]
-Same ideas: drivers (`database`, `file`, `cookie`, `redis`), `session()->get()` / `put()`, flash data, `regenerate()` and session blocking. The differences: the cookie is called `strutvane_session`, stored ids are **hashed** (a database leak doesn't hand out live sessions), a request that sends a `Bearer` token is **never** also a cookie session, and session handling lives in `@strutvane/auth`, which every app with sign-in has.
-:::
-
 :::caution[Coming in 0.2]
 **Proven in prototypes:** the sign-in sessions themselves in the auth prototype (spike 20: hashed ids, idle and absolute timeouts, rotation at sign-in, "sign out other sessions"), the session cookie seam and `node strut session:flush` in spike 12. **Decided and not built:** reading and writing your own session values, flash data and old input, `regenerate()`, the `cookie` and `redis` drivers, and the final cookie name `strutvane_session` (spike 20 still calls it `sv_session`). Session blocking comes in 0.3.
 :::
@@ -53,7 +49,7 @@ The session id is **rotated** (replaced by a new one) when someone signs in and 
 ## Reading and writing values (preview)
 
 :::caution[Coming in 0.2]
-Decided, not built yet. Names follow Laravel; details may change.
+Decided, not built yet. Names and details may change.
 :::
 
 ```ts title="app/http/controllers/wizard.controller.ts"
@@ -128,7 +124,7 @@ Combine it with `node strut token:revoke --all` to cut off API tokens too. Peopl
 Planned for phase 2 (0.3) in the parity matrix.
 :::
 
-Two quick clicks on "Pay" send two requests at once with the same session. Laravel's `->block()` makes the second wait until the first finishes. Strutvane will offer the same on a route:
+Two quick clicks on "Pay" send two requests at once with the same session. A blocking route makes the second wait until the first finishes. Strutvane will offer this on a route:
 
 ```ts
 Route.post('/checkout', [CheckoutController, 'store']).block(),

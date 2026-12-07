@@ -7,18 +7,12 @@ Normally a page shows what the server said when it loaded, and nothing changes u
 
 Messages travel over a **WebSocket**: a connection the browser keeps open to the server, so the server can send at any time. A **channel** is a named stream of messages ("posts", "team.7.projects"); a page **subscribes** to the channels it cares about.
 
-:::tip[Coming from Laravel?]
-`@strutvane/realtime` is **Reverb + Echo** in one package: a WebSocket server you run yourself, and a small browser client. Laravel's ideas keep their names: public, **private** and **presence** channels, channel authorisation in `routes/channels.ts`, broadcasting events with a `broadcastOn()` method, model broadcasting, and a `broadcast` notification channel.
-
-What's different: channel access is decided by your **policies** (the same rules as the API), every channel name is **team-scoped by construction**, and the generated admin tables use it with no code from you.
-:::
-
 :::caution[Coming after 1.0 (phase 6)]
 Broadcasting is **planned, not built**: `@strutvane/realtime` is in phase 6 of the roadmap ("money, realtime and collaboration", after 1.0). Installer question 33, "Live updates (tables refresh when others change data)", installs it; until the package is published, the installer doesn't show that question. Nothing here is in a prototype.
 
 What's decided (package catalogue): a WebSocket server, private and presence channels authorised by policies, model broadcasting, a client subpath, `config/broadcasting.ts`, `routes/channels.ts`, a dev process that `npm run dev` starts, team-scoped channel names, payloads filtered by your read rules, and a `Broadcaster` service other packages (charts, notifications, GraphQL) use when it's installed.
 
-**Proposed API (a sketch: every name may change).** The code on this page shows the intended shape, following Laravel's.
+**Proposed API (a sketch: every name may change).** The code on this page shows the intended shape.
 :::
 
 ## The smallest example
@@ -119,7 +113,7 @@ export class Post extends Model('posts', { fillable: ['title', 'body', 'status']
 
 ## Listening in the browser
 
-The package's client subpath is the Echo-like part:
+The package's client subpath is the part that runs in the browser:
 
 ```ts title="resources/ui/lib/live.ts"
 import { realtime } from '@strutvane/realtime/client'

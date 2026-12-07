@@ -5,10 +5,6 @@ description: Every table with a model gets a secured CRUD API and admin screens 
 
 A **resource** is one table seen from the outside: its API (list, show, create, update, delete) and its screens (a list, forms, a detail page, a sidebar entry). In Strutvane you don't build resources: after `node strut migrate`, **every table with a model gets one**, behind sign-in and your policies. You then customise what you want, and nothing you customise is overwritten.
 
-:::tip[Coming from Laravel?]
-Think `Route::apiResource()` + a controller + a Filament resource (`php artisan make:filament-resource Post`), all generated from the migration. The differences: there's no separate generator to run (it happens on `migrate`), the screens keep following your schema (`auto()`), and the API is deny-by-default until your policy says yes.
-:::
-
 :::caution[Coming in 0.2]
 Each part is **proven in a prototype**: the API in spikes 10 and 12, the screens, sidebar and conveniences in spike 14 (133 tests, axe accessibility checks). Generating all of it from one `node strut migrate` is designed, not built as one command yet.
 :::

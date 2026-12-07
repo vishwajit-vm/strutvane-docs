@@ -7,12 +7,6 @@ A **controller** is a class whose methods (called **actions**) answer requests. 
 
 Controllers live in `app/http/controllers/`, one per file, named `post.controller.ts`.
 
-:::tip[Coming from Laravel?]
-Same idea. `php artisan make:controller PostController --resource` is `node strut make:controller PostController --resource`.
-
-What's new is `ResourceController`: a base class that already implements `index`, `show`, `store`, `update` and `destroy` (pagination, search, sorting, filters, validation, policies, problem+json errors). You set the model and the policy, and override only the steps you want to change. Each action receives one `ctx` argument instead of injected `Request $request, Post $post`.
-:::
-
 ## The smallest example
 
 ```bash
@@ -260,7 +254,7 @@ In the application-core prototype (spike 12), `ResourceController` runs on a sma
 
 ## Middleware in a controller
 
-A controller can declare its own protections in `static readonly middleware`, Laravel's `$this->middleware('auth')->only(...)`:
+A controller can declare its own protections in `static readonly middleware`:
 
 ```ts title="app/http/controllers/comment.controller.ts"
 import { auth, Controller, throttle, type HttpContext } from '@strutvane/framework'
@@ -292,10 +286,10 @@ The generated API already covers most tables; write a controller only when you n
 ## Coming in 0.2: single-action, singleton and nested controllers
 
 :::caution[Coming in 0.2]
-Not in the prototype yet. Planned in the Laravel parity matrix; the syntax shown is a preview.
+Not in the prototype yet. Planned in the parity matrix; the syntax shown is a preview.
 :::
 
-- **Single-action (invokable) controllers.** Laravel's `__invoke` controllers: a class with one action, routed without a method name. Until it lands, route `[ExportController, 'handle']`, or a closure.
+- **Single-action (invokable) controllers.** A class with one action, routed without a method name. Until it lands, route `[ExportController, 'handle']`, or a closure.
 
   ```ts
   Route.post('/exports', [ExportController, 'handle']).name('exports.store'),   // works today

@@ -7,10 +7,6 @@ A **factory** is a recipe for one fake record. Instead of typing out a post with
 
 Use factories in two places: **tests**, where every test needs its own small set of data, and **seeders**, where you fill a development database with enough realistic rows that the screens look real (see [Seeding](../seeding/)).
 
-:::tip[Coming from Laravel?]
-The API is Laravel's, in TypeScript (decided 2026-11-15): `Post::factory()->count(10)->for($user, 'author')->create()` becomes `Post.factory().count(10).for(user, 'author').create()`, `state([...])` becomes `state({ ... })`, `has()` and `recycle()` keep their names, and the definition is a function instead of a class. Factories write through `forceCreate()` (trusted code), and on tenant tables they run inside the active tenant. In 0.2, `--seeder` and `--factory` write a `defineFactory` file; today the prototype writes a plain starter function, shown first below.
-:::
-
 ## What you get today
 
 Ask for a factory when you create a table:

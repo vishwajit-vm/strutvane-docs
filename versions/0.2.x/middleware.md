@@ -7,12 +7,6 @@ description: Middleware is code that runs around your controllers. Use the built
 
 Each middleware gets the request and a `next` function. It can stop the request (by throwing or returning a response), or call `next()` to let it continue.
 
-:::tip[Coming from Laravel?]
-Same model: classes with `handle()`, aliases like `'auth'` and `'throttle:60,1'`, the `web` and `api` groups, `RateLimiter::for()` (here `middleware.rateLimiter()`), and a fixed priority like `$middlewarePriority`.
-
-The difference: every alias is checked **when the app starts**, so `'auht'` fails `node strut route:list` with "Did you mean "auth"?" instead of failing on a live request.
-:::
-
 ## The smallest example
 
 ```ts title="app/http/middleware/ensure-admin.ts"
@@ -171,7 +165,7 @@ Cookie sessions and the login screens come with `@strutvane/auth`. Today's `auth
 
 ### `can:<ability>`: named permissions
 
-An **ability** is a named yes/no rule about the user, Laravel's `Gate::define()`. Define it once, then use it on any route:
+An **ability** is a named yes/no rule about the user. Define it once, then use it on any route:
 
 ```ts title="bootstrap/app.ts"
 .withMiddleware((middleware) => {
@@ -382,7 +376,7 @@ Everything about limits (named limiters, buckets, headers, testing) is on [Rate 
 
 ## The order middleware runs in
 
-Middleware runs in the order it's listed: group first, then the route's own, then the controller's and a wrapper's. The same alias with the same parameters is kept once. **Except** for six built-ins, which always run in this order wherever they're listed (Laravel's `$middlewarePriority`):
+Middleware runs in the order it's listed: group first, then the route's own, then the controller's and a wrapper's. The same alias with the same parameters is kept once. **Except** for six built-ins, which always run in this order wherever they're listed:
 
 ```mermaid
 flowchart TD
@@ -410,10 +404,10 @@ Your own middleware keeps its position; only these six are reordered among thems
 ## Coming in 0.2: work after the response
 
 :::caution[Coming in 0.2]
-Planned in the Laravel parity matrix, not in the prototype yet. A preview; names may change.
+Planned in the parity matrix, not in the prototype yet. A preview; names may change.
 :::
 
-Some work shouldn't make the user wait: writing an audit line, sending a metric. Laravel runs it **after** the response with terminable middleware and `defer()`. Strutvane plans both:
+Some work shouldn't make the user wait: writing an audit line, sending a metric. It can run **after** the response is sent, with terminable middleware and `defer()`. Strutvane plans both:
 
 ```ts title="app/http/middleware/record-timing.ts"
 import type { HttpContext, Middleware, Next } from '@strutvane/framework'

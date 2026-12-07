@@ -7,15 +7,6 @@ description: "Use Redis or Valkey for your app's cache, queues, locks, sessions 
 
 You **don't need Redis to start**. A new Strutvane app keeps all of those in its database (installer question 18, "Cache, queue and sessions": **database**, the default). Add Redis when you outgrow that: many servers, lots of queued jobs, or a cache that's hit thousands of times a second.
 
-:::tip[Coming from Laravel?]
-It's Laravel's Redis support as an installable package: `config/database.php`'s `redis` block becomes `config/redis.ts`, `REDIS_URL` works the same, and `CACHE_STORE=redis`, `QUEUE_CONNECTION=redis` and sessions on Redis keep their names. `Redis::get()` becomes a typed connection from the container.
-
-What's different:
-- It's a package, `@strutvane/redis`, so apps that don't need Redis install nothing.
-- Queues on Redis use **BullMQ** underneath (where Laravel has its own Redis queue; Horizon's role goes to `@strutvane/queue-dashboard`).
-- Cache keys are always **prefixed with the team**, so one customer's cached data can never be read by another.
-:::
-
 :::caution[Coming in 0.3]
 `@strutvane/redis` is planned for **phase 2 of the roadmap (0.3, "background work")**, with the cache, queues and the scheduler. Nothing on this page is built or proven in a prototype. What's decided (package catalogue): `node strut install:redis`, the `.env` keys `CACHE_STORE`, `QUEUE_CONNECTION` and `REDIS_URL`, a Valkey service in the local Docker setup, `config/redis.ts`, TLS and passwords from the environment, tenant-prefixed cache keys, a health check, and drivers for cache, queues (BullMQ), locks, sessions, rate limits and broadcasting.
 
@@ -114,7 +105,7 @@ Passwords go only in `.env` or your host's secret settings, never in `config/red
 
 ### More than one connection
 
-`config/redis.ts` names connections, like Laravel's `default` and `cache` connections. Use separate ones when you want queues and cache in different Redis databases or servers, so flushing the cache can never delete queued jobs:
+`config/redis.ts` names connections, such as `default` and `cache`. Use separate ones when you want queues and cache in different Redis databases or servers, so flushing the cache can never delete queued jobs:
 
 ```ts title="config/redis.ts"
 import { defineConfig, env } from '@strutvane/framework'

@@ -7,10 +7,6 @@ The **query builder** is the object you get from `Post.query()`: you chain metho
 
 This page is the **reference**: every method, what it produces, and how the three databases differ. For a guided tour with the blog example, start with [ORM: Querying](../orm-querying/).
 
-:::tip[Coming from Laravel?]
-It's Laravel's query builder, reached through a model: `Post::where('status', 'draft')->orderBy('created_at', 'desc')->get()` becomes `await Post.where('status', 'draft').orderBy('created_at', 'desc').get()`. Columns keep their migration names (`created_at`). Two differences: every query starts from a model (there's no `DB::table('posts')` yet), and raw SQL only goes through the `sql` tag, never a string, so `whereRaw("title = '$x'")` can't be written at all.
-:::
-
 ## The smallest query
 
 ```ts title="app/http/controllers/post.controller.ts (excerpt)"
@@ -209,9 +205,9 @@ console.log(recent.length, draftCount, activeAuthors)
 
 ## Coming later
 
-These are part of Laravel's query builder and designed for Strutvane, but not built yet. Until then, use [raw SQL](#raw-sql-safely) through the connection.
+These are designed for Strutvane's query builder, but not built yet. Until then, use [raw SQL](#raw-sql-safely) through the connection.
 
-| Feature | Laravel | Status |
+| Feature | Method | Status |
 |---|---|---|
 | Queries without a model | `DB::table('posts')` | Coming in 0.2 |
 | Choosing columns | `select('id', 'title')` | Coming in 0.2 |

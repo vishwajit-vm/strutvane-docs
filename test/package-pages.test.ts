@@ -71,7 +71,8 @@ describe('package pages', () => {
     }
     assert.equal(banner('auth'), 'Available')
     assert.equal(banner('log-viewer'), 'In development')
-    assert.equal(banner('redis'), 'Proposed: planned before 1.0')
+    assert.equal(banner('redis'), 'Available')
+    assert.equal(banner('queue-dashboard'), 'Proposed: planned before 1.0')
     assert.equal(banner('charts'), 'Proposed: planned for 1.0')
     assert.equal(banner('billing'), 'Proposed: planned for a later release (phase 6)')
     assert.equal(banner('design-glass'), 'Shelved')

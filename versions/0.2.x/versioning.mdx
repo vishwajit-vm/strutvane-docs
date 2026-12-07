@@ -8,10 +8,6 @@ import SupportTable from '@docs-components/SupportTable.astro'
 
 This page is the rulebook for Strutvane's versions: what a version number promises, how long each version gets fixes, where each version lives (its git branch, its npm dist-tag and its docs), and how something is deprecated before it's removed. The two tables below are generated from **one file**, `versions.json`, every time these docs are built, so they're the same in every version of the docs.
 
-:::tip[Coming from Laravel?]
-It's Laravel's model. Semantic versioning, one version number for the framework's core packages, a yearly major from 1.0 with **18 months of bug fixes and 2 years of security fixes**, a permanent branch per line (`12.x` → our `0.2.x`), and docs per line at `/docs/<line>/`. Two Strutvane additions: before 1.0 each `0.N` line plays the role of a major, and add-on packages (like Laravel's Horizon or Cashier) have their own version numbers.
-:::
-
 :::caution[Proposed, and Coming in 0.2]
 This policy is written in ADR-0020, which is **proposed and waiting for the project lead's approval**. Blueprint 18 §3.3 (decided on 2026-11-15) already refines it for add-ons. Nothing is released yet, so no line has a release date and no dist-tag below exists on npm yet. The docs side (one build per branch, the version switcher, the banners and these tables) is built in this docs site's prototype.
 :::

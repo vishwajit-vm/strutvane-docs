@@ -12,12 +12,6 @@ node strut optimize          # on the server, after each deploy
 node strut optimize:clear    # back to "read everything fresh"
 ```
 
-:::tip[Coming from Laravel?]
-The same family as artisan: `optimize` / `optimize:clear`, `config:cache`, `route:cache`, `event:cache`, `cache:clear`, `queue:restart`, `schedule:run`, `storage:link`, with the caches in `bootstrap/cache/` as in Laravel. Two differences: the caches are **encrypted** with your `APP_KEY` (Laravel's config cache holds your secrets in plain PHP), and a cache from other code or another key is **ignored with a warning** instead of trusted. Strutvane adds `ui:clear` (Vite's cache and the built UI) and `sync` (the generated files in `.strutvane/`).
-
-There's no Octane: a Node server is already long-running, so your app boots once per process, not once per request.
-:::
-
 :::caution[Status note from 0.2]
 **Proven in a prototype** (spike 12): `optimize`, `optimize:clear`, `config:cache`/`config:clear`, `route:cache`/`route:clear`, `event:cache`/`event:clear`/`event:list`, `cache:clear` and `cache:forget`. The queue and scheduler commands come with the queue and scheduler in 0.3; `ui:clear`, `log:clear` and `storage:*` are designed.
 :::
@@ -222,7 +216,7 @@ In a production **Docker image**, run `node strut optimize` when the container s
 
 - **The framework ships compiled JavaScript.** Your app's own files can stay TypeScript (Node strips the types), but `@strutvane/framework` is published as JavaScript, because Node won't strip types inside `node_modules`.
 - **Fast commands.** In the prototype, a cold `node strut route:list` took 0.75 to 1.0 seconds, mostly loading TypeScript. Loading command modules only when they run is the planned fix; the target is under 300 ms *(unverified until built)*.
-- **Several processes per server.** Node runs your code on one CPU core per process. A cluster mode, `node strut serve --workers=4`, is planned to use every core (Laravel's Octane covers a similar need).
+- **Several processes per server.** Node runs your code on one CPU core per process. A cluster mode, `node strut serve --workers=4`, is planned to use every core.
 - **JSON logs** in production (`LOG_FORMAT=json`), which log tools read without parsing text. See [Logging](../logging/).
 
 :::caution[Coming in 1.0]

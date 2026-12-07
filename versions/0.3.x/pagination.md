@@ -5,10 +5,6 @@ description: "Split long lists into pages: numbered and cursor pages in your que
 
 **Pagination** means showing a long list one **page** at a time (say 25 rows), with a way to go to the next one. It keeps pages fast, keeps responses small, and protects your database from "give me all 2 million rows". Strutvane paginates in three places that fit together: your **queries**, the generated **API**, and the **admin screens**.
 
-:::tip[Coming from Laravel?]
-Same two kinds: `paginate()` (numbered pages with a total) and `cursorPaginate()` (a "next" token, fast at any depth). `Post::paginate(25)` becomes `await Post.query().paginate(25, page)`: you pass the page number yourself, because there's no global request. The result is a plain object (`{ data, total, perPage, currentPage, lastPage }`), and the generated API answers `?page=2&perPage=25` with `{ data, meta }`. `simplePaginate()` is coming in 0.2.
-:::
-
 ## The smallest example
 
 ```ts title="app/http/controllers/post.controller.ts (excerpt)"
@@ -176,7 +172,7 @@ export class FeedController extends Controller {
 
 | Feature | Status |
 |---|---|
-| `simplePaginate()`: next and previous only, without counting the total (Laravel's "simple" paginator) | Coming in 0.2 |
+| `simplePaginate()`: next and previous only, without counting the total | Coming in 0.2 |
 | Cursor mode in the generated API | Coming in 0.2 |
 | Total capped at 10,000 on very large tables | Coming in 0.2 |
 | A helper that turns a page into the API's `meta` block for you | Coming in 0.2 (part of API resources; see [API Resources](../orm-resources/)) |

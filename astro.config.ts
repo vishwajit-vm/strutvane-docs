@@ -52,7 +52,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: siteTitle,
-      description: 'The friendly guide to Strutvane, the TypeScript framework that follows Laravel’s flow.',
+      description: 'The friendly guide to Strutvane, the TypeScript framework for business web apps.',
       logo: { src: './src/assets/logo.svg', alt: 'Strutvane logo' },
       favicon: '/favicon.svg',
       // Applies the visitor's saved sidebar state (src/components/SidebarToggle.astro) before the first

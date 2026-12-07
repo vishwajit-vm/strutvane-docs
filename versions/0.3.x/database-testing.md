@@ -5,15 +5,6 @@ description: "Give every test a clean database on the same engine as production,
 
 Most bugs live where your code meets the database: a row that should be soft-deleted but is gone, a slug that isn't unique per team, a query that leaks another customer's data. **Database tests** create rows, run your code, and check what's stored. Strutvane runs them against a **real database engine**, never a mock, because a mock can't tell you that MySQL compares `'1abc' = 1` as true.
 
-:::tip[Coming from Laravel?]
-- `use RefreshDatabase;` → `await refreshDatabase(app)` (and, in 0.2, a transaction per test, like Laravel's `DatabaseTransactions`);
-- `Post::factory()->count(10)->for($user)->create()` → `Post.factory().count(10).for(user).create()`;
-- `$this->seed(PostSeeder::class)` → `await seed(app, 'PostSeeder')`;
-- `assertDatabaseHas('posts', [...])` → `assertDatabaseHas('posts', {...})`.
-
-What's different: the test database is the **same engine as production** (MySQL or PostgreSQL), not SQLite in memory, unless your app uses SQLite. Factories never create a new parent per row by accident (`recycle`).
-:::
-
 :::caution[What exists, and when]
 - **Proven in a prototype:** `refreshDatabase(app)` loading the schema dump your migrations produce (spike 12), and the ORM on real MySQL 8.4, PostgreSQL (PGlite) and SQLite (spike 11, 184 tests). Seeders run in tests (spike 12's example app, as `new DatabaseSeeder().run()`; the decided seeder shape is `defineSeeder()` and the test helper `seed(app)`).
 - **Coming in 0.2:** a transaction per test that's rolled back, a test database per Vitest worker on your app's engine, factories (`Post.factory()…`, with states, sequences, `for`, `has` and `recycle`), `assertDatabaseHas`-style assertions, and `asTenant()`. 0.1 has factories in another shape (`defineFactory`, `createTestApp`); they're being rebuilt on the new ORM.
@@ -145,7 +136,7 @@ expect(count).toBe(3)
 ### Assertions (planned)
 
 :::caution[Status note from 0.2]
-**Planned API (a sketch: names may change).** The parity checklist lists Laravel's database assertions for the testing kit.
+**Planned API (a sketch: names may change).** The parity checklist lists database assertions for the testing kit.
 :::
 
 ```ts

@@ -1,11 +1,11 @@
 ---
 title: CLI Reference
-description: Every node strut command, grouped like artisan, with its options, a copy-pasteable example, the output you'll see, and an honest status for each one (proven in a prototype, designed, or coming in a later release).
+description: Every node strut command, grouped by topic, with its options, a copy-pasteable example, the output you'll see, and an honest status for each one (proven in a prototype, designed, or coming in a later release).
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components'
 
-`node strut` is your app's **command line**: the small program you type commands into to create files, run migrations, inspect routes and look after your app. It's Strutvane's `php artisan`. It lives in `strut.js` in your project's root folder and works the same in PowerShell, cmd, bash and zsh.
+`node strut` is your app's **command line**: the small program you type commands into to create files, run migrations, inspect routes and look after your app. It lives in `strut.js` in your project's root folder and works the same in PowerShell, cmd, bash and zsh.
 
 ```bash
 node strut <command> [arguments] [options]
@@ -13,7 +13,7 @@ node strut <command> [arguments] [options]
 
 An **argument** is a value the command needs, like the name in `make:migration create_posts_table`. An **option** (or flag) starts with `--` and changes what the command does, like `--json`.
 
-This page lists **every** command in Strutvane 0.2, grouped the way Laravel groups artisan's commands. Because 0.2 isn't released yet, each command has a status:
+This page lists **every** command in Strutvane 0.2, grouped by topic. Because 0.2 isn't released yet, each command has a status:
 
 | Status | Meaning |
 |---|---|
@@ -25,12 +25,6 @@ This page lists **every** command in Strutvane 0.2, grouped the way Laravel grou
 
 :::caution[Coming in 0.2]
 A command that isn't built yet in the 0.2 framework is a **stub**: it exits with a non-zero code and a clear message that it's coming in the framework, instead of pretending to work. The installer only prints commands that really exist. The prototypes don't have these stubs yet, and the exact wording isn't final.
-:::
-
-:::tip[Coming from Laravel?]
-The names are artisan's: `php artisan route:list` → `node strut route:list`, `php artisan migrate` → `node strut migrate`, `php artisan make:controller` → `node strut make:controller`, `php artisan down` → `node strut down`, `sail shell` → `node strut shell`.
-
-Differences: inspection commands accept `--json` for scripts and AI agents; Docker's own commands are `services:up` / `services:down`, because `up` and `down` mean maintenance mode, as in Laravel; and `npx strutvane <command>` does exactly the same as `node strut <command>`.
 :::
 
 ## The smallest example
@@ -62,7 +56,7 @@ Run `node strut help <command>` for details.
 
 ## Docker mode runs everything in the container
 
-When you chose **with Docker** in the installer, your app runs inside an `app` **container** (an isolated Linux box that Docker runs on your computer), like Laravel Sail. You still type `node strut <command>` on your computer as usual. `strut.js` notices Docker mode and **forwards** the command into the container, so it runs there with the container's Node.js and database connection.
+When you chose **with Docker** in the installer, your app runs inside an `app` **container** (an isolated Linux box that Docker runs on your computer). You still type `node strut <command>` on your computer as usual. `strut.js` notices Docker mode and **forwards** the command into the container, so it runs there with the container's Node.js and database connection.
 
 | Command | Where it runs in Docker mode |
 |---|---|
@@ -115,7 +109,7 @@ Forwarding is proven in the installer prototype (spike 13), which generates `str
 | [`about`](#about) | The app's name, environment, database, routes and navigation | Prototype |
 | [`model:show <model>`](#modelshow) | A model's columns and how the API treats each one | Prototype |
 | [`doctor`](#doctor) | Check your setup and report problems | Designed |
-| [`repl`](#repl) | An interactive console inside your app (Laravel's `tinker`) | Designed |
+| [`repl`](#repl) | An interactive console inside your app | Designed |
 
 **Packages**
 
@@ -254,7 +248,7 @@ Examples:
 npm run dev          # the same as: node strut dev
 ```
 
-Starts your app for development: the API and the React UI on **one port**, with hot reload. Packages can register extra processes (a queue worker, the scheduler) that `dev` starts too, like Laravel's `composer run dev`.
+Starts your app for development: the API and the React UI on **one port**, with hot reload. Packages can register extra processes (a queue worker, the scheduler) that `dev` starts too.
 
 **What you'll see** (the installer prototype's stub app):
 
@@ -426,7 +420,7 @@ The generated policy **denies everyone except admins**, so a new endpoint is nev
 ### The other make commands
 
 :::caution[Coming in 0.2]
-Designed in the blueprint, not built yet. Names and flags follow artisan.
+Designed in the blueprint, not built yet. Names and flags may still change.
 :::
 
 | Command | What it will create |
@@ -451,9 +445,9 @@ node strut make:model Post -a
 node strut migrate
 ```
 
-Runs every migration that hasn't run yet (each one is recorded in the `migrations` table, as in Laravel), then regenerates your types and metadata, the CRUD API and the UI pages (it runs [`ui:sync`](#uisync) for you), and seeds in development. In Docker mode it runs inside the app container.
+Runs every migration that hasn't run yet (each one is recorded in the `migrations` table), then regenerates your types and metadata, the CRUD API and the UI pages (it runs [`ui:sync`](#uisync) for you), and seeds in development. In Docker mode it runs inside the app container.
 
-In production, `migrate` asks for confirmation before it changes anything, unless you pass `--force`, as in Laravel. Deploy scripts use `node strut migrate --force`.
+In production, `migrate` asks for confirmation before it changes anything, unless you pass `--force`. Deploy scripts use `node strut migrate --force`.
 
 **What you'll see** (the installer prototype's stub, with `--seed`):
 
@@ -722,7 +716,7 @@ Designed, not built yet.
 node strut repl
 ```
 
-An interactive console inside your app, like Laravel's `tinker`: type `await Post.query().count()` and see the answer. It runs with your app booted, so models, `config()`, `route()` and the facades (`DB`, `Cache`, `Log` and the rest: typed accessors that resolve from your app's container) all work.
+An interactive console inside your app: type `await Post.query().count()` and see the answer. It runs with your app booted, so models, `config()`, `route()` and the facades (`DB`, `Cache`, `Log` and the rest: typed accessors that resolve from your app's container) all work.
 
 ## Packages
 
@@ -802,7 +796,7 @@ Follows the containers' own output. For your app's log files, use [`log:tail`](#
 node strut shell
 ```
 
-Opens a shell inside the app container (bash, or sh when the image has no bash), like `sail shell`. Without Docker, it opens your own shell (`cmd.exe` on Windows, `$SHELL` elsewhere). Type `exit` to leave.
+Opens a shell inside the app container (bash, or sh when the image has no bash). Without Docker, it opens your own shell (`cmd.exe` on Windows, `$SHELL` elsewhere). Type `exit` to leave.
 
 ### npm, npx and node
 
@@ -827,7 +821,7 @@ v24.21.0
 ### down and up
 
 :::caution[Coming in 0.2]
-Proven in the application-core prototype (spike 12), as in Laravel. It ships with the framework.
+Proven in the application-core prototype (spike 12). It ships with the framework.
 :::
 
 ```bash
@@ -863,7 +857,7 @@ node strut up
 ## Caches and optimisation
 
 :::caution[Coming in 0.2]
-Artisan's `optimize` family. `optimize`, `optimize:clear`, `config:*`, `route:*`, `event:*`, `cache:clear` and `cache:forget` are proven in the application-core prototype (spike 12). `ui:clear`, `sync`, `log:clear` and `storage:*` are designed, not built yet.
+The `optimize` family. `optimize`, `optimize:clear`, `config:*`, `route:*`, `event:*`, `cache:clear` and `cache:forget` are proven in the application-core prototype (spike 12). `ui:clear`, `sync`, `log:clear` and `storage:*` are designed, not built yet.
 :::
 
 :::caution[Coming in 0.3]
@@ -1009,7 +1003,7 @@ node strut log:tail
 node strut log:tail --level=error --grep=payment
 ```
 
-Follows your app's logs live, like Laravel Pail.
+Follows your app's logs live.
 
 | Option | What it does |
 |---|---|

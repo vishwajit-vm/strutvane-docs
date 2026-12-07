@@ -7,10 +7,6 @@ A **transaction** groups several database changes into one unit: either all of t
 
 In Strutvane you wrap the work in `transaction(async () => { … })`. If the function finishes, everything is committed. If it throws, everything is rolled back, and the error is passed on to you.
 
-:::tip[Coming from Laravel?]
-This is `DB::transaction(function () { … })`. Nested calls become savepoints, exactly as in Laravel. The difference is how the transaction travels: there's no shared connection object to pass around. Any ORM call made inside the function, however deep, automatically runs in the transaction. Retrying on deadlocks (`attempts`) and `afterCommit` are coming in 0.2.
-:::
-
 ## The smallest example
 
 ```ts title="app/http/controllers/tag.controller.ts (excerpt)"

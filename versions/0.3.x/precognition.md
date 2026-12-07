@@ -5,14 +5,10 @@ description: Live form validation that uses your server's own rules. What works 
 
 **Live validation** means a form tells you what's wrong while you fill it in, not only after you press Save. The hard part is keeping the browser's checks and the server's checks the same: write them twice and they drift apart, and the server must check anyway, because the browser can be bypassed.
 
-**Precognition** solves this the way Laravel does: the browser asks the **server** "would this be valid?" without saving anything, so the rules exist once. Strutvane adds a second layer: most rules come from your migrations as a schema that runs in both places, so the browser can check them instantly, and only the rules that need the database ask the server.
-
-:::tip[Coming from Laravel?]
-It's Laravel Precognition: a request with a `Precognition: true` header runs validation and stops before your controller saves. The difference: in Strutvane most checks (required, max length, allowed values) don't even need the request, because the same Zod schema, generated from your migration, runs in the browser. Only database rules (`unique`, `exists`) go to the server.
-:::
+**Precognition** solves this: the browser asks the **server** "would this be valid?" without saving anything, so the rules exist once. Strutvane adds a second layer: most rules come from your migrations as a schema that runs in both places, so the browser can check them instantly, and only the rules that need the database ask the server.
 
 :::caution[Status note from 0.2]
-The shared schema and the `Precognition` request are **gaps found on 2026-11-15**, added to the 0.2 plan (Laravel parity matrix and blueprint §5 "Typed end to end"). They're not built yet. What the generated screens do **today** (spike 14) is described first; the rest of the page is a preview that may change.
+The shared schema and the `Precognition` request are **gaps found on 2026-11-15**, added to the 0.2 plan (feature plan and blueprint §5 "Typed end to end"). They're not built yet. What the generated screens do **today** (spike 14) is described first; the rest of the page is a preview that may change.
 :::
 
 ## What works today
@@ -66,7 +62,7 @@ curl -X POST http://localhost:3000/api/posts \
 | Everything valid | `204 No Content` with `Precognition-Success: true`. **Nothing was saved.** |
 | Something invalid | `422` with the usual `issues`, exactly as a real save would answer |
 
-Only the `Precognition` header itself is in the plan; `Precognition-Success` and `Precognition-Validate-Only` (below) are Laravel's names, shown as a sketch of how Strutvane will likely answer.
+Only the `Precognition` header itself is in the plan; `Precognition-Success` and `Precognition-Validate-Only` (below) are a sketch of how Strutvane will likely answer.
 
 The request goes through the same middleware (auth, CSRF, rate limits) and the same form request as a real save, then stops **before** your controller writes anything. Only validation runs: no `prepareForStore`, no database writes, no events.
 

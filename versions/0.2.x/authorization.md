@@ -7,14 +7,6 @@ description: Decide who may do what with policies. Everything is denied unless a
 
 In Strutvane, those answers live in **policies**: one class per model in `app/policies/`, with one method per action. And the most important rule: **anything a policy doesn't explicitly allow is denied.**
 
-:::tip[Coming from Laravel?]
-Policies work like Laravel's: `viewAny`, `view`, `create`, `update`, `delete`, plus `before()` for admins, and `authorize()` instead of `$this->authorize()`.
-
-Two safer defaults: a **missing method denies** (in some Laravel tools a missing method allows), and a record the user may not `view` answers **404, not 403**, from show, update, delete and custom actions (Laravel's `denyAsNotFound`, always on), so hidden records can't be discovered by guessing URLs.
-
-Gates map too: `Gate::define('view-stats', …)` becomes `defineAbility('view-stats', …)` in `bootstrap/app.ts`, and the `can:view-stats` middleware is the same.
-:::
-
 :::caution[Coming in 0.2]
 Policies, `before()`, `authorize()`, `allows()`, `visible()`, `indexConstraints()`, named abilities with the `can` middleware, deny-as-404 and the local-mode hints are **proven in the application-core prototype** (spike 12, including a planted-bug test where a missing method allowing makes three tests fail). They aren't released yet. Policy **row conditions compiled to SQL** (proven in spike 02 and built in 0.1), automatic policy discovery, the role map and the UI `can()` hook are designed for 0.2, not wired into the new core yet. Each section says which is which.
 :::
@@ -209,7 +201,7 @@ In production the `hint` is never sent.
 
 ## Abilities that aren't about one record: `can`
 
-Some checks have no record: "may this user see the stats page?", "may they run an import?". Laravel calls these **gates**. In Strutvane they're **named abilities**, defined once in `bootstrap/app.ts`:
+Some checks have no record: "may this user see the stats page?", "may they run an import?". Strutvane calls these **named abilities**, defined once in `bootstrap/app.ts`:
 
 ```ts title="bootstrap/app.ts"
 import { dirname } from 'node:path'
@@ -337,7 +329,7 @@ A React `can()` hook for your own screens is planned (parity checklist: "a UI `c
 
 ## Where policies live
 
-One file per model, `app/policies/<model>.policy.ts`, exporting `<Model>Policy`. Policies are **discovered by name**, like Laravel: model `Post` → `app/policies/post.policy.ts`, with no registration. A controller that names a policy explicitly (`protected readonly policy = new PostPolicy()`) overrides discovery. Discovery is decided and coming in 0.2; the prototype needs the explicit line. `node strut make:policy` writes a deny-all policy.
+One file per model, `app/policies/<model>.policy.ts`, exporting `<Model>Policy`. Policies are **discovered by name**: model `Post` → `app/policies/post.policy.ts`, with no registration. A controller that names a policy explicitly (`protected readonly policy = new PostPolicy()`) overrides discovery. Discovery is decided and coming in 0.2; the prototype needs the explicit line. `node strut make:policy` writes a deny-all policy.
 
 See which routes are protected by what:
 

@@ -7,14 +7,6 @@ Strutvane's security rule is short: **safe without doing anything, and adjustabl
 
 This page is the map. Each protection has a short explanation, a small example where an API exists, and its **status**: what is proven in a prototype, what is decided but not built that way yet, and what is designed but not built.
 
-:::tip[Coming from Laravel?]
-Most of this is what Laravel gives you, with the same names where Laravel has one: `trustProxies()`, `trustHosts()`, `validateCsrfTokens()`, `throttle` with named limiters, signed URLs, `encrypt()`, `key:generate`, `env:encrypt`. The differences:
-- security headers (a CSP with nonces, HSTS, `frame-ancestors 'none'`) are **on by default**, not a package;
-- trusted hosts are on by default too, not commented out;
-- CORS is **off** until you list origins, and `*` with credentials stops the app from starting;
-- a `security:check` command reviews your configuration before you deploy.
-:::
-
 :::caution[Coming in 0.2]
 Strutvane 0.2 isn't released. The **Status** column below says, for each protection, whether it is **proven** in a prototype (with tests; not released), **decided** (settled for 0.2, but the prototype doesn't do it that way yet), **designed** (in the blueprint, not built yet), or arrives in **0.3**, **before 1.0** or **after 1.0**. Import paths inside `@strutvane/framework` may still change.
 :::
@@ -50,7 +42,7 @@ A readiness route, `/ready`, arrives in 0.3 with the health-check registry. `/up
 
 ## Where you adjust things
 
-Settings that change a protection live in one place: `withMiddleware()` in `bootstrap/app.ts`, like Laravel 11.
+Settings that change a protection live in one place: `withMiddleware()` in `bootstrap/app.ts`.
 
 ```ts title="bootstrap/app.ts"
 import { dirname } from 'node:path'
@@ -150,7 +142,7 @@ middleware.trustHosts({ at: ['blog.example.com'], subdomains: true })
 {"type":"https://strutvane.dev/problems/untrusted_host","title":"Untrusted host","status":400,"code":"untrusted_host","detail":"This server does not answer for the requested host name."}
 ```
 
-The status is 400, as in Laravel and Symfony. `*` alone is refused: it would trust every host.
+The status is 400. `*` alone is refused: it would trust every host.
 
 ### Trusted proxies
 
@@ -272,7 +264,7 @@ Every key Strutvane uses comes from **one keyring**: `keyring.derive(purpose)` i
 
 ### Signed URLs
 
-A **signed URL** carries a signature that proves your app made it, so a link in an email ("unsubscribe", "download your export") can't be edited to point at someone else's data. Strutvane uses Laravel's names:
+A **signed URL** carries a signature that proves your app made it, so a link in an email ("unsubscribe", "download your export") can't be edited to point at someone else's data. Here's how you make one:
 
 ```ts title="app/http/controllers/export.controller.ts"
 import { url, type HttpContext } from '@strutvane/framework'
@@ -381,7 +373,7 @@ node strut env:encrypt --env=production   # .env.production → .env.production.
 node strut env:decrypt --env=production   # turns it back into .env.production on the server
 ```
 
-This is Laravel's way to commit production settings without exposing them. Without a key, `env:encrypt` makes one and prints it **once**; it is never written to disk, so keep it in your secrets manager or CI secrets. Give it back to `env:decrypt` through the `STRUT_ENV_KEY` environment variable (or `--key`, which lands in shell history). A wrong key or a changed file writes nothing. `--force` overwrites an existing file.
+This lets you commit production settings without exposing them. Without a key, `env:encrypt` makes one and prints it **once**; it is never written to disk, so keep it in your secrets manager or CI secrets. Give it back to `env:decrypt` through the `STRUT_ENV_KEY` environment variable (or `--key`, which lands in shell history). A wrong key or a changed file writes nothing. `--force` overwrites an existing file.
 
 ### After an incident
 

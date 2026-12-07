@@ -7,16 +7,6 @@ description: "Run one app for many customer companies (teams) and keep each team
 
 This page explains the whole setup: turning teams on, how each request picks its team, how the protection works on each database, and what you write in your own code. The ORM details (every method and error) are on [ORM: Tenancy](../orm-tenancy/).
 
-:::tip[Coming from Laravel?]
-Laravel has no built-in tenancy; you'd add a package such as stancl/tenancy, or a global scope on a `team_id` column, and hope every query goes through it. In Strutvane it's built in and fails closed:
-
-- every query on a team's table is limited to the current team, and a check on the **final SQL** refuses anything that could reach another team;
-- with no current team, those tables give an **error**, never "all rows";
-- on PostgreSQL the database enforces it a second time, with row-level security.
-
-Jetstream's "teams" feature (switching between teams you belong to) is the installer's "team switcher".
-:::
-
 ## The smallest example
 
 With teams on, a model looks exactly like any other:

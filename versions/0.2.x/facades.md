@@ -3,17 +3,9 @@ title: Facades
 description: Strutvane's facades are typed static accessors (Log, Cache, DB, Route, Mail, Storage, Http, Queue, Event, Bus, Notification, Hash, Crypt, Url) that resolve from the current app's container, so tests can swap them. How they work, how to fake them, and when to inject instead.
 ---
 
-In Laravel, a **facade** is a class with static methods, like `Cache::get('key')` or `Log::info('hi')`, that quietly forwards each call to a real service inside the app's container. It reads like a global, but behind it is an object you can swap.
+A **facade** is a class with static methods, like `Cache.get('key')` or `Log.info('hi')`, that quietly forwards each call to a real service inside the app's container. It reads like a global, but behind it is an object you can swap.
 
-Strutvane's version is planned for 0.2: **typed static accessors** with Laravel's short names (`Log`, `Cache`, `DB`, `Route`, `Mail`, `Storage`, `Http`, `Queue`, `Event`, `Bus`, `Notification`, `Hash`, `Crypt`, `Url`), resolved from the **current app's** container, with no magic and with fakes for tests. This page explains how they'll work, and what to use today.
-
-:::tip[Coming from Laravel?]
-`Log::info()` becomes `Log.info()`, `Cache::remember()` becomes `Cache.remember()`, `Http::fake()` becomes `Http.fake()`. The differences:
-
-- there's no `__callStatic`: every method is a real, typed method, so autocomplete and the compiler know exactly what exists and what it returns;
-- each accessor reads the **current app** (the one handling this request or command), not a process-wide global, so tests running side by side never share a fake;
-- `Route` is already here, as a builder of route **values** (`Route.get()` returns a route; it doesn't register one globally).
-:::
+Strutvane's version is planned for 0.2: **typed static accessors** with short names (`Log`, `Cache`, `DB`, `Route`, `Mail`, `Storage`, `Http`, `Queue`, `Event`, `Bus`, `Notification`, `Hash`, `Crypt`, `Url`), resolved from the **current app's** container, with no magic and with fakes for tests. This page explains how they'll work, and what to use today.
 
 :::caution[Coming in 0.2]
 Facades are **decided** for Strutvane (typed accessors resolved from the current app's container, never from module-level global state) and each one arrives with the feature it fronts. They aren't in a prototype yet: the application core prototype (spike 12) proved the layer underneath, the current-app context, [helpers](../helpers/) and constructor injection. Signatures shown below are a preview.
@@ -40,7 +32,7 @@ export class ReportController extends Controller {
 
 ## Why "static" doesn't mean "global" here
 
-A Laravel facade asks one global container. Strutvane's accessors ask the **current app**, the same way `config()` and `route()` do: Strutvane remembers which app is handling the request (with Node's `AsyncLocalStorage`) and the accessor looks up its service in **that** app's container.
+Strutvane's accessors don't use one global container: they ask the **current app**, the same way `config()` and `route()` do: Strutvane remembers which app is handling the request (with Node's `AsyncLocalStorage`) and the accessor looks up its service in **that** app's container.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 320}}}%%
@@ -65,22 +57,22 @@ So:
 
 ## The planned accessors
 
-| Accessor | Shortcut to | Laravel | Fake for tests | Arrives with |
-|---|---|---|---|---|
-| `Log` | the logger (`LoggerToken`) | `Log::` | capture lines in memory | 0.2 ([Logging](../logging/)) |
-| `Cache` | the cache store | `Cache::` | an in-memory store | 0.3 ([Cache](../cache/)) |
-| `DB` | the database connection | `DB::` | — (tests use a real test database) | 0.2 ([Database](../database/)) |
-| `Route` | the route builder | `Route::` | — | **already here** ([Routing](../routing/)) |
-| `Mail` | the mailer | `Mail::` | `Mail.fake()`, then assert what was sent | 0.2 ([Mail](../mail/)) |
-| `Storage` | file disks | `Storage::` | `Storage.fake()`, a temporary disk | 0.2 / 0.3 ([File Storage](../storage/)) |
-| `Http` | the outgoing HTTP client | `Http::` | `Http.fake()`, `Http.preventStrayRequests()` | 0.2 ([HTTP Client](../http-client/)) |
-| `Queue` | the queue | `Queue::` | `Queue.fake()` | 0.3 ([Queues](../queues/)) |
-| `Event` | the event dispatcher | `Event::` | `Event.fake()` | 0.2 ([Events](../events/)) |
-| `Bus` | dispatching jobs and chains | `Bus::` | a fake that records dispatches | 0.3 ([Queues](../queues/)) |
-| `Notification` | notifications | `Notification::` | `Notification.fake()` | 0.3 ([Notifications](../notifications/)) |
-| `Hash` | password hashing | `Hash::` | — | 0.2 ([Hashing](../hashing/)) |
-| `Crypt` | encryption (`encrypt()` / `decrypt()`) | `Crypt::` | — | 0.2 ([Encryption](../encryption/)) |
-| `Url` | URL generation and signed links (`url.signedRoute()`) | `URL::` | — | 0.2 ([Routing](../routing/)) |
+| Accessor | Shortcut to | Fake for tests | Arrives with |
+|---|---|---|---|
+| `Log` | the logger (`LoggerToken`) | capture lines in memory | 0.2 ([Logging](../logging/)) |
+| `Cache` | the cache store | an in-memory store | 0.3 ([Cache](../cache/)) |
+| `DB` | the database connection | — (tests use a real test database) | 0.2 ([Database](../database/)) |
+| `Route` | the route builder | — | **already here** ([Routing](../routing/)) |
+| `Mail` | the mailer | `Mail.fake()`, then assert what was sent | 0.2 ([Mail](../mail/)) |
+| `Storage` | file disks | `Storage.fake()`, a temporary disk | 0.2 / 0.3 ([File Storage](../storage/)) |
+| `Http` | the outgoing HTTP client | `Http.fake()`, `Http.preventStrayRequests()` | 0.2 ([HTTP Client](../http-client/)) |
+| `Queue` | the queue | `Queue.fake()` | 0.3 ([Queues](../queues/)) |
+| `Event` | the event dispatcher | `Event.fake()` | 0.2 ([Events](../events/)) |
+| `Bus` | dispatching jobs and chains | a fake that records dispatches | 0.3 ([Queues](../queues/)) |
+| `Notification` | notifications | `Notification.fake()` | 0.3 ([Notifications](../notifications/)) |
+| `Hash` | password hashing | — | 0.2 ([Hashing](../hashing/)) |
+| `Crypt` | encryption (`encrypt()` / `decrypt()`) | — | 0.2 ([Encryption](../encryption/)) |
+| `Url` | URL generation and signed links (`url.signedRoute()`) | — | 0.2 ([Routing](../routing/)) |
 
 A row arrives together with the feature it fronts: `Cache` can't exist before the cache does.
 
@@ -192,7 +184,7 @@ test('rates are read from the partner', async () => {
 **Why:** accessors read the current app, which exists only while a request or command runs. (This preview reuses the helpers' error, which exists today.)
 **Fix:** call it inside a function that runs during a request, or wrap it: `await app.run(async () => Log.info('hi'))`.
 
-### `Route::get()` from a Laravel tutorial doesn't work
+### `Route::get()` with two colons doesn't work
 
 **Why:** TypeScript uses a dot for static members, and Strutvane's `Route.get()` returns a route value that you put in `defineRoutes([...])`. Calling it alone registers nothing.
 **Fix:**

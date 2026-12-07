@@ -7,10 +7,6 @@ import SupportTable from '@docs-components/SupportTable.astro'
 
 This page sums up how Strutvane's versions work, shows the support table, and lists what is new, deprecated and retired in 0.2, with the replacement for everything retired. A **version line** is a family of releases that never break each other: 0.2.0, 0.2.1 and 0.2.2 are the 0.2 line. The full policy is on [Versioning & Support](../versioning/).
 
-:::tip[Coming from Laravel?]
-It's Laravel's policy: one version number for the framework's core packages, a yearly major release from 1.0, **18 months of bug fixes and 2 years of security fixes**, and a support table on every version's Release Notes page. Before 1.0, each `0.N` line plays the role of a major. Docs for each line live at `/docs/<line>.x/`, like `laravel.com/docs/12.x/`.
-:::
-
 ## Versioning in one minute
 
 - **Within a line, nothing breaks.** 0.2.0, 0.2.1 and 0.2.2 are the 0.2 line; `npm update` keeps you inside it safely.
@@ -30,7 +26,7 @@ This table is generated from the project's one support table (`versions.json`) e
 0.2 hasn't been released yet. This is what it is being built to deliver.
 :::
 
-Strutvane 0.2 rebuilds the framework around **Laravel's flow**. If you used 0.1, read the [upgrade guide](../upgrade/) first.
+Strutvane 0.2 rebuilds the framework around **a migrations-first flow**. If you used 0.1, read the [upgrade guide](../upgrade/) first.
 
 ### New in 0.2
 
@@ -38,7 +34,7 @@ The packages that make up 0.2 (all in development): [`@strutvane/framework`](../
 
 **One command to start.** `npm create strutvane@latest my-app` asks what you need (a few quick questions in Recommended mode, or every option in Custom mode), then installs, sets up the database (MySQL by default), migrates, seeds and makes a first commit. See [Installation](../installation/).
 
-**Migrations are the source of truth.** Columns are written in migrations with a Laravel-style Schema builder, and your TypeScript types are generated from them:
+**Migrations are the source of truth.** Columns are written in migrations with a fluent Schema builder, and your TypeScript types are generated from them:
 
 ```ts
 schema.create('posts', (t) => {
@@ -49,7 +45,7 @@ schema.create('posts', (t) => {
 })
 ```
 
-**`node strut`, the project CLI.** Strutvane's `php artisan`: `make:migration`, `migrate`, `db:seed`, `route:list`, `doctor` and more. It works the same in PowerShell, cmd, bash and zsh.
+**`node strut`, the project CLI.** Your app's command line: `make:migration`, `migrate`, `db:seed`, `route:list`, `doctor` and more. It works the same in PowerShell, cmd, bash and zsh.
 
 **An automatic CRUD API and admin UI.** `node strut migrate` gives every table with a model a REST API with search, filters, sorting and pagination, plus list, form and detail screens and a sidebar entry, behind sign-in and policies. See [Your First CRUD](../first-crud/).
 
@@ -57,13 +53,13 @@ schema.create('posts', (t) => {
 
 **Auth built in.** Email and password or email-link sign-in, email verification, password reset, two-factor authentication, passkeys, API tokens, teams and impersonation, each switched on or off in `config/auth.ts`. Public registration is off until you turn it on. See [Authentication](../authentication/).
 
-**Docker or not, your choice.** With Docker, everything runs in containers like Laravel Sail, and `node strut` forwards each command into the app container. A production `Dockerfile` and a dev container are written only if you ask for them. See [Docker](../docker/).
+**Docker or not, your choice.** With Docker, everything runs in containers, and `node strut` forwards each command into the app container. A production `Dockerfile` and a dev container are written only if you ask for them. See [Docker](../docker/).
 
 **Pick a design.** The admin UI's look is a separate package: **Crisp** (the default) or **Vivid**, switchable later. See [Designs](../designs/).
 
 **Secure by default, in every style.** CSRF, security headers, trusted hosts and proxies, rate limits and more are on by default, and each can be adjusted per app, route, group, controller or handler. `route:list --security` shows every opt-out. See [Security Features](../security/) and [CSRF Protection](../csrf/).
 
-**Logging like Laravel.** Channels (`single`, `daily`, `stack`, `stderr`, `slack`, your own) chosen in `.env`, with secrets always redacted. See [Logging](../logging/).
+**Logging with channels.** Channels (`single`, `daily`, `stack`, `stderr`, `slack`, your own) chosen in `.env`, with secrets always redacted. See [Logging](../logging/).
 
 **Built for 100+ packages.** One catalogue drives the installer's feature list and `node strut install:<name>`. See [Package Catalogue](../packages/catalogue/).
 

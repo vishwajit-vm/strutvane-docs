@@ -9,15 +9,6 @@ Hashing is not [encryption](../encryption/). Encryption can be undone with the k
 
 Strutvane hashes passwords with **scrypt**, an algorithm built into Node that is deliberately slow and memory-hungry, so guessing passwords from a stolen hash takes years instead of minutes. Sign-in, registration, password change and reset already hash for you: most apps never call the hasher directly.
 
-:::tip[Coming from Laravel?]
-`Hash::make()`, `Hash::check()` and `Hash::needsRehash()` become `Hash.make()`, `Hash.check()` and `Hash.needsRehash()` (the hasher object underneath calls them `hash()`, `verify()` and `needsRehash()`). Laravel's `rehash_on_login` is always on.
-
-What's different:
-- The default is **scrypt**, not bcrypt or argon2. scrypt is memory-hard like argon2, is OWASP's listed alternative, and needs no native binary.
-- Your old Laravel **bcrypt** hashes can be imported: they're checked once and upgraded to scrypt at the next sign-in.
-- Every hasher has a `verifyDummy()` that takes as long as a real check, so the response time never reveals whether an email has an account.
-:::
-
 :::caution[Status note from 0.2]
 The scrypt hasher, rehash-on-login and legacy (bcrypt) import are **proven in the auth prototype** (spike 20: format, Unicode normalisation, rehash, legacy verifiers and absurd-parameter tests). They aren't released yet. Hashing lives in the **framework** (decided: a `Hash` accessor, which the auth package uses); the prototype has it inside the auth engine, so the code below imports from `@strutvane/framework`, as 0.2 will. argon2 is a later opt-in hasher package, not part of 0.2 (see [Why scrypt](#why-scrypt-and-not-argon2)).
 :::
@@ -84,7 +75,7 @@ Hash.needsRehash(stored)                                       // → false
 ```
 
 :::caution[Status note from 0.2]
-**Planned API (a sketch: names may change).** `Hash` is on the decided accessor list; its method names follow Laravel. The hasher methods in the next section are the prototype's.
+**Planned API (a sketch: names may change).** `Hash` is on the decided accessor list. The hasher methods in the next section are the prototype's.
 :::
 
 ## The hasher's four methods
@@ -130,20 +121,20 @@ You don't have to do anything with that: **on every successful sign-in**, Strutv
 
 ## Importing bcrypt hashes from another app
 
-Moving users from a Laravel app (or any app using bcrypt, argon2 or PBKDF2)? You don't need their passwords. Plug in a **legacy verifier**: a small object that recognises the old format and checks it.
+Moving users from another app that uses bcrypt, argon2 or PBKDF2? You don't need their passwords. Plug in a **legacy verifier**: a small object that recognises the old format and checks it.
 
 ```ts title="app/providers/auth.provider.ts"
 import { createScryptHasher, type LegacyVerifier } from '@strutvane/framework'
 import bcrypt from 'bcryptjs'
 
-/** Laravel's bcrypt hashes start with $2y$. */
-const laravelBcrypt: LegacyVerifier = {
+/** bcrypt hashes from PHP apps start with $2y$. */
+const phpBcrypt: LegacyVerifier = {
   id: 'bcrypt',
   matches: (stored) => stored.startsWith('$2y$') || stored.startsWith('$2b$'),
   verify: (password, stored) => bcrypt.compare(password, stored.replace(/^\$2y\$/, '$2b$')),
 }
 
-export const hasher = createScryptHasher({ legacy: [laravelBcrypt] })
+export const hasher = createScryptHasher({ legacy: [phpBcrypt] })
 ```
 
 **What you'll see:** imported users sign in with their old passwords. On that first sign-in the bcrypt hash is checked, then **replaced** by a scrypt hash (`needsRehash()` is always `true` for a legacy format). Users who never come back keep their bcrypt hash.

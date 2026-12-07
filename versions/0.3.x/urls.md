@@ -5,10 +5,6 @@ description: Build links to your own routes with the typed `route()` helper and 
 
 **URL generation** means letting the framework build addresses for you instead of typing them as strings. You name a route once (`posts.show`) and ask for its URL wherever you need it: in an API response, an email, a redirect. If the route's path changes later, every link follows, and a typo in a route name is a **compile error**, not a broken link in production.
 
-:::tip[Coming from Laravel?]
-`route('posts.show', $post)` is `route('posts.show', { post })`, `url('/posts')` is `url('/posts')`, and `URL::signedRoute()` / `URL::temporarySignedRoute()` are `url.signedRoute()` / `url.temporarySignedRoute()`. The difference: route names and their parameters are **typed** from your routes files, so `route('posts.shwo')` or a missing `{post}` doesn't compile.
-:::
-
 :::caution[Status note from 0.2]
 **Proven in a prototype** (spike 12): typed `route()`, absolute URLs, query strings, model parameters and signed and expiring links (as the functions `signedRoute()` and `temporarySignedRoute()`). Decided for 0.2 and not built yet: the `url` object (`url()`, `url.signedRoute()`, `url.temporarySignedRoute()` with `expiresIn` and `oneTime`, `url.current()`, `url.previous()`) and default parameters.
 :::
@@ -139,7 +135,7 @@ url.previous()    // where the user came from (from the session), or a fallback
 
 ## Default parameters (preview)
 
-Laravel's `URL::defaults()`: when many routes share a parameter, such as `{locale}` or `{team}`, set it once per request (in a middleware) and `route()` fills it in:
+When many routes share a parameter, such as `{locale}` or `{team}`, set it once per request (in a middleware) and `route()` fills it in:
 
 ```ts
 url.defaults({ team: ctx.user?.team_slug ?? 'personal' })

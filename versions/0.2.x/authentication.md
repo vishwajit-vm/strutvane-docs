@@ -15,16 +15,6 @@ The framework wiring is **not built yet**: the ORM-backed store, the routes insi
 This page shows the **decided** names and answers. Where the prototype still differs (feature names, the session cookie name, UPPER_CASE error codes, key rotation, impersonation rules), the section says so.
 :::
 
-:::tip[Coming from Laravel?]
-`@strutvane/auth` is **Fortify + Sanctum** in one package: a `features` switch list (Fortify's `features` array), the same routes (`/login`, `/register`, `/forgot-password`, `/user/two-factor-authentication`), cookie sessions for your own UI and personal access tokens with abilities for APIs (Sanctum).
-
-What's different:
-- **Passkeys and passwordless email links are built in**, not add-ons.
-- **Public registration is off by default**: B2B apps usually invite people.
-- Tokens **expire after a year** by default (Sanctum's default is never).
-- Socialite, Passport and SSO become the add-ons `social-login`, `oauth-server` and `sso`.
-:::
-
 ## The smallest example
 
 A new app with the default answers (**email and password**) already has sign-in. Start the app and sign in as the first admin from the API:
@@ -87,7 +77,7 @@ The installer asks about sign-in in its **Sign-in** and **Teams** groups (see [I
 
 **The three sign-in modes (question 5):**
 
-- **Email and password** follows Fortify's model. Password reset is always part of it.
+- **Email and password** is the familiar sign-in form. Password reset is always part of it.
 - **Email link only** is **passwordless**: people type their email and get a single-use link that signs them in. Two-factor and passkeys still work on top.
 - **No sign-in** is for internal tools behind a gateway. Your generated API then **requires an API token** on every route unless you opt a route out, so nothing is open by accident (deny by default).
 
@@ -341,7 +331,7 @@ New users get **no roles**. Give them roles yourself, or through a team invitati
 
 ## Password reset
 
-`passwordReset` is **always on**: an account with a password can always get back in. It's two requests, like Laravel:
+`passwordReset` is **always on**: an account with a password can always get back in. It takes two requests:
 
 ```bash
 curl -X POST http://localhost:3000/forgot-password \
@@ -372,7 +362,7 @@ A signed-in user changes their own password with `PUT /user/password` and `{ "cu
 
 ## Email verification
 
-With `emailVerification` on, new users get a **signed link**: the framework's one signer adds an HMAC over the path, the query, the expiry and a purpose, with a key derived from your `APP_KEY`, so the link can't be edited or forged. It has Laravel's shape:
+With `emailVerification` on, new users get a **signed link**: the framework's one signer adds an HMAC over the path, the query, the expiry and a purpose, with a key derived from your `APP_KEY`, so the link can't be edited or forged. It looks like this:
 
 ```text
 http://localhost:3000/email/verify/42/9f2c1e7a0b4d6f8e1a3c5b7d9e0f2a4c6b8d0e1f?expires=1763202121&signature=5d1c…
@@ -501,7 +491,7 @@ curl -X POST http://localhost:3000/user/confirm-password \
 
 ## API tokens
 
-**Personal access tokens** let scripts, mobile apps and other servers call your API without a browser session (Laravel Sanctum's tokens). Turn on `apiTokens` (the installer's default for question 9).
+**Personal access tokens** let scripts, mobile apps and other servers call your API without a browser session. Turn on `apiTokens` (the installer's default for question 9).
 
 **Create one** while signed in:
 
@@ -661,7 +651,7 @@ The prototype derives its keys with its own labels (`strutvane/auth/<purpose>`, 
 
 ## Middleware for routes
 
-You protect your own routes with middleware aliases, like Laravel:
+You protect your own routes with middleware aliases:
 
 | Alias | Lets the request through when… | Otherwise |
 |---|---|---|

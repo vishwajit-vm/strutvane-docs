@@ -7,12 +7,6 @@ An **HTTP test** (a feature test) sends a request to one of your routes and chec
 
 Requests go **straight into your app** in the same process: no server, no port, no network. A typical test takes a few milliseconds.
 
-:::tip[Coming from Laravel?]
-`$this->getJson('/api/posts')` → `await client(app).getJson('/api/posts')`, `$this->actingAs($user)` → `client(app).actingAs(user)`, a token → `client(app).withToken(token)`, `assertStatus(201)`, `assertJsonPath('data.slug', 'x')` keep their names, and Laravel's `assertJsonValidationErrors` becomes `assertProblem(422, 'validation_failed')` plus a look at `issues`.
-
-What's different: the client is **immutable** (each `actingAs()`, `withToken()` or `withHeaders()` gives a new client), and every error is an RFC 9457 problem with a stable `code`, so you assert on the code instead of on English text.
-:::
-
 :::caution[Coming in 0.2]
 `client(app)`, the request methods, `withoutCsrf()`, `withHeaders()` and the assertions `assertStatus`, `assertJsonPath` and `assertProblem` are **proven in the application-core prototype** (spike 12: 24 HTTP tests through `app.handle()` into real SQLite). They aren't released. The decided names are `actingAs(user)` (a user model, signed in with a real session) and `withToken(token)` (a bearer token); the prototype has only the token form, under the name `actingAs()`. `actingAs(user)`, `asTenant(team)` and the fluent JSON and validation assertions are designed for 0.2. Those parts are marked below.
 :::
@@ -264,7 +258,7 @@ it('never shows another team its projects', async () => {
 ## Fluent JSON assertions (planned)
 
 :::caution[Coming in 0.2]
-**Planned API (a sketch: names may change).** The parity checklist lists Laravel's fluent JSON assertions (`assertJson(fn)`, `has`, `where`, `missing`) and validation assertions for the testing kit. Until then, use `assertJsonPath`, `path()` and Vitest's `expect`.
+**Planned API (a sketch: names may change).** The parity checklist lists fluent JSON assertions (`assertJson(fn)`, `has`, `where`, `missing`) and validation assertions for the testing kit. Until then, use `assertJsonPath`, `path()` and Vitest's `expect`.
 :::
 
 ## Platform and Docker differences

@@ -15,14 +15,8 @@ In a Strutvane app there are three tools for this, and picking the right one mat
 | do something **later, reliably, with retries** | a [queued job](../queues/) | planned for 0.3 |
 | run **another program** | [`Process`](../processes/) | planned for 0.3 |
 
-:::tip[Coming from Laravel?]
-PHP runs one thing at a time per request, so Laravel needs `Concurrency::run()` (separate PHP processes) even to run two queries side by side. Node doesn't: while one query waits for the database, the same thread can start the next one, so **`Promise.all()` already covers most of what `Concurrency::run()` is used for in Laravel**.
-
-`Concurrency.run([...])` is still planned, for the case Node can't do on one thread: heavy computation. It runs on worker threads or processes, with a `sync` driver for tests, like Laravel's. One difference: Laravel sends closures to its worker processes; Strutvane's workers take **module tasks**, `task('reports/build', args)`, because JavaScript can't copy a closure to another thread. `defer()` is Laravel 11's `defer()`: work that runs after the response is sent.
-:::
-
 :::caution[Not yet available]
-`Concurrency.run()` is in **phase 2 of the roadmap (0.3)**: "on worker threads or processes, with a sync driver for tests" (Laravel parity checklist). `defer(fn)`, together with a `terminate()` hook for middleware, is planned for **0.2** ("errors are logged, never lost"). Neither is built yet.
+`Concurrency.run()` is in **phase 2 of the roadmap (0.3)**: "on worker threads or processes, with a sync driver for tests" (parity checklist). `defer(fn)`, together with a `terminate()` hook for middleware, is planned for **0.2** ("errors are logged, never lost"). Neither is built yet.
 
 **What's decided:** worker drivers take **module tasks** (`task('reports/build', args)`), not closures; closures work only with the `sync` driver; the team (tenant) and request context are passed explicitly with each task and re-established in the worker. **Planned API (a sketch: names may change).** The folder tasks live in, the shape of a task module, the options and the error names are not final. The sections on `Promise.all()` work today in any Node program.
 :::

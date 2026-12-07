@@ -7,10 +7,6 @@ When a request comes in, many small pieces of code run for it: middleware, your 
 
 Strutvane keeps it in Node's **`AsyncLocalStorage`**: a built-in way to attach a value to one request, so that it follows the code across every `await`, and two requests running at the same time never see each other's value.
 
-:::tip[Coming from Laravel?]
-It's Laravel's `Context` facade: `Context::add()` becomes `Context.add()`, values appear in every log line of the request, `addHidden()` keeps a value out of the logs, and (from 0.3) the context travels with queued jobs. The base is different: Laravel gets one process per request; a Node server handles many requests at once, so the context is carried by `AsyncLocalStorage` instead of a global.
-:::
-
 :::caution[Status note from 0.2]
 **Proven in a prototype** (spike 12): the current-app context set around every request and every command, which `config()`, `route()`, `now()` and models read. **Designed for 0.2:** the request id, user and team in every log line, and `Log.withContext()` (see [Logging](../logging/)). **Planned:** the `Context` accessor (`add`, `get`, `addHidden`) and carrying context into queued jobs, which comes with the queue in 0.3.
 :::
@@ -72,7 +68,7 @@ Secrets are redacted from context like from everything else that's logged. See [
 ## Adding your own values (preview)
 
 :::caution[Status note from 0.2]
-The `Context` accessor is planned (Laravel parity matrix); names follow Laravel and may change.
+The `Context` accessor is planned (feature plan); names may change.
 :::
 
 ```ts title="app/http/middleware/add-plan-context.ts"

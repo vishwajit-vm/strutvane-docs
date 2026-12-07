@@ -7,10 +7,6 @@ When your API returns a post, it sends JSON. An **API resource** is a small laye
 
 You want one as soon as the JSON is seen by someone outside your team (a mobile app, a partner, the public), because the database and the API then change at different speeds. Without a resource, a column you add next month appears in the API automatically, whether you meant it to or not.
 
-:::tip[Coming from Laravel?]
-Laravel's `JsonResource` (`PostResource::make($post)`, `PostResource::collection($posts)`, `whenLoaded`, `whenCounted`) is designed for Strutvane as `defineResource()` and `node strut make:resource`, and arrives in 0.2. Today you have the same building blocks Laravel's `$hidden` gives you: `hidden` columns are left out of `toJSON()` and of its TypeScript type. A plain typed function does the rest until resources ship.
-:::
-
 ## What you get today: `toJSON()` and `hidden`
 
 Every model turns itself into JSON with `toJSON()`, and `JSON.stringify(post)` or `ctx.json(post)` call it for you:
@@ -153,7 +149,7 @@ return PostResource.page(await Post.query().with('author').paginate(25))
 // → { data: [...], meta: { total, … }, links: { … } }
 ```
 
-`whenLoaded` includes a relationship only when it was loaded (so a resource never triggers extra queries), `whenCounted` does the same for counts, and `.page()` adds the pagination details. A resource is also a good place for computed fields. Laravel's `$appends` and `$visible` (an allowlist of serialised columns) are designed as model options for 0.2 but not built; until then, use a transformer when you need them.
+`whenLoaded` includes a relationship only when it was loaded (so a resource never triggers extra queries), `whenCounted` does the same for counts, and `.page()` adds the pagination details. A resource is also a good place for computed fields. Appended fields and a visible list (an allowlist of serialised columns) are designed as model options for 0.2 but not built; until then, use a transformer when you need them.
 :::
 
 ## Common mistakes

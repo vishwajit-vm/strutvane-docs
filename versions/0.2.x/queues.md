@@ -7,20 +7,10 @@ Some work is too slow to do while a person waits for the page: sending ten email
 
 The piece of work is a **job**: a small class with a `handle()` method and the data it needs. **Dispatching** a job writes it to the queue. A **worker** is a separate, long-running process that takes jobs off the queue one by one and runs them. If a job fails, the worker **retries** it; if it keeps failing, it lands in the **failed jobs** list, where you can look at it and retry it once you've fixed the cause.
 
-:::tip[Coming from Laravel?]
-It's Laravel's queue: a job class with `handle()`, `$tries`, `$backoff`, `$timeout` and `failed()`; database and Redis connections; chains, batches, unique jobs, job middleware and rate-limited jobs; `queue:work`, `queue:listen`, `queue:restart`, `queue:retry`, `queue:flush`, `queue:clear` and `queue:monitor`. Horizon becomes [`@strutvane/queue-dashboard`](../packages/queue-dashboard/).
-
-What's different:
-- **The request's context travels with the job**: the team (tenant), the user who dispatched it and the request id are restored when the job runs, so tenant scoping and log lines just work inside jobs.
-- **`afterCommit: true`** is the recommended default for jobs dispatched inside a transaction, so a job never runs for a row that was rolled back.
-- Workers write to **their own log file** (`…worker-2.log`), so log files never get mixed up.
-- The default connection is `database`; there's no `sync` connection in production.
-:::
-
 :::caution[Coming in 0.3]
 Queues are in **phase 2 of the roadmap (0.3, "background work")**, with the scheduler, the cache, notifications, `@strutvane/redis` and `@strutvane/queue-dashboard`. Nothing on this page is built yet. What's decided: the worker commands (`queue:work`, `queue:listen`, `queue:monitor`, `queue:restart`, `queue:retry <id|all>`, `queue:flush`, plus `queue:clear`), the `Queue` facade and its `Queue.fake()`, the database and Redis connections (installer question 18), chains, batches, unique jobs, job middleware and rate-limited jobs, `afterCommit`, context propagation into jobs, and the testing fake.
 
-**Planned API (a sketch: names may change before 0.3).** The classes and methods below (`Job`, `Queue.push()`, `Queue.chain()`, `Queue.batch()`, `make:job`, the `--queue` option) follow Laravel's shape, which is the stated goal, but their exact names aren't in the design yet. Every "What you'll see" is "something like this".
+**Planned API (a sketch: names may change before 0.3).** The classes and methods below (`Job`, `Queue.push()`, `Queue.chain()`, `Queue.batch()`, `make:job`, the `--queue` option) are the intended shape, but their exact names aren't in the design yet. Every "What you'll see" is "something like this".
 :::
 
 ## The smallest example
@@ -174,11 +164,11 @@ export class SyncPartnerPrices extends Job<{ partnerId: string }> {
 }
 ```
 
-| Setting | Meaning | Laravel |
-|---|---|---|
-| `tries` | attempts in total, the first one included | `$tries` |
-| `backoff` | seconds to wait before each retry (one number, or one per retry) | `$backoff` |
-| `timeout` | seconds one attempt may run before it's stopped | `$timeout` |
+| Setting | Meaning |
+|---|---|
+| `tries` | attempts in total, the first one included |
+| `backoff` | seconds to wait before each retry (one number, or one per retry) |
+| `timeout` | seconds one attempt may run before it's stopped |
 
 **What you'll see** when the partner's API is down for a minute:
 
@@ -329,7 +319,7 @@ export class PushTaskToPartner extends Job<{ taskId: string }> {
 
 ### In development
 
-`npm run dev` starts a worker for you (packages register extra processes, like Laravel's `composer run dev`), and restarts it when your code changes. You can also run one in its own terminal:
+`npm run dev` starts a worker for you (packages register extra processes), and restarts it when your code changes. You can also run one in its own terminal:
 
 ```bash
 node strut queue:work

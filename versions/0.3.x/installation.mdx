@@ -9,12 +9,6 @@ Creating a Strutvane app is one command. The **installer** (the small program `n
 
 This page explains every question, every flag, every step, and what to do when something gets in the way.
 
-:::tip[Coming from Laravel?]
-`npm create strutvane@latest my-app` is `laravel new my-app` plus a starter kit. Choosing **with Docker** is Laravel Sail; `npm run dev` is `composer run dev`; `node strut` is `php artisan`.
-
-The difference: Strutvane's installer also starts the database and runs the migrations and seeders for you, and if a step fails, `npm run setup` continues from that step.
-:::
-
 :::note[What's in 0.3]
 `create-strutvane` 0.3 is on npm, so `npm create strutvane@latest` creates a 0.3 app. Its API is under `/api` (auth under `/api/auth`), and `/` is the UI in apps with a UI. Some sections below still carry status notes written for 0.2 ("Status note from 0.2"); they are being re-checked, and the exact wording on screen may differ slightly from the examples.
 :::
@@ -168,7 +162,7 @@ A **design** is a package that gives the screens their look: colours, fonts, the
 
 What the three sign-in modes mean:
 
-- **Email and password** follows Laravel Fortify's model. Password reset is always on, and the password tables are ordinary migrations in your app.
+- **Email and password** is the familiar sign-in. Password reset is always on, and the password tables are ordinary migrations in your app.
 - **Email link only** signs people in with a **magic link**: a link mailed to them that works once, for 15 minutes, and only in the browser that asked for it. Two-factor and passkeys still work on top.
 - **No sign-in** is for internal tools behind a company gateway. The generated API then **requires an API token** for every request, so nothing is open by default. The installer forces question 9 to tokens in this mode, and the Ready box tells you how to create one.
 
@@ -209,8 +203,8 @@ About the database:
 
 About Docker (question 14):
 
-- **Docker is never required.** Any database server works, with or without Docker, as in Laravel.
-- **With Docker**, everything runs in containers, like Laravel Sail: the app (Node 24), the database (MySQL 8.4 or PostgreSQL) and **Mailpit**, a fake mail inbox where you can read every email your app sends. Every `node strut` command you type is forwarded into the app container. See [Docker](../docker/).
+- **Docker is never required.** Any database server works, with or without Docker.
+- **With Docker**, everything runs in containers: the app (Node 24), the database (MySQL 8.4 or PostgreSQL) and **Mailpit**, a fake mail inbox where you can read every email your app sends. Every `node strut` command you type is forwarded into the app container. See [Docker](../docker/).
 - **Without Docker**, the app runs on your computer. SQLite needs nothing; for MySQL, MariaDB or PostgreSQL you use your own server (question 15). The walkthrough is in the next section.
 - The default follows your computer: "with Docker" is pre-selected only when Docker is installed **and running**; otherwise "without Docker" is.
 
@@ -611,7 +605,7 @@ Both work, and the commands you type are the same. Docker is never required.
 
 | | With Docker | Without Docker |
 |---|---|---|
-| **What runs where** | The app, the database and Mailpit run in containers, like Laravel Sail. | The app runs on your computer with Node.js. |
+| **What runs where** | The app, the database and Mailpit run in containers. | The app runs on your computer with Node.js. |
 | **What you install** | Node.js (the `node strut` forwarder needs it on your computer; nothing else does) and Docker Desktop. | Node.js, plus your own MySQL, MariaDB or PostgreSQL server (XAMPP, WAMP, MAMP, Laragon, Postgres.app, a normal install, or a remote one), or nothing with SQLite. |
 | **`node strut …` and `npm run dev`** | Forwarded into the app container for you. | Run on your computer. |
 | **Mail** | Every email lands in Mailpit at `http://localhost:8025`. | Emails are written to the log. |

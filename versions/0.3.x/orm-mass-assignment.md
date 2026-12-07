@@ -7,10 +7,6 @@ description: "Why create() and fill() only accept the columns you list in fillab
 
 Strutvane only accepts the columns you list in the model's `fillable`. Anything else (an unknown field, a column you didn't list, a column Strutvane manages itself) **throws an error** instead of being silently dropped, so mistakes and attacks are both visible.
 
-:::tip[Coming from Laravel?]
-This is `$fillable`, with stricter defaults. There is no `$guarded` and no "unguarded" mode: the allowlist is the only way. Laravel's `preventSilentlyDiscardingAttributes` is always on. Columns that look sensitive (`is_*`, `role`, `*_at`…) need a second confirmation in `allowSensitive`. For trusted code (seeders, your own services), `forceCreate()` and `forceFill()` play the role of `forceFill()` in Laravel.
-:::
-
 ## The smallest example
 
 ```ts title="app/models/post.ts"

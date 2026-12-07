@@ -5,10 +5,6 @@ description: The interfaces behind the framework's services (`@strutvane/framewo
 
 A **contract** is an interface: a list of what a service can do, without saying how. The framework's logger, cache, mailer and clock are each described by a contract, and the app gets a concrete implementation through the [service container](../container/). Your code can depend on the contract, so you can switch the implementation (a different mailer, a fake in tests) without touching the code that uses it.
 
-:::tip[Coming from Laravel?]
-These are Laravel's `Illuminate\Contracts\…` interfaces, as TypeScript types in `@strutvane/framework/contracts`. Because TypeScript types vanish at runtime, each contract is paired with a **token** (`LoggerToken`), and that token, not the interface, is what you bind and inject.
-:::
-
 :::caution[Coming in 0.2]
 **Proven in a prototype** (spike 12): contracts as plain types with tokens, exported from the framework's main entry: `Logger` + `LoggerToken`, the clock (`ClockToken`), `RateLimitStore` + `RateLimitStoreToken`, `IdempotencyStore` + `IdempotencyStoreToken`, `UserProvider` + `UserProviderToken`, `SessionStore` + `SessionStoreToken`. **Being folded in for 0.2:** the separate `@strutvane/framework/contracts` entry point (from 0.1's `@strutvane/contracts` package), with the contracts of the cache, mail, queue, events, storage and the HTTP client arriving with those features.
 :::

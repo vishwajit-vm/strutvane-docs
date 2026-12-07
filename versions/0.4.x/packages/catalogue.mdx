@@ -1,0 +1,196 @@
+---
+title: Package Catalogue
+description: How Strutvane packages add a feature to your app with one command, how one catalogue feeds the installer and these docs, and the status of every first-party package (available, in development, planned, shelved or retired).
+---
+
+import PackageCatalogue from '@docs-components/PackageCatalogue.astro'
+
+Strutvane's core is small on purpose. Everything else (health checks, a log viewer, search, charts, billing) is a **package**: a separate npm package that adds one feature to your app and installs itself completely with one command. There will be **more than 100** of them over time, so everything that deals with "the list of packages" is driven by data, not by code that names each package.
+
+:::tip[In short]
+`node strut add @strutvane/health` installs a package and runs its installer: config, `.env` keys, migrations, routes and its provider, in one step.
+The cards at the bottom of this page say, in words, which packages you can install today.
+:::
+
+## The smallest example
+
+Add a package to an app you already have:
+
+```bash
+node strut add @strutvane/health
+```
+
+**What you'll see** (something like this):
+
+```text
+✔ Added @strutvane/health (4 file(s) changed).
+```
+
+Then run `node strut migrate` for the package's tables. With Docker, run the command inside the app container, like every `node strut` command. See [Docker](../../docker/).
+
+Want to see the changes first? Add `--dry-run --diff`: once the package is installed, its installer shows every file it would change and writes nothing.
+
+## What `node strut add` does
+
+1. Installs the package with npm (if it isn't installed yet).
+2. Checks that the package supports your framework version. If it doesn't, it stops with exit code `7` (`incompatible_package`) instead of half-installing.
+3. Runs the package's installer, which writes its config file (`config/<name>.ts`), adds its `.env` keys (secrets go into `.env` only, never into `.env.example`), adds its migrations and registers its provider. All of it is written as one step, or not at all.
+4. Passes any flag it doesn't know itself to the installer as an answer, for example `node strut add auth --methods email,google`.
+
+**Install order never changes the result:** installing health before search gives the same app as search before health.
+
+`node strut remove <package>` reverses the installer first, then removes the dependency. Files you edited are kept, and `--keep-data` keeps the package's tables.
+
+## Choosing packages while you create the app
+
+The installer's "Extra features" question offers packages from the catalogue, grouped by category, popular ones first. Only packages that are **published** and **compatible** with the framework version being installed are offered, so the list grows release by release without the installer changing.
+
+The same choices work as flags, for CI or scripts:
+
+```bash
+npm create strutvane@latest my-app -- --features health --yes
+```
+
+`--features none` picks nothing. `--feature-option <id>.<question>=<value>` answers a picked package's follow-up question; leave it out to take the package's default.
+
+:::caution[Not yet available]
+In 0.4, the installer's catalogue lists no add-on as released yet, so "Extra features" offers nothing by default. Add packages after creating the app with `node strut add`. The `--preview-catalogue` developer flag offers unreleased packages too, but they may not install.
+:::
+
+## How it works: one manifest, one catalogue
+
+### One manifest per package
+
+Every package describes itself in a `strutvane` block in its own `package.json`. Reading it runs no code. Here is the real block of `@strutvane/health` (shortened):
+
+```json title="node_modules/@strutvane/health/package.json (excerpt)"
+{
+  "name": "@strutvane/health",
+  "peerDependencies": { "@strutvane/framework": "^0.3.0 || ^0.4.0" },
+  "strutvane": {
+    "manifestVersion": 1,
+    "id": "health",
+    "displayName": "Health checks",
+    "description": "Scheduled checks, history and alerts",
+    "category": "operations",
+    "kind": "package",
+    "compat": "^0.3.0 || ^0.4.0",
+    "installer": "./dist/installer.mjs",
+    "installs": {
+      "config": ["config/health.ts"],
+      "env": [{ "key": "HEALTH_CHECK_TOKEN", "description": "Shared secret for the health JSON endpoint (sent as Authorization: Bearer)", "secret": true }],
+      "migrations": ["create_health_check_results_table"],
+      "providers": ["@strutvane/health/provider"]
+    }
+  }
+}
+```
+
+`compat` is the framework range the package supports; `node strut add` checks it before anything runs. Follow-up questions, when a package has them, are plain data too: a label, choices and a default. Nothing from a package runs before it's installed.
+
+### One catalogue
+
+The catalogue is one file built from the published manifests. The installer and the package pages of these docs read it, so a new package appears everywhere with no code change. It's treated as **untrusted input**:
+
+- an entry with a bad shape is skipped, never offered;
+- package names must be `@strutvane/<name>` or `strutvane-<name>`, so a name can't sneak in a path like `../`;
+- a follow-up question that asks for a key, secret, token or password is refused: secrets are never typed into the installer, they go into `.env` later.
+
+### Versions
+
+- The **core train** moves together before 1.0: framework, auth, ui, the first-party designs and create-strutvane release the same version (0.4.0 now).
+- **Add-ons** have their own version numbers, with a framework range in `compat` and `peerDependencies`. That's why an add-on at `0.2.0` can support framework `^0.4.0`.
+
+### Community packages
+
+Community packages are named `strutvane-<name>` and use the same manifest. `node strut add strutvane-<name>` installs them the same way.
+
+## Every first-party package
+
+These cards come from **one data file** in the docs repository. The same file feeds this page, its Markdown export and the release notes, so a package can never be "planned" here and "retired" somewhere else. Every card says its **status** in words:
+
+| Status | What it means |
+|---|---|
+| **Available** | Released on npm, on `latest`, ready to `node strut add`. |
+| **Preview** | Published for trying out; it may still change. |
+| **In development** | Being built; not on npm yet. |
+| **Planned** | On the roadmap for a later phase. The installer offers it only once it's published. |
+| **Shelved** | Explored, then put aside. It may come back later. |
+| **Retired** | No longer part of Strutvane. The card says what to use instead. |
+
+A **phase** is a step of the roadmap; phase 3 leads to 1.0, and phases 4 to 8 come after it. Use the two filters to narrow the list; each card links to its docs page and repository when they exist. Link to one package with its anchor, for example [`#pkg-auth`](#pkg-auth).
+
+<PackageCatalogue />
+
+## Common mistakes
+
+### "is not a package in the catalogue"
+
+```text
+These choices do not work together:
+  - --features "billing" is not a package in the catalogue. Search with: node strut add
+```
+
+**Why:** the id is misspelt, or the package was shelved or retired.
+
+**Fix:** check the id on the cards above, then use it:
+
+```bash
+npm create strutvane@latest my-app -- --features health --yes
+```
+
+### "isn't available yet"
+
+Something like this:
+
+```text
+These choices do not work together:
+  - --features "search": @strutvane/search isn't available yet (planned for 0.3). Try unreleased packages with --preview-catalogue.
+```
+
+**Why:** the package exists in the catalogue but isn't released on npm yet.
+
+**Fix:** leave it out for now, and add it with `node strut add` once its card says **Available**.
+
+### "belongs to no picked feature with that question"
+
+```text
+These choices do not work together:
+  - --feature-option billing.provider belongs to no picked feature with that question
+```
+
+**Why:** you answered a question for a package you didn't pick.
+
+**Fix:** add the package to `--features`, or drop the option.
+
+### "requires Strutvane …" (exit code 7)
+
+**Why:** the package's `compat` range doesn't include your framework version, so installing it could break your app.
+
+**Fix:** update the package (or the framework) to versions that fit together, then try again:
+
+```bash
+npm install @strutvane/health@latest
+```
+
+### My options were ignored
+
+**Why:** with `npm create`, flags before `--` are kept by npm itself and never reach the installer.
+
+**Fix:** put the installer's flags after `--`:
+
+```bash
+npm create strutvane@latest my-app -- --features health --yes
+```
+
+### I edited a package's files and lost my changes
+
+**Why:** files under `node_modules/` belong to npm and are replaced on every install or upgrade.
+
+**Fix:** change the package's behaviour through the files it added to your app (`config/<name>.ts`, its migrations) or through its documented options.
+
+## Next steps
+
+- [Installation](../../installation/): the "Extra features" question and every other installer question.
+- [Designs](../../designs/): the design packages.
+- [`@strutvane/log-viewer`](../log-viewer/): browsing your logs in the app.

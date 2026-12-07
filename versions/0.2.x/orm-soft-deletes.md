@@ -7,10 +7,6 @@ A **soft delete** marks a row as deleted instead of removing it. The row stays i
 
 Use soft deletes for anything a user might delete by mistake (posts, customers, invoices), or anything you must keep for a while for legal or audit reasons.
 
-:::tip[Coming from Laravel?]
-Same idea as the `SoftDeletes` trait, but you don't add anything to the model: a table with `t.softDeletes()` in its migration *is* soft-deleting. `delete()`, `restore()`, `forceDelete()`, `trashed()`, `withTrashed()` and `onlyTrashed()` work as in Eloquent. `Prunable` and `model:prune` are coming in 0.3; until then, a small job does the same (below).
-:::
-
 ## Turning it on
 
 Add `t.softDeletes()` to the table's migration. That creates a nullable `deleted_at` timestamp column:
@@ -139,7 +135,7 @@ export async function prunePosts(): Promise<number> {
 **What you'll see:** the function returns how many posts it removed, at most 500 per run, so one run never locks the table for long.
 
 :::caution[Coming in 0.3]
-A `prunable()` method on the model and a scheduled `node strut model:prune` command (Laravel's `Prunable`) are coming in 0.3. The `restored` and `forceDeleted` model events come with model events (designed for 0.2, not built yet).
+A `prunable()` method on the model and a scheduled `node strut model:prune` command are coming in 0.3. The `restored` and `forceDeleted` model events come with model events (designed for 0.2, not built yet).
 :::
 
 ## In the generated API

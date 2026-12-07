@@ -5,17 +5,7 @@ description: "Run commands, programs, functions and queued jobs on a timetable d
 
 Every app has chores: prune old queue batches every night, send a report on weekday mornings, clean up temporary files every fifteen minutes. The **scheduler** lets you write that timetable **in your code**, next to everything else, instead of in a server's cron file that nobody remembers.
 
-It works like Laravel's. The server runs **one** command every minute, `node strut schedule:run`. That command checks your timetable and starts whatever is **due** (whose time has come). Each entry in the timetable is a **scheduled task**: a `node strut` command, any program, a small function, or a queued job.
-
-:::tip[Coming from Laravel?]
-It's Laravel's scheduler: tasks live in `routes/console.ts` (Laravel 11's `routes/console.php`), with the same frequency helpers (`daily()`, `hourly()`, `weekdays()`, `cron('…')`), `withoutOverlapping()`, `onOneServer()`, `when()`/`skip()`, `environments()`, `runInBackground()`, hooks, and the commands `schedule:run`, `schedule:work`, `schedule:list`, `schedule:test` and `schedule:clear-locks`.
-
-What's different:
-- You register the file in `bootstrap/app.ts` with `.withSchedule(schedule)`; the skeleton doesn't create it for you.
-- `call()` tasks need a name: it's their identity for locks and `schedule:test`.
-- Commands and programs start **without a shell**: arguments are an array, never interpreted.
-- Locks live in their own `schedule_locks` table (`node strut schedule:table`), not in the cache.
-:::
+Here's how it works. The server runs **one** command every minute, `node strut schedule:run`. That command checks your timetable and starts whatever is **due** (whose time has come). Each entry in the timetable is a **scheduled task**: a `node strut` command, any program, a small function, or a queued job.
 
 ## The smallest example
 
@@ -329,7 +319,7 @@ app.addSchedule((schedule) => schedule.command('billing:sync').hourly().onOneSer
 
 :::caution[Not yet available]
 - Sub-minute tasks (`everySecond()`, `everyTenSeconds()`).
-- Laravel's `pingBefore()`/`thenPing()`, `emailOutputTo()` and `schedule:interrupt`.
+- `pingBefore()`/`thenPing()`, `emailOutputTo()` and `schedule:interrupt`.
 - A "missed schedule" screen and health check: see [@strutvane/queue-dashboard](../packages/queue-dashboard/) for its status.
 :::
 

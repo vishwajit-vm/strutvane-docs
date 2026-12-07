@@ -11,10 +11,6 @@ description: Build a complete "Posts" feature (a database table, a secured JSON 
 - **Posts** in the sidebar, for everyone who's allowed to see it;
 - fake posts to play with.
 
-:::tip[Coming from Laravel?]
-This is `php artisan make:model Post -mfs` plus a Filament resource, in one flow. The differences: you start from `make:migration` (it writes the model for you), columns are only written in the migration (there's no `$fillable` guesswork: you list `fillable` once in the model), and the API and admin screens appear on `migrate` without a separate generator.
-:::
-
 **Before you start:** create an app and start it, as shown in [Installation](../installation/):
 
 ```bash
@@ -44,7 +40,7 @@ node strut make:migration create_posts_table --seeder
   Next: add your columns to the migration, then run `node strut migrate`.
 ```
 
-Strutvane reads the name `create_posts_table` the way Laravel does: it means "create a table called `posts`". Because it creates a table, it **also writes the model**. `--seeder` adds a seeder (code that fills the table) and the factory it uses (a recipe for one fake post); `--factory` alone adds only the factory. The date at the start of the file name is the current time in UTC; it keeps migrations in order.
+Strutvane reads the name `create_posts_table` like a sentence: it means "create a table called `posts`". Because it creates a table, it **also writes the model**. `--seeder` adds a seeder (code that fills the table) and the factory it uses (a recipe for one fake post); `--factory` alone adds only the factory. The date at the start of the file name is the current time in UTC; it keeps migrations in order.
 
 :::caution[Coming in 0.2]
 In the prototype (spike 12), `--seeder` writes only the seeder, so pass `--seeder --factory` to get both, and it prints "Then call PostSeeder from database/seeders/database.seeder.ts." instead of registering the seeder for you (see the next step).

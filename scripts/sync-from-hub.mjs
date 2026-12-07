@@ -235,8 +235,8 @@ function adjust(files) {
     Buffer.from(
       replaceOnce(
         text('test/site.test.ts'),
-        "'https://github.com/vishwajit-vm/strutvane-docs/edit/0.3.x/content/installation.mdx'",
-        `'${hubEdit}0.3.x/installation.mdx'`,
+        "'https://github.com/vishwajit-vm/strutvane-docs/edit/0.4.x/content/installation.mdx'",
+        `'${hubEdit}0.4.x/installation.mdx'`,
         'test/site.test.ts',
       ),
     ),

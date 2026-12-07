@@ -7,10 +7,6 @@ A **collection** is a list of models, such as the posts a query returned. In Str
 
 Use this page when you have a list in memory and want to reshape it: pick out titles, group posts by status, look rows up by id, or split a list into batches.
 
-:::tip[Coming from Laravel?]
-Eloquent returns an `Illuminate\Support\Collection`; Strutvane returns a native array. Most Collection methods have a direct array twin: `pluck('title')` → `map((post) => post.title)`, `filter` → `filter`, `first` → `[0]` or `find`, `groupBy` → `Object.groupBy`, `keyBy` → `new Map(...)`, `sum` → `reduce`, `chunk` → a small loop. Typed helpers for the common ones, and `cursor()`/`lazy()` streaming, are coming in 0.2. `$posts->load('author')` is `loadMany(posts, 'author')`.
-:::
-
 ## The smallest example
 
 ```ts title="app/http/controllers/post.controller.ts (excerpt)"
@@ -33,17 +29,17 @@ console.log(titles)
 
 Every example below starts from `const posts = await Post.query().get()`.
 
-| You want | Laravel Collection | Strutvane (plain array) |
-|---|---|---|
-| One column from every row | `$posts->pluck('title')` | `posts.map((post) => post.title)` |
-| Only some rows | `$posts->filter(fn ($p) => $p->isPublished)` | `posts.filter((post) => post.isPublished)` |
-| The first match | `$posts->firstWhere('status', 'draft')` | `posts.find((post) => post.status === 'draft')` |
-| Whether any / all match | `contains`, `every` | `posts.some(...)`, `posts.every(...)` |
-| How many | `$posts->count()` | `posts.length` |
-| Empty? | `$posts->isEmpty()` | `posts.length === 0` |
-| Sorted copy | `$posts->sortBy('title')` | `posts.toSorted((a, b) => a.title.localeCompare(b.title))` |
-| Ids | `$posts->modelKeys()` | `posts.map((post) => post.id)` |
-| JSON | `$posts->toJson()` | `JSON.stringify(posts)` (each model's `toJSON()` runs) |
+| You want | Strutvane (plain array) |
+|---|---|
+| One column from every row | `posts.map((post) => post.title)` |
+| Only some rows | `posts.filter((post) => post.isPublished)` |
+| The first match | `posts.find((post) => post.status === 'draft')` |
+| Whether any / all match | `posts.some(...)`, `posts.every(...)` |
+| How many | `posts.length` |
+| Empty? | `posts.length === 0` |
+| Sorted copy | `posts.toSorted((a, b) => a.title.localeCompare(b.title))` |
+| Ids | `posts.map((post) => post.id)` |
+| JSON | `JSON.stringify(posts)` (each model's `toJSON()` runs) |
 
 ### Grouping
 
@@ -62,7 +58,7 @@ console.log(Object.keys(byStatus), byStatus.draft?.length)
 
 ### Looking rows up by id
 
-A `Map` gives you fast lookups by key (Laravel's `keyBy`):
+A `Map` gives you fast lookups by key:
 
 ```ts
 const byId = new Map(posts.map((post) => [post.id, post]))
@@ -86,7 +82,7 @@ Working in whole cents keeps floating-point rounding out of the total.
 
 ### Splitting into batches
 
-To send a list to another service 100 at a time (Laravel's `chunk(100)`):
+To send a list to another service 100 at a time:
 
 ```ts
 for (let start = 0; start < posts.length; start += 100) {
@@ -136,7 +132,7 @@ do {
 See [Pagination](../orm-pagination/) for how cursors stay correct while rows are being added.
 
 :::caution[Coming in 0.2]
-Designed but not built yet: typed helpers for the common Collection methods on ORM results (`pluck`, `keyBy`, `groupBy`, `chunk`), and streaming with `Post.query().cursor()` and `lazy()` as async iterators (`for await (const post of …)`), which replace the cursor loop above. Native arrays stay the default; Strutvane won't ship a full copy of Laravel's Collection class.
+Designed but not built yet: typed helpers for the common Collection methods on ORM results (`pluck`, `keyBy`, `groupBy`, `chunk`), and streaming with `Post.query().cursor()` and `lazy()` as async iterators (`for await (const post of …)`), which replace the cursor loop above. Native arrays stay the default; Strutvane won't ship a separate Collection class.
 :::
 
 ## Common mistakes

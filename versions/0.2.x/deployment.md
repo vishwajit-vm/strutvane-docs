@@ -5,15 +5,6 @@ description: "Put your app on a real server: build it, set production settings, 
 
 **Deploying** means taking the app that runs on your laptop and running it on a server where your users can reach it. With Strutvane that's four steps: **build** the app into `build/`, give the server its **settings** (environment variables), **migrate** the database, and **start** `build/server.js`. This page walks through each, for a plain Node host and for a Docker image, and ends with a checklist to go through before launch.
 
-:::tip[Coming from Laravel?]
-The flow is Laravel's: `composer install --no-dev` → `npm ci`, `php artisan migrate --force` → `node strut migrate --force`, `php artisan optimize` → `node strut optimize`, `php artisan down` / `up` keep their names, and Laravel 11's `/up` health route is there too.
-
-What's different:
-- There's a **build step** (`node strut build`) that bundles the server and the UI into `build/`, and the server is one long-running Node process (no PHP-FPM, no Octane needed).
-- The installer can write a **secure production `Dockerfile`** for you (question 35, "Where will you deploy?").
-- Deploy recipes replace Envoy and Forge-style scripts; any Node host or container platform works.
-:::
-
 :::caution[What exists, and when]
 - **Proven in the installer prototype (spike 13):** the deploy question, the deploy recipe in `deploy/README.md`, the `/up` route, the production `Dockerfile` and `.dockerignore` (their content is tested: non-root, no secrets, no `.env*`), and `node strut build` writing `build/server.js` (a stand-in build in the prototype).
 - **Coming in 0.2:** the real build, `migrate --isolated`, graceful shutdown, `optimize`, maintenance mode (`down`/`up`), `security:check`, `node strut docker:prod`, and the `Dockerfile` setting `LOG_CHANNEL=stderr` and `LOG_FORMAT=json` (decided; the prototype's template doesn't set them yet).
@@ -102,7 +93,7 @@ Want to commit production settings safely? `node strut env:encrypt` encrypts `.e
 node strut migrate --force --isolated
 ```
 
-- In production, `migrate` asks for confirmation, like Laravel; `--force` answers yes for you, which a deploy script needs because nobody is there to type it. (`--seed` in production also needs `--force`; nothing is seeded there otherwise.)
+- In production, `migrate` asks for confirmation; `--force` answers yes for you, which a deploy script needs because nobody is there to type it. (`--seed` in production also needs `--force`; nothing is seeded there otherwise.)
 - `--isolated` takes a lock, so when several servers deploy at the same moment, **only one** migrates and the others wait.
 - **PostgreSQL and SQLite** run each migration in a transaction: a failure leaves nothing behind.
 - **MySQL** commits schema changes as it goes. If a migration fails halfway, `migrate` tells you exactly what was applied and how to recover.
@@ -226,7 +217,7 @@ Build and run it:
    node strut key:generate --show
    ```
 
-   (`--show` prints the key instead of writing it to `.env`; the flag name follows Laravel and isn't final.)
+   (`--show` prints the key instead of writing it to `.env`; the flag name isn't final.)
 
 2. Build the image and run it, passing settings from your environment:
 

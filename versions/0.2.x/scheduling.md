@@ -5,18 +5,12 @@ description: "Run commands, jobs and small functions on a timetable (every minut
 
 Every app has chores: delete expired API tokens every night, send a weekly digest on Monday morning, clean up half-finished uploads every hour. The **scheduler** lets you write that timetable **in your code**, next to everything else, instead of in a server's cron file that nobody remembers.
 
-It works like Laravel's: the server runs **one** command every minute (`node strut schedule:run`), and that command checks your timetable and starts whatever is **due** (whose time has come). Each entry in the timetable is a **scheduled task**: a `node strut` command, a queued job, or a small function.
-
-:::tip[Coming from Laravel?]
-It's Laravel's scheduler: tasks are declared in `routes/console.ts` (Laravel 11's `routes/console.php`), with the same frequency helpers (`daily()`, `hourly()`, `everyFiveMinutes()`, `cron('…')`), `withoutOverlapping()`, `onOneServer()`, `before`/`after`/`onSuccess`/`onFailure` hooks, and the same commands: `schedule:list`, `schedule:run` (from cron, every minute) and `schedule:work` (in the foreground, for development). The scheduled-tasks screen that `spatie/laravel-schedule-monitor` adds is a tab of [`@strutvane/queue-dashboard`](../packages/queue-dashboard/).
-
-What's different: in Docker mode the scheduler runs inside the `app` container like every other process, and it writes its own log file instead of sharing the web server's.
-:::
+Here's how it works: the server runs **one** command every minute (`node strut schedule:run`), and that command checks your timetable and starts whatever is **due** (whose time has come). Each entry in the timetable is a **scheduled task**: a `node strut` command, a queued job, or a small function.
 
 :::caution[Coming in 0.3]
 The scheduler is in **phase 2 of the roadmap (0.3, "background work")**, with queues and the cache. Nothing on this page is built yet. What's decided: the commands `schedule:list`, `schedule:run` and `schedule:work`; cron-style timetables; no overlapping runs; running on one server only; hooks; scheduled housekeeping such as `model:prune`; and a "missed schedule" health check in `@strutvane/queue-dashboard`.
 
-**Planned API (a sketch: names may change before 0.3).** Where the timetable lives (`routes/console.ts`), `defineSchedule()` and the method names below follow Laravel, which is the stated goal, but they aren't fixed in the design yet. Every "What you'll see" is "something like this".
+**Planned API (a sketch: names may change before 0.3).** Where the timetable lives (`routes/console.ts`), `defineSchedule()` and the method names below are the intended shape, but they aren't fixed in the design yet. Every "What you'll see" is "something like this".
 :::
 
 ## The smallest example
@@ -227,7 +221,7 @@ Route `critical` messages to Slack in `config/logging.ts` and someone hears abou
 
 ### In development
 
-`npm run dev` starts the scheduler with your app (packages register extra processes, like Laravel's `composer run dev`). To run it on its own, in the foreground:
+`npm run dev` starts the scheduler with your app (packages register extra processes). To run it on its own, in the foreground:
 
 ```bash
 node strut schedule:work

@@ -7,16 +7,6 @@ A **test** is a small program that uses your app and checks the result: "when Al
 
 Strutvane apps use **Vitest**, a fast test runner for TypeScript (the installer offers Vitest only in 0.2; generated tests never use `node:test`). Feature tests send requests **straight into your app** (no server, no port, no network) against a **real database** of the same kind you use in production. That makes them fast and trustworthy.
 
-:::tip[Coming from Laravel?]
-It's Laravel's testing, in Vitest:
-- `php artisan test` → `npm test` (which runs `node strut test`);
-- `tests/Feature` and `tests/Unit` → `tests/feature/` and `tests/unit/`;
-- `$this->getJson('/api/posts')->assertStatus(200)` → `await client(app).getJson('/api/posts')` then `.assertStatus(200)`;
-- `RefreshDatabase` → `refreshDatabase(app)`, `actingAs($user)` → `.actingAs(user)`, Sanctum's token helpers → `.withToken(token)`, `Mail::fake()` → `Mail.fake()`.
-
-What's different: every resource gets **generated** feature tests and **cross-tenant attack tests**, and tests run against your real engine (MySQL or PostgreSQL), not a different one.
-:::
-
 :::caution[What exists, and when]
 - **Proven in a prototype:** the request client and response assertions (`client(app)`, `assertStatus`, `assertJsonPath`, `assertProblem`, `withoutCsrf()`, and a bearer-token helper the prototype calls `actingAs(token)`; its decided name is `withToken(token)`), `refreshDatabase(app)` from a schema dump, and a generated app's feature test (spike 12). The installer writes the test setup (spike 13). Generated tests use **Vitest** only.
 - **Coming in 0.2:** the full testing kit: a transaction per test, a test database per worker on your app's engine, `actingAs(user)` with real sign-in, `asTenant(team)`, `Mail.fake()`, `Http.fake()`, time travel, console tests, and generated feature and attack tests per resource.
@@ -157,10 +147,10 @@ In 0.2, each Vitest **worker** (Vitest runs files in parallel) gets its own copy
 
 ## Console tests
 
-A **console test** runs a `node strut` command and checks its questions, output and exit code, Laravel's `expectsQuestion()` style:
+A **console test** runs a `node strut` command and checks its questions, output and exit code:
 
 :::caution[Status note from 0.2]
-**Planned API (a sketch: names may change).** The parity checklist names `strut('cmd').expectsQuestion()…`; the rest follows Laravel's console assertions.
+**Planned API (a sketch: names may change).** The parity checklist names `strut('cmd').expectsQuestion()…`; the rest may change.
 :::
 
 ```ts title="tests/feature/make-policy.test.ts"

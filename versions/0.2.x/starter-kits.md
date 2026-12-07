@@ -13,10 +13,6 @@ There are three starting shapes:
 | **Full app, blank React app** | API + an empty React app + sign-in screens, no generated screens | You want to design every screen yourself |
 | **API only** | API, sign-in endpoints and tokens, no UI | Another app (mobile, a separate frontend) is the UI |
 
-:::tip[Coming from Laravel?]
-Laravel's starter kits (React, Vue, Livewire, and Breeze and Jetstream before them) are installed into a new app and give you auth screens and a layout. Strutvane's kits are the same idea, with three differences: the auth screens come with the **design** you pick (Crisp or Vivid), the full kit adds Filament-style **admin screens generated from your migrations**, and there's one stack only, **React**, in 0.2.
-:::
-
 :::caution[Coming in 0.2]
 The installer questions and the files each kit writes are **proven in a prototype** (spike 13), and the generated admin screens in spike 14. The two designs and the sign-in screens are being built for 0.2.
 :::
@@ -93,7 +89,7 @@ curl http://localhost:3000/up
 { "status": "ok" }
 ```
 
-The API lives under `/api`, as in Laravel. Want versioned URLs such as `/api/v1/posts`? That's opt-in: wrap your routes in a group with a prefix ([Routing](../routing/)).
+The API lives under `/api`. Want versioned URLs such as `/api/v1/posts`? That's opt-in: wrap your routes in a group with a prefix ([Routing](../routing/)).
 
 :::caution[Coming in 0.2]
 The installer prototype's API-only home page still links to `/api/v1/health`. The decided layout is `/api` for the API and `/up` for health, with versioning opt-in.
@@ -158,7 +154,7 @@ The kit doesn't change anything about Docker. With Docker, the UI's dev server (
 
 ## Not included in 0.2
 
-- **Vue, Svelte or Livewire-style kits:** 0.2 is React only (decided by the project lead). Other stacks may come later.
+- **Vue, Svelte or other UI stacks:** 0.2 is React only (decided by the project lead). Other stacks may come later.
 - **A "UI only" kit** (a React app without the API): the screens need the API's metadata, so the UI always comes with it.
 - **Social login, SSO and an OAuth server** in the kits: they're installer choices that bring add-on packages. Social login is coming in 0.3; SSO and the OAuth server are coming after 1.0. Until each is published, its question isn't shown.
 

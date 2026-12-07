@@ -7,18 +7,6 @@ Every action ends by returning a **response**: a status code (200 OK, 201 Create
 
 For errors, you don't build a response at all: you **throw** an HTTP error, and Strutvane turns it into a consistent problem+json body.
 
-:::tip[Coming from Laravel?]
-| Laravel | Strutvane |
-|---|---|
-| `return response()->json($data, 201)` | `return ctx.json(data, 201)` |
-| `return response()->noContent()` | `return ctx.noContent()` |
-| `return response($html)` | `return ctx.html(html)` |
-| `abort(404, 'No post')` | `throw new NotFoundError('No post')` |
-| `abort(403)` / `$this->authorize()` | `throw new ForbiddenError(…)` / `await authorize(…)` |
-
-There are no Blade views: web routes return the React app's HTML shell, and React renders the page.
-:::
-
 ## The smallest example
 
 ```ts title="routes/api.ts"
@@ -176,7 +164,7 @@ location: /posts
 ## Coming in 0.2: downloads and files
 
 :::caution[Status note from 0.2]
-Download and file responses are planned with storage (Laravel's `response()->download()` and `->file()`). Until then, build the `Response` yourself as in "Anything else" above. The preview below may change.
+Download and file responses are planned with storage. Until then, build the `Response` yourself as in "Anything else" above. The preview below may change.
 :::
 
 ```ts
@@ -193,11 +181,11 @@ Planned for phase 2 (0.3) in the parity matrix. A preview; names may change.
 :::
 
 - **`stream()`** sends a response in pieces as you produce them: a large CSV export without holding it all in memory.
-- **`eventStream()`** sends **server-sent events** (SSE): a one-way stream of messages to the browser over one long request, for progress bars and live feeds (Laravel's `response()->eventStream()`).
+- **`eventStream()`** sends **server-sent events** (SSE): a one-way stream of messages to the browser over one long request, for progress bars and live feeds.
 
 Both will handle **back-pressure** (pausing when the client reads slowly) and **stop when the client disconnects**, so an abandoned tab doesn't keep your server working. A standard `ReadableStream` in a plain `Response` already works today if you need it.
 
-## No views or Blade
+## No server-rendered views
 
 Strutvane doesn't render HTML templates on the server. Pages are the React app (see [Frontend](../frontend/)); controllers answer JSON. `ctx.html()` is there for the app shell, small pages and emails' previews, not for building your UI.
 
