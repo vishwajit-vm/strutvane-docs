@@ -1,12 +1,22 @@
 ---
 /**
- * The version switcher. Like Laravel's docs, it sits in the top bar on wide screens; on phones
- * it moves into the menu drawer (the top bar has no room there).
+ * The version switcher. It sits in the top bar on wide screens; on phones it moves into the menu
+ * drawer (the top bar has no room there).
  *
- * Every option's value is the target URL, computed at build time: the same page in the other
- * version when it exists there, otherwise that version's home page. So the switcher keeps you
- * where you are, and the link checker verifies every target. Without JavaScript, the
- * "All versions" link (to the Release Notes and support table) still gets you there.
+ * Every target URL is computed at build time: the same page in the other version when it exists
+ * there, otherwise that version's home page. So the switcher keeps you where you are, and the
+ * link checker verifies every target.
+ *
+ * Two layers, so it works everywhere:
+ * - A native `<select>` (no JavaScript needed, and what the built-site tests read). Without
+ *   JavaScript the "All versions" link (Release Notes and the support table) still gets you there.
+ * - A themed menu (a button plus a list of links) that the script below shows instead of the
+ *   select once JavaScript runs. Why not style the select: an open `<select>` list is drawn by
+ *   the operating system, so it can't follow the site's look or animate.
+ *
+ * The menu is a disclosure (button with `aria-expanded` + `aria-controls`) over plain links, the
+ * pattern for navigation menus: Enter/Space or ArrowDown opens it, arrows/Home/End move, Escape
+ * closes and returns focus, and a click outside or Tab away closes it.
  */
 import context from 'virtual:strutvane-docs/context'
 import { buildingVersion, switcherOptions, versionTarget } from '../../scripts/lib/site-context.ts'
@@ -21,11 +31,24 @@ const slug = Astro.locals.starlightRoute.id
 const options = switcherOptions(context, slug)
 const releases = versionTarget(context, context.building, 'releases')
 const id = placement === 'header' ? 'docs-version-select' : 'docs-version-select-drawer'
+const menuId = `${id}-menu`
+const now = buildingVersion(context).line
+
+/** "0.3 (security fixes only)" → version "0.3", status "security fixes only", tone for the pill. */
+const parts = (label: string): { version: string; status: string; tone: string } => {
+  const match = /^(\S+) \((.+)\)$/.exec(label)
+  const version = match?.[1] ?? label
+  const status = match?.[2] ?? ''
+  const tone = status === 'current' ? 'current' : status.includes('security') ? 'security' : status.includes('end of life') ? 'eol' : 'other'
+  return { version, status, tone }
+}
+const selected = options.find((option) => option.selected) ?? options[0]
+const current = parts(selected?.label ?? now)
 ---
 
 <div class:list={['docs-version-switcher', `docs-version-switcher--${placement}`]}>
   <label for={id}>{placement === 'header' ? 'Version' : 'Docs version'}</label>
-  <select id={id} data-docs-version-switcher autocomplete="off" aria-label={`Documentation version (now ${buildingVersion(context).line})`}>
+  <select id={id} data-docs-version-switcher autocomplete="off" aria-label={`Documentation version (now ${now})`}>
     {options.map((option) => (
       <option value={option.url} selected={option.selected} data-same-page={String(option.samePage)}>
         {option.label}
@@ -33,11 +56,36 @@ const id = placement === 'header' ? 'docs-version-select' : 'docs-version-select
     ))}
   </select>
   <noscript><a href={releases.url}>All versions</a></noscript>
+
+  <div class="docs-vs" data-docs-version-menu hidden>
+    <button type="button" class="docs-vs__button" aria-expanded="false" aria-controls={menuId} aria-label={`Documentation version: ${selected?.label ?? now}. Change version`}>
+      <span class="docs-vs__version">{current.version}</span>
+      {current.status !== '' && <span class:list={['docs-vs__pill', `docs-vs__pill--${current.tone}`]}>{current.status}</span>}
+      <svg class="docs-vs__chevron" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
+    </button>
+    <ul class="docs-vs__menu" id={menuId} role="list">
+      {options.map((option, index) => {
+        const p = parts(option.label)
+        return (
+          <li style={`--i: ${index}`}>
+            <a href={option.url} class="docs-vs__item" data-same-page={String(option.samePage)} aria-current={option.selected ? 'page' : undefined} aria-label={option.label}>
+              <span class="docs-vs__version">{p.version}</span>
+              {p.status !== '' && <span class:list={['docs-vs__pill', `docs-vs__pill--${p.tone}`]}>{p.status}</span>}
+              {option.selected && <svg class="docs-vs__check" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>}
+            </a>
+          </li>
+        )
+      })}
+      <li class="docs-vs__footer" style={`--i: ${options.length}`}>
+        <a href={releases.url} class="docs-vs__all">All versions and support dates</a>
+      </li>
+    </ul>
+  </div>
 </div>
 
 <script>
-  // Navigate when a version is picked. Keep the #section only when the same page exists in
-  // the other version; on a fallback page that heading wouldn't be there.
+  // Native select (no-JS layer): navigate when a version is picked. Keep the #section only when
+  // the same page exists in the other version; on a fallback page that heading wouldn't be there.
   for (const select of document.querySelectorAll<HTMLSelectElement>('[data-docs-version-switcher]')) {
     select.addEventListener('change', () => {
       const option = select.selectedOptions[0]
@@ -46,10 +94,74 @@ const id = placement === 'header' ? 'docs-version-select' : 'docs-version-select
       window.location.href = option.value + (keepHash ? window.location.hash : '')
     })
   }
+
+  // Themed menu: shown instead of the select once this script runs.
+  for (const root of document.querySelectorAll<HTMLElement>('[data-docs-version-menu]')) {
+    const button = root.querySelector<HTMLButtonElement>('.docs-vs__button')
+    const menu = root.querySelector<HTMLElement>('.docs-vs__menu')
+    if (button === null || menu === null) continue
+    const items = [...menu.querySelectorAll<HTMLAnchorElement>('a')]
+    root.hidden = false
+    root.parentElement?.classList.add('docs-version-switcher--enhanced')
+
+    const isOpen = (): boolean => button.getAttribute('aria-expanded') === 'true'
+    const setOpen = (open: boolean, focus: 'first' | 'current' | 'button' | 'none' = 'none'): void => {
+      button.setAttribute('aria-expanded', String(open))
+      root.toggleAttribute('data-open', open)
+      if (open) {
+        const target = focus === 'first' ? items[0] : (items.find((item) => item.getAttribute('aria-current') === 'page') ?? items[0])
+        if (focus !== 'none') target?.focus({ preventScroll: true })
+      } else if (focus === 'button') {
+        button.focus()
+      }
+    }
+
+    button.addEventListener('click', () => setOpen(!isOpen(), 'none'))
+    button.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault()
+        setOpen(true, 'current')
+      }
+    })
+    menu.addEventListener('keydown', (event) => {
+      const index = items.indexOf(document.activeElement as HTMLAnchorElement)
+      const move = (to: number): void => {
+        event.preventDefault()
+        items[(to + items.length) % items.length]?.focus()
+      }
+      if (event.key === 'ArrowDown') move(index + 1)
+      else if (event.key === 'ArrowUp') move(index - 1)
+      else if (event.key === 'Home') move(0)
+      else if (event.key === 'End') move(items.length - 1)
+      else if (event.key === 'Escape') {
+        event.preventDefault()
+        setOpen(false, 'button')
+      }
+    })
+    // Keep the #section when the same page exists in the other version.
+    for (const item of items) {
+      item.addEventListener('click', (event) => {
+        if (item.dataset['samePage'] === 'true' && window.location.hash !== '') {
+          event.preventDefault()
+          window.location.href = item.href + window.location.hash
+        }
+      })
+    }
+    document.addEventListener('click', (event) => {
+      if (isOpen() && !root.contains(event.target as Node)) setOpen(false)
+    })
+    root.addEventListener('focusout', (event) => {
+      if (isOpen() && !root.contains(event.relatedTarget as Node | null)) setOpen(false)
+    })
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && isOpen()) setOpen(false, 'button')
+    })
+  }
 </script>
 
 <style>
   .docs-version-switcher {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -59,7 +171,7 @@ const id = placement === 'header' ? 'docs-version-select' : 'docs-version-select
     color: var(--sl-color-gray-3);
   }
   .docs-version-switcher--header label {
-    /* The select says "0.2 (current)"; the word "Version" is for screen readers on wide screens. */
+    /* The control shows "0.4 current"; the word "Version" is for screen readers on wide screens. */
     position: absolute;
     width: 1px;
     height: 1px;
@@ -87,11 +199,207 @@ const id = placement === 'header' ? 'docs-version-select' : 'docs-version-select
     outline: 2px solid var(--sl-color-text-accent);
     outline-offset: 2px;
   }
+  /* Once the themed menu is shown, the select stays in the page for tests and readers of the
+     source, but out of sight and out of the tab order. */
+  .docs-version-switcher--enhanced select {
+    display: none;
+  }
   .docs-version-switcher--drawer {
     flex-direction: column;
     align-items: stretch;
     margin-block-end: 1rem;
     padding-block-end: 1rem;
     border-block-end: 1px solid var(--sl-color-hairline);
+  }
+
+  /* ---- The themed menu ---- */
+  .docs-vs {
+    position: relative;
+  }
+  .docs-vs[hidden] {
+    display: none;
+  }
+  .docs-vs__button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.38rem 0.7rem 0.38rem 0.85rem;
+    border: var(--docs-outline, 1.6px) solid var(--docs-line);
+    border-radius: 999px;
+    background: var(--docs-surface-raised);
+    color: var(--sl-color-white);
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    font-weight: 650;
+    line-height: 1.2;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 0 var(--docs-shadow);
+    transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+  }
+  .docs-vs__button:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 0 var(--docs-shadow-pop);
+  }
+  .docs-vs[data-open] .docs-vs__button {
+    transform: translate(1px, 1px);
+    box-shadow: 0 0 0 0 var(--docs-shadow);
+  }
+  .docs-vs__button:focus-visible,
+  .docs-vs__item:focus-visible,
+  .docs-vs__all:focus-visible {
+    outline: 2.5px solid var(--docs-focus);
+    outline-offset: 2px;
+  }
+  .docs-vs__chevron {
+    margin-inline-start: auto;
+    flex: none;
+    transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .docs-vs[data-open] .docs-vs__chevron {
+    transform: rotate(180deg);
+  }
+  .docs-vs__version {
+    font-family: var(--docs-font-display, inherit);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  /* Status pills: never colour alone, the words are always there. */
+  .docs-vs__pill {
+    padding: 0.08rem 0.5rem;
+    border: 1.2px solid var(--docs-line);
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.45;
+    white-space: nowrap;
+    color: #15130f;
+  }
+  .docs-vs__pill--current {
+    background: var(--pf-mint, #b8f0d6);
+  }
+  .docs-vs__pill--security {
+    background: var(--pf-butter, #ffe07a);
+  }
+  .docs-vs__pill--eol {
+    background: var(--pf-rose, #ffc4d6);
+  }
+  .docs-vs__pill--other {
+    background: var(--pf-sky, #bde3ff);
+  }
+
+  .docs-vs__menu {
+    position: absolute;
+    inset-block-start: calc(100% + 0.5rem);
+    inset-inline-end: 0;
+    z-index: 50;
+    min-width: max(100%, 15.5rem);
+    margin: 0;
+    padding: 0.4rem;
+    list-style: none;
+    border: var(--docs-outline, 1.6px) solid var(--docs-line);
+    border-radius: 14px;
+    background: var(--docs-surface-raised);
+    box-shadow: 5px 5px 0 0 var(--docs-shadow);
+    transform-origin: top right;
+    /* Closed: invisible and not clickable; visibility flips only after the fade-out. */
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px) scale(0.96);
+    transition:
+      opacity 160ms ease,
+      transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      visibility 0s linear 200ms;
+  }
+  .docs-vs[data-open] .docs-vs__menu {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+    transition:
+      opacity 160ms ease,
+      transform 240ms cubic-bezier(0.2, 1.2, 0.3, 1),
+      visibility 0s;
+  }
+  .docs-vs__menu li {
+    margin: 0;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 160ms ease, transform 200ms ease;
+  }
+  .docs-vs[data-open] .docs-vs__menu li {
+    opacity: 1;
+    transform: none;
+    transition-delay: calc(var(--i, 0) * 35ms + 40ms);
+  }
+  .docs-vs__item {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.5rem 0.65rem;
+    border: 1.2px solid transparent;
+    border-radius: 10px;
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-sm);
+    text-decoration: none;
+    transition: background-color 120ms ease, border-color 120ms ease, transform 120ms ease;
+  }
+  .docs-vs__item:hover,
+  .docs-vs__item:focus-visible {
+    background: var(--pf-butter, #ffe07a);
+    border-color: var(--docs-line);
+    color: #15130f;
+    transform: translateX(2px);
+  }
+  .docs-vs__item[aria-current='page'] {
+    border-color: var(--docs-line);
+    background: var(--docs-surface);
+  }
+  .docs-vs__item[aria-current='page']:hover,
+  .docs-vs__item[aria-current='page']:focus-visible {
+    background: var(--pf-butter, #ffe07a);
+  }
+  .docs-vs__check {
+    margin-inline-start: auto;
+    flex: none;
+  }
+  .docs-vs__footer {
+    margin-block-start: 0.3rem !important;
+    padding-block-start: 0.35rem;
+    border-block-start: 1px dashed var(--docs-border);
+  }
+  .docs-vs__all {
+    display: block;
+    padding: 0.4rem 0.65rem;
+    border-radius: 10px;
+    color: var(--sl-color-gray-2);
+    font-size: 0.78rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .docs-vs__all:hover {
+    color: var(--sl-color-white);
+  }
+
+  /* In the phone drawer the menu opens in the flow, full width, so it never runs off screen. */
+  .docs-version-switcher--drawer .docs-vs__menu {
+    position: static;
+    margin-block-start: 0.5rem;
+    min-width: 0;
+    display: none;
+    transform-origin: top center;
+  }
+  .docs-version-switcher--drawer .docs-vs[data-open] .docs-vs__menu {
+    display: block;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .docs-vs__button,
+    .docs-vs__chevron,
+    .docs-vs__menu,
+    .docs-vs__menu li,
+    .docs-vs__item {
+      transition: none !important;
+    }
   }
 </style>
