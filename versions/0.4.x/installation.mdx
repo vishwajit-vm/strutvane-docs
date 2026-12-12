@@ -106,7 +106,7 @@ Both lists grow release by release: a question that brings a package appears onc
 
 Some questions are asked **in both modes** whenever they apply, because they have no safe default: the connection details of your own database server, a password you chose to type, and the extra questions of a package you picked.
 
-Nothing is final. Every optional feature can be added later with `node strut install:<name>`, which runs the same installer steps.
+Nothing is final. Every optional package can be added later with `node strut add <name>`, which runs the same installer steps.
 
 ## The review screen
 
@@ -132,7 +132,7 @@ After the last question, you see every answer, the defaults included (something 
 - **Change an answer** asks one question again. Answers that no longer apply are dropped (turn teams off, and the "how a request picks its team" answer goes away), and newly applying questions are asked.
 - **Cancel** stops before anything is written. The exit code is `130`.
 
-Your answers (never a secret) are saved in **`strutvane.json`** in the new project, which is committed. Later, `node strut install:<name>` reads it to know what you picked, and a teammate's `npm run setup` rebuilds the project from it.
+Your answers (never a secret) are saved in **`strutvane.json`** in the new project, which is committed. Later, `node strut add <name>` reads it to know what you picked, and a teammate's `npm run setup` rebuilds the project from it.
 
 ## Every question
 
@@ -289,13 +289,13 @@ node strut auth:user:password admin@my-app.test
 
 | # | Question | Choices (default **bold**) | Flag | Brings |
 |---|---|---|---|---|
-| 18 | Cache, queue and sessions | **database (no extra service)**, Redis | `--cache-store database\|redis` | `@strutvane/redis` (not offered yet) |
+| 18 | Cache, queue and sessions | **database (no extra service)**, Redis | `--cache-store database\|redis` | `@strutvane/redis` (from create-strutvane 0.4.1) |
 | 19 | File storage | **local disk**, S3-compatible | `--storage local\|s3` | `@strutvane/files` (before 1.0) |
 | 20 | Production mailer (development always uses the inbox) | **decide later**, SMTP, Resend, Postmark, Amazon SES | `--mailer later\|smtp\|resend\|postmark\|ses` | Resend, Postmark and SES drivers (not available yet) |
 | 21 | Language, time zone, currency | **en**, **this computer's time zone**, **USD** | `--locale en`, `--timezone Europe/Berlin`, `--currency USD` | |
 
 :::caution[Not yet available]
-Redis, and the Resend, Postmark and SES mail drivers. The installer refuses `--cache-store redis` until `@strutvane/redis` is offered for your framework line. It does accept Resend, Postmark or SES as your production mailer and records that choice in `config/mail.ts`, but there's no driver for them yet: the framework sends mail through SMTP, the log mailer and the array mailer (see [Mail](../mail/)).
+The Resend, Postmark and SES mail drivers. (Redis is offered from create-strutvane 0.4.1: picking it adds `@strutvane/redis`, and the "Ready" box ends with `Finish: node strut add @strutvane/redis`, the step that runs its installer. See [Redis](../redis/).) The installer does accept Resend, Postmark or SES as your production mailer and records that choice in `config/mail.ts`, but there's no driver for them yet: the framework sends mail through SMTP, the log mailer and the array mailer (see [Mail](../mail/)).
 :::
 
 :::caution[Coming before 1.0]
@@ -306,7 +306,7 @@ S3-compatible storage, through `@strutvane/files`.
 
 | # | Question | Default | Flags |
 |---|---|---|---|
-| 22 | Extra features (pick several; popular first, type to search) | **none** in 0.4 (the log viewer is pre-selected once it's offered) | `--features log-viewer,billing` or `--features none`; `--feature-option <id>.<question>=<value>` |
+| 22 | Extra features (pick several; popular first, type to search) | **none** (the log viewer is pre-selected once it's offered) | `--features log-viewer,billing` or `--features none`; `--feature-option <id>.<question>=<value>` |
 
 There will be more than 100 packages, so this question never shows one long list. It shows:
 
@@ -324,7 +324,7 @@ npm create strutvane@latest acme -- --features billing --feature-option billing.
 See [Package Catalogue](../packages/catalogue/) for how the catalogue works.
 
 :::caution[Not yet available]
-Question 22 isn't shown in 0.4: the installer's catalogue doesn't offer any extra package for the 0.4 line yet, so the only `--features` value it accepts is `none` (any other id is refused, with its plan). Add packages to your app later with `node strut add`, once they're offered for your line.
+Most of the packages in that list aren't published yet. create-strutvane 0.4.1 offers the add-ons that are on npm and work with 0.4 when its catalogue was built: `@strutvane/health`, `@strutvane/redis` and `@strutvane/social-login` (any other id is refused, with its plan). For each one you pick, the "Ready" box ends with a `Finish: node strut add <package>` line: run it to install the package's config, `.env` keys and migrations. The [Inspector](../inspector/), [Dashboards](../dashboards/) and [Observability](../observability/) add-ons came out after that, so add them to your app with `node strut add <name>`.
 :::
 
 ### Quality and workflow
@@ -368,8 +368,8 @@ A few notes:
 - **Deploy target** writes a deploy recipe (`deploy/README.md`). "Docker image" also writes a committed, secure `Dockerfile` and `.dockerignore`. See [Docker](../docker/) and [Deployment](../deployment/).
 - **Every app has the public `/up` health route**, whatever you answer: it answers `200 {"status":"ok"}` to `GET` and `HEAD`, and stays reachable during maintenance mode, so your host's health check keeps working.
 
-:::caution[Coming before 1.0]
-OpenTelemetry monitoring and the health page (`@strutvane/observability` and `@strutvane/health`).
+:::caution[Not yet available]
+The `otel` answer to question 34. Both of its packages are on npm, but the installer's catalogue was built before `@strutvane/observability` was published, so it doesn't offer the answer yet. Add them to your app after creating it with `node strut add observability` and `node strut add health`. See [Observability](../observability/).
 :::
 
 :::caution[Coming after 1.0]
@@ -495,7 +495,7 @@ The installer does everything, with one progress line per step. Progress is save
 **What you'll see** for `npm create strutvane@latest my-app -- --db sqlite --no-docker --yes` (a 0.4 run; times and counts vary, and a real terminal also shows spinners):
 
 ```text
-Strutvane 0.4.0: new project
+Strutvane 0.4.1: new project
 
 ✔ Files written (78 files in C:\Users\you\projects\my-app)  111ms
 ✔ Secrets generated in .env (APP_KEY)  2ms

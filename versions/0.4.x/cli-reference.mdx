@@ -38,7 +38,7 @@ node strut list
 **What you'll see** in a new 0.4 app (the start of a long list; shortened here):
 
 ```text
-strutvane 0.4.0: the Strutvane command line
+strutvane 0.4.2: the Strutvane command line
 
 Usage: node strut <command> [arguments] [flags]
 
@@ -123,8 +123,8 @@ The forwarder in `strut.js` is the only thing that needs Node.js on your compute
 
 | Command | What it does | Status |
 |---|---|---|
-| [`install:<name>`](#installname) | Install a package and run its installer | Not yet available |
 | [`add`](#add) | Install a package and run its installer | 0.4 |
+| [`install:<name>`](#installname) | Run an installed package's installer | Not yet available (framework 0.5) |
 
 **Docker services and pass-throughs**
 
@@ -762,26 +762,38 @@ An interactive console inside your app: type `await Post.query().count()` and se
 ## Packages
 
 :::note
-In 0.4, `add` installs a package and runs its installer, and packages bring their own `install:<name>` commands (`@strutvane/auth` brings `install:auth`). `node strut list` shows the ones your app has. See [Package Catalogue](../packages/catalogue/).
+In 0.4, `node strut add <package>` is how you add a package. A package can also bring commands of its own (`@strutvane/auth` brings `install:auth`, `@strutvane/dashboards` brings `make:dashboard`); `node strut list` shows the ones your app has. See [Package Catalogue](../packages/catalogue/).
 :::
-
-### install:name
-
-```bash
-node strut install:log-viewer
-```
-
-Installs a package with npm and runs its installer: it writes the package's config file, adds its `.env` keys (to `.env.example` without secrets), copies its migrations into `database/migrations/`, registers its provider in `bootstrap/providers.ts`, and adds its routes, screens and sidebar entries. Packages can ask a few follow-up questions of their own. Installing packages in a different order never changes the result.
-
-**What you'll see:** one line per step, then what to do next. The exact wording isn't final.
 
 ### add
 
 ```bash
-node strut add
+node strut add inspector
 ```
 
-An interactive picker over the whole official catalogue: popular packages first, grouped, and type-to-search for the rest. It installs what you pick through the same installer as `install:<name>`. It only offers packages that are published and work with your framework version.
+Installs the package with npm (`inspector` means `@strutvane/inspector`), checks that it supports your framework version, then runs its installer: it writes the package's config file, adds its `.env` keys (to `.env.example` without secrets), adds its migrations and registers its provider in `bootstrap/providers.ts`. All of it is written in one step, or not at all. Flags `add` doesn't know are passed to the installer as answers (`node strut add auth --methods email,google`). Installing packages in a different order never changes the result, and running it twice changes nothing.
+
+**What you'll see:** the npm install, then one line per changed file, then something like `✔ Added @strutvane/inspector (4 file(s) changed).` Add `--dry-run --diff` to an installed package to see the changes without writing them.
+
+### remove
+
+```bash
+node strut remove inspector
+```
+
+Reverses the package's installer, then uninstalls it. Files you edited are kept. `--keep-data` keeps the package's tables, and `--keep-package` only reverses the installer.
+
+### install:name
+
+```bash
+node strut install:inspector
+```
+
+Runs the installer of a package you already installed with `npm install`. Until framework 0.5, use `node strut add <name>`, which does both steps.
+
+:::caution[Not yet available]
+`install:<name>` arrives with framework 0.5. In 0.4 there is no general `install:<name>` command; only packages that bring their own (such as `install:auth`) have one.
+:::
 
 ## Docker services and pass-throughs
 

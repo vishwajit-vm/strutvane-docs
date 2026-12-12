@@ -54,7 +54,7 @@ export const PACKAGES_DATA_FILE = fileURLToPath(new URL('../../src/data/packages
  *
  * Why one flat list: the project lead found status sub-groups ("Coming in 0.3", "Later: phase 4"…)
  * confusing in the sidebar (2026-11-15). Every package is listed directly under Packages, in the
- * order of {@link packageMenuGroups} (catalogue, core, designs, then by planned release, retired
+ * order of {@link packageMenuGroups} (catalogue, core, designs, released add-ons, then by planned release, retired
  * last). Each package's status stays visible on its own page (the banner) and in the catalogue.
  */
 function generatedPackageGroups(label: string): NavigationGroup[] {

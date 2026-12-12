@@ -9,7 +9,7 @@
  * Every function here is pure (no file system, no Astro), so the rules are unit-tested.
  */
 import type { Navigation } from './navigation.ts'
-import { absoluteUrl, markdownPath, normalizeBase, pagePath, toPosix, versionPath } from './paths.ts'
+import { absoluteUrl, LATEST, markdownPath, normalizeBase, pagePath, toPosix, versionPath } from './paths.ts'
 import type { SupportTable, VersionRole } from './versions.ts'
 
 /** What the site knows about one version (one branch). */
@@ -253,4 +253,21 @@ export function exportLinks(context: SiteContext, slug: string): { markdown: str
 /** `true` when `slug` is a real content page of the building version (not the 404 page). */
 export function isContentPage(context: SiteContext, slug: string): boolean {
   return buildingVersion(context).pages.includes(slug)
+}
+
+/**
+ * The link to a guide page from shared data (the package catalogue): the building version's
+ * copy when it has the page, otherwise the current line's copy through `/docs/latest/`.
+ *
+ * Why: every version renders the same `src/data/packages.json`, but a guide written for a new
+ * add-on exists only in the line that ships it. Older lines link forward instead of to a page
+ * they never had.
+ *
+ * @example
+ * ```ts
+ * guidePath(contextFor('0.3.x'), 'inspector') // '/strutvane-docs/docs/latest/inspector/'
+ * ```
+ */
+export function guidePath(context: SiteContext, slug: string): string {
+  return pagePath(context.base, isContentPage(context, slug) ? context.building : LATEST, slug)
 }

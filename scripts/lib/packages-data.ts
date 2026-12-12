@@ -281,12 +281,13 @@ export interface PackageMenuGroup {
 
 /**
  * The Packages part of the menu, grouped by status in the order readers look for things:
- * Overview, Core, Designs, Next up, Planned for 1.0, one "Later" group per phase, Retired.
+ * Overview, Core, Designs, released Add-ons, Next up, Planned for 1.0, one "Later" group per phase,
+ * Retired.
  * Empty groups are left out, and every entry lands in exactly one group.
  *
  * @example
  * ```ts
- * packageMenuGroups(data).map((group) => group.label) // ['Overview', 'Core', 'Designs', 'Next up (proposed)', …]
+ * packageMenuGroups(data).map((group) => group.label) // ['Overview', 'Core', 'Designs', 'Add-ons', 'Next up (proposed)', …]
  * ```
  */
 export function packageMenuGroups(data: PackagesData): PackageMenuGroup[] {
@@ -295,12 +296,16 @@ export function packageMenuGroups(data: PackagesData): PackageMenuGroup[] {
   const active = (entry: PackageEntry): boolean => entry.status !== 'retired' && entry.status !== 'shelved'
   const designs = data.packages.filter((entry) => entry.kind === 'design')
   const core = data.packages.filter((entry) => entry.kind !== 'design' && active(entry) && entry.phase === 1)
-  const planned = (phase: number): PackageEntry[] => data.packages.filter((entry) => entry.kind !== 'design' && active(entry) && entry.phase === phase).sort(byPhaseThenTitle)
+  // Released add-ons come right after the designs, so what you can install today is listed first.
+  const addOns = data.packages.filter((entry) => entry.kind !== 'design' && entry.status === 'available' && entry.phase !== 1).sort(byPhaseThenTitle)
+  const planned = (phase: number): PackageEntry[] =>
+    data.packages.filter((entry) => entry.kind !== 'design' && active(entry) && entry.status !== 'available' && entry.phase === phase).sort(byPhaseThenTitle)
   const later = [4, 5, 6, 7, 8].map((phase) => ({ label: `Later (proposed): phase ${phase}`, items: planned(phase).map(item) }))
   const groups: PackageMenuGroup[] = [
     { label: 'Overview', items: [{ slug: 'packages/catalogue', label: 'Package Catalogue' }] },
     { label: 'Core', items: core.map(item) },
     { label: 'Designs', items: designs.sort((a, b) => Number(a.status === 'shelved') - Number(b.status === 'shelved')).map(item) },
+    { label: 'Add-ons', items: addOns.map(item) },
     { label: 'Next up (proposed)', items: planned(2).map(item) },
     { label: 'Planned for 1.0 (proposed)', items: planned(3).map(item) },
     ...later,
@@ -322,7 +327,7 @@ export function packagePageMarkdown(entry: PackageEntry, docsUrl: (slug: string)
   if (entry.replacement !== null) lines.push(`**Use instead:** ${entry.replacement}`, '')
   if (entry.note !== undefined) lines.push(entry.note, '')
   if (entry.example !== null) {
-    lines.push(entry.status === 'retired' ? '**Before and after:**' : entry.status === 'in-development' ? '**What using it looks like** (names may still change):' : '**What using it will look like** (a proposal; names may change):', '', `\`\`\`${entry.example.lang}`, entry.example.code, '\`\`\`', '')
+    lines.push(entry.status === 'retired' ? '**Before and after:**' : entry.status === 'available' ? '**What using it looks like:**' : entry.status === 'in-development' ? '**What using it looks like** (names may still change):' : '**What using it will look like** (a proposal; names may change):', '', `\`\`\`${entry.example.lang}`, entry.example.code, '\`\`\`', '')
   }
   const facts = [
     entry.npm === null ? '' : `- **npm:** \`${entry.npm}\``,
