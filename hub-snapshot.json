@@ -1,7 +1,7 @@
 {
   "hub": "https://github.com/vishwajit-vm/strutvane",
   "path": "spikes/15-versioned-docs-site",
-  "commit": "486753b851c8e6a64115f91751ee798bbd0a9c89",
-  "committedAt": "2026-12-13T00:42:47+05:30",
+  "commit": "f6acfe8c7b5e49e622c2038d206f4456ee5b9553",
+  "committedAt": "2026-12-13T00:51:58+05:30",
   "note": "The last hub commit that changed the docs folder, imported by scripts/sync-from-hub.mjs. Do not edit by hand."
 }

@@ -11,7 +11,7 @@ Open `/_strutvane/inspector/api/entries` on your own computer to see the newest 
 :::
 
 :::note[What 0.1 has]
-`@strutvane/inspector` 0.1.0 is on npm and works with `@strutvane/framework` 0.4. It records and serves entries as JSON; the screens in the admin UI come in a later release.
+`@strutvane/inspector` 0.1.1 is on npm and works with `@strutvane/framework` 0.4. It records and serves entries as JSON; the screens in the admin UI come in a later release.
 :::
 
 ## The smallest example
@@ -26,7 +26,7 @@ node strut migrate
 **What you'll see:** the package installed and these changes to your app (`node strut remove inspector` undoes them):
 
 - `config/inspector.ts`, the settings;
-- the `create_inspector_entries_table` migration, which `migrate` runs;
+- the `create_inspector_entries_table` migration, which `migrate` runs. It creates `inspector_entries` as an **internal** table, like the framework's own bookkeeping tables, so it never gets an API, a screen or a sidebar entry;
 - `INSPECTOR_ENABLED=false` and `INSPECTOR_ALLOW_PRODUCTION=false` in `.env` and `.env.example`;
 - the inspector's provider in `bootstrap/providers.ts`.
 
@@ -181,6 +181,16 @@ Inspector data is not available
 
 ```bash
 node strut migrate
+```
+
+### `inspector_entries` is listed as a resource in `.strutvane/resources.json`
+
+**Why:** the app installed 0.1.0, whose migration didn't mark the table as internal yet. Nothing serves it: there's no API, screen or sidebar entry for it.
+
+**Fix:** nothing to do. Update to 0.1.1 for new installs; leave the migration that already ran as it is, because editing it would only show up as drift.
+
+```bash
+npm install @strutvane/inspector@^0.1.1
 ```
 
 ### My exceptions don't show up

@@ -11,7 +11,7 @@ Nothing is sent, and no endpoint opens, until you configure it.
 :::
 
 :::note[What 0.1 has]
-`@strutvane/observability` 0.1.0 is on npm and works with `@strutvane/framework` 0.4. It has no runtime dependencies of its own.
+`@strutvane/observability` 0.1.1 is on npm and works with `@strutvane/framework` 0.4. It has no runtime dependencies of its own.
 :::
 
 ## The smallest example
@@ -108,7 +108,7 @@ app.container.value(ObservabilityMetricsGateToken, permissionGate())
 - **Never slows your app down.** Spans wait in a bounded queue that drops (and counts) instead of blocking; one export at a time, with a timeout and no retries.
 - **Never crashes your app.** A collector that's down gives one warning a minute in your logs. A wrong `OTEL_*` value switches that part off with a warning that names the setting, never its value.
 - **Bounded memory.** At most 1,000 label combinations per metric; the rest are folded into one overflow series.
-- **Upstream traces are trusted carefully.** An incoming `traceparent` header is continued only when your app trusts the proxies in front of it (`TRUST_PROXY`).
+- **Upstream traces are trusted carefully.** An incoming `traceparent` header (a trace started by a service in front of yours) is continued only when your app trusts the proxies in front of it (`TRUST_PROXY`). To decide yourself, set `acceptTraceparent` in `config/observability.ts`.
 
 ## Common mistakes
 
@@ -145,6 +145,16 @@ observability: OTEL_EXPORTER_OTLP_TRACES_HEADERS are not sent to a non-loopback 
 **Why:** headers usually carry credentials, so they never travel over plain `http` to another machine.
 
 **Fix:** use the collector's `https://` address.
+
+### My app continues every upstream trace
+
+**Why:** the app installed 0.1.0, whose generated `config/observability.ts` set `acceptTraceparent: true`. That continues `traceparent` headers from anyone, even without trusted proxies. 0.1.1 leaves the setting out, so the safe default applies. Updating the package doesn't rewrite your config file, because it's yours.
+
+**Fix:** delete that line from your config file:
+
+```ts title="config/observability.ts (excerpt)"
+  acceptTraceparent: true, // delete this line
+```
 
 ### `/_strutvane/metrics` answers 404
 
