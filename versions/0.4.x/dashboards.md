@@ -11,7 +11,7 @@ Every dashboard needs a permission, and a widget never counts a row the user cou
 :::
 
 :::note[What 0.1 has]
-`@strutvane/dashboards` 0.1.0 is on npm and works with `@strutvane/framework` 0.4. It serves the dashboards as JSON, with a sidebar entry for each one; the dashboard screen in the admin UI comes in a later release.
+`@strutvane/dashboards` 0.1.1 is on npm and works with `@strutvane/framework` 0.4. It serves the dashboards as JSON only. The dashboard screens and their sidebar entries in the admin UI come in a later release; until then, read the endpoints directly or show them in a screen of your own.
 :::
 
 ## The smallest example
@@ -22,14 +22,14 @@ Add dashboards to an existing app:
 node strut add dashboards
 ```
 
-**What you'll see:** the package installed and these changes to your app (`node strut remove dashboards` undoes the edits and keeps your own files):
+**What you'll see:** the package installed and these changes to your app:
 
 - `config/dashboards.ts`, the settings, registered in `config/index.ts`;
 - `DASHBOARDS_CACHE_TTL=60` in `.env` and `.env.example`;
-- `app/dashboards/index.ts`, your list of dashboards, with an example **Overview** dashboard on your `User` model when the app has one;
+- `app/dashboards/index.ts`, your list of dashboards. It starts **empty**, with a short commented guide, because a new app has no model of its own yet;
 - `app/providers/dashboards.provider.ts`, registered in `bootstrap/providers.ts`.
 
-Running it twice changes nothing.
+The app boots as it is, and `GET /api/_dashboards` answers an empty list. Running the installer twice changes nothing, and it never edits your policies (`app/policies/`). Its last message tells you the next step: a dashboard on one of your own models ([below](#declaring-a-dashboard)).
 
 :::note
 `node strut add` installs the package and runs its installer in one step. From framework 0.5 on, `npm install @strutvane/dashboards` followed by `node strut install:dashboards` does the same.
@@ -37,7 +37,7 @@ Running it twice changes nothing.
 
 ## Declaring a dashboard
 
-Create one with the generator. It writes the file and adds it to `app/dashboards/index.ts`:
+Create one on one of your own models with the generator. It writes the file and adds it to `app/dashboards/index.ts`:
 
 ```bash
 node strut make:dashboard sales
@@ -69,6 +69,8 @@ export const sales: Dashboard = defineDashboard({
   ],
 })
 ```
+
+Then grant its permission (`dashboards.sales`) to the roles that should see it.
 
 **What you'll see:** after a restart, `GET /api/_dashboards/sales/widgets/revenue?period=7d` answers with the revenue of the last 7 days, the 7 days before, and the change between them, for a user who may see it.
 
@@ -103,6 +105,44 @@ Dashboards are closed by default, and the numbers follow the same rules as your 
 
 Without a permission provider (for example before `@strutvane/auth` is installed), every dashboard stays closed. See [Authorization](../authorization/).
 
+### A dashboard on users
+
+The app's `app/policies/user.policy.ts` lets nobody list users, admins included, so every widget on `User` stays hidden until you decide otherwise. The installer never makes that decision for you. To let admins count users (everyone else still sees only their own record), add these rules yourself:
+
+```ts title="app/policies/user.policy.ts"
+import { type AuthUser, hasAdminRole } from '@strutvane/framework'
+import type { User } from '../models/user.ts'
+
+export default class UserPolicy {
+  viewAny(actor: AuthUser | null): boolean {
+    return hasAdminRole(actor)
+  }
+
+  // view() and viewScope() must agree: widgets that read rows ask view() for each one.
+  view(actor: AuthUser | null, user: User): boolean {
+    return hasAdminRole(actor) || (actor !== null && String(actor.id) === String(user.id))
+  }
+
+  viewScope(actor: AuthUser | null): boolean {
+    return hasAdminRole(actor)
+  }
+}
+```
+
+**What you'll see:** admins with the `user.viewAny` permission (the `admin` role has it) now see the widgets on `User`.
+
+:::caution[This rule applies everywhere]
+The policy isn't only for dashboards. It also answers your own `authorize()` and `allows()` calls, and any users API or screen you add later. Make sure that's what you want.
+:::
+
+## Removing dashboards
+
+```bash
+node strut remove dashboards
+```
+
+**What you'll see:** the provider, the config registration and the `.env` keys removed, and the files the installer wrote deleted while they're still as it wrote them. Files you changed or added (for example from `make:dashboard`) are kept, and the ones that still import `@strutvane/dashboards` are named: delete them, or their imports, before `npm run typecheck`.
+
 ## Configuration
 
 `config/dashboards.ts` holds the settings:
@@ -111,7 +151,7 @@ Without a permission provider (for example before `@strutvane/auth` is installed
 |---|---|---|
 | `enabled` | `true` | Serve the endpoints |
 | `path` | `/api/_dashboards` | Where the endpoints live; its last part must start with `_` |
-| `navigation` | `true` | One sidebar entry per dashboard, for users who may open it |
+| `navigation` | `true` | One sidebar entry per dashboard, for users who may open it (shown once the admin UI has dashboard screens) |
 | `cacheTtl` | `DASHBOARDS_CACHE_TTL`, else `60` | Seconds a widget result is cached, per team, user and row filter; `0` turns caching off |
 | `maxRows` | `20000` | The most rows one widget may read |
 | `rateLimit` | `120` | Requests per user per minute, across every endpoint (`false` turns it off) |
@@ -133,6 +173,12 @@ The framework's query builder can count in SQL but can't add up or group yet. So
 ```bash
 node strut add auth
 ```
+
+### My dashboard on `User` shows no widget
+
+**Why:** the app's `UserPolicy` lets nobody list users, so widgets on `User` are hidden, and their addresses answer 404.
+
+**Fix:** add `viewAny`, `view` and `viewScope` to `app/policies/user.policy.ts` as shown in [A dashboard on users](#a-dashboard-on-users).
 
 ### A widget is missing from the layout
 

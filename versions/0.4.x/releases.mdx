@@ -82,7 +82,7 @@ export class Post extends Model('posts', { fillable: ['title', 'body', 'status']
 - [Health checks](../packages/catalogue/#pkg-health) (`@strutvane/health`): checks for your database, migrations, cache, disk and more, run with `node strut health:check` or read from a protected `/health.json`.
 - [Social login](../packages/catalogue/#pkg-social-login) (`@strutvane/social-login`): sign in with Google, Microsoft, GitHub and Apple.
 
-**Three more add-ons, for 0.4 apps.** First released at 0.1.0 on 2026-12-09 (India time), these need `@strutvane/framework` 0.4. The inspector and observability are now at 0.1.1, and dashboards at 0.1.0. Add one with `node strut add <name>` (the inspector also needs `node strut migrate` for its table):
+**Three more add-ons, for 0.4 apps.** First released at 0.1.0 on 2026-12-09 (India time), these need `@strutvane/framework` 0.4. All three are now at 0.1.1. Add one with `node strut add <name>` (the inspector also needs `node strut migrate` for its table):
 
 - [Inspector](../packages/catalogue/#pkg-inspector) (`@strutvane/inspector`): see each request with the SQL it ran, its exceptions, jobs and notifications while you develop. Off by default and refused in production. See [Inspector](../inspector/).
 - [Dashboards](../packages/catalogue/#pkg-dashboards) (`@strutvane/dashboards`): stat cards, trends and top-N tables declared in code, computed inside each user's permissions and team. See [Dashboards](../dashboards/).
@@ -133,10 +133,11 @@ These patch releases fixed the 0.4 line. Inside a line nothing breaks, so `npm u
 
 - Commands and the server start faster: the passkey library loads on the first passkey request instead of at boot. Passkeys work the same.
 
-### inspector 0.1.1 and observability 0.1.1
+### inspector, observability and dashboards 0.1.1
 
 - **inspector:** its migration creates `inspector_entries` as an internal table, so `node strut migrate` no longer lists it as an app resource. See [Inspector](../inspector/).
 - **observability:** the generated `config/observability.ts` no longer sets `acceptTraceparent: true`, so upstream trace headers are continued only behind trusted proxies. Apps that installed 0.1.0 can delete that line. See [Observability](../observability/#my-app-continues-every-upstream-trace).
+- **dashboards:** the installer no longer writes an example dashboard on `User` (it showed nothing, because the app's `UserPolicy` lets nobody list users). `app/dashboards/index.ts` starts empty with a short guide, and the installer never edits your policies; it says what to add yourself for [a dashboard on users](../dashboards/#a-dashboard-on-users). `node strut remove dashboards` also deletes the files it wrote while they're unchanged, and names the kept files that still import the package.
 
 ### create-strutvane 0.4.1
 
