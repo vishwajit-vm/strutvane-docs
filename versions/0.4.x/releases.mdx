@@ -30,7 +30,7 @@ This table is generated from the project's one support table (`versions.json`) e
 
 0.4 is the **relationships** release, released on 2026-12-06. Relationships between your tables now reach the generated API exactly as you wrote them in your models: a post's tags, an order's items, a user's posts. If your app is on 0.3, read the [upgrade guide](../upgrade/) first. For most apps it's a version bump plus one `node strut migrate`.
 
-On npm today, all **available** as 0.4.0: [`@strutvane/framework`](../packages/catalogue/#pkg-framework), [`@strutvane/auth`](../packages/catalogue/#pkg-auth), [`@strutvane/ui`](../packages/catalogue/#pkg-ui), the designs [`@strutvane/design-crisp`](../packages/catalogue/#pkg-design-crisp) and [`@strutvane/design-vivid`](../packages/catalogue/#pkg-design-vivid), and the installer [`create-strutvane`](../packages/catalogue/#pkg-create-strutvane). A new app gets all of them:
+On npm today, all **available**: [`@strutvane/framework`](../packages/catalogue/#pkg-framework) 0.4.2, [`@strutvane/auth`](../packages/catalogue/#pkg-auth) 0.4.1, [`@strutvane/ui`](../packages/catalogue/#pkg-ui) 0.4.0, the designs [`@strutvane/design-crisp`](../packages/catalogue/#pkg-design-crisp) and [`@strutvane/design-vivid`](../packages/catalogue/#pkg-design-vivid) 0.4.0, and the installer [`create-strutvane`](../packages/catalogue/#pkg-create-strutvane) 0.4.1. A new app gets all of them:
 
 ```bash
 npm create strutvane@latest my-app
@@ -49,7 +49,7 @@ npm create strutvane@latest my-app
 }
 ```
 
-0.4 also carries every fix from the 0.3 patch releases (0.3.1 to 0.3.4, listed [below](#fixes-in-the-03-line)).
+0.4 also carries every fix from the 0.3 patch releases (0.3.1 to 0.3.4, listed [below](#fixes-in-the-03-line)), and the 0.4 line has had patch releases of its own since then ([Fixes in the 0.4 line](#fixes-in-the-04-line)).
 
 ### New in 0.4
 
@@ -82,6 +82,14 @@ export class Post extends Model('posts', { fillable: ['title', 'body', 'status']
 - [Health checks](../packages/catalogue/#pkg-health) (`@strutvane/health`): checks for your database, migrations, cache, disk and more, run with `node strut health:check` or read from a protected `/health.json`.
 - [Social login](../packages/catalogue/#pkg-social-login) (`@strutvane/social-login`): sign in with Google, Microsoft, GitHub and Apple.
 
+**Three more add-ons, for 0.4 apps.** Released at 0.1.0 on 2026-12-09 (India time), these need `@strutvane/framework` 0.4. Add one with `node strut add <name>` (the inspector also needs `node strut migrate` for its table):
+
+- [Inspector](../packages/catalogue/#pkg-inspector) (`@strutvane/inspector`): see each request with the SQL it ran, its exceptions, jobs and notifications while you develop. Off by default and refused in production. See [Inspector](../inspector/).
+- [Dashboards](../packages/catalogue/#pkg-dashboards) (`@strutvane/dashboards`): stat cards, trends and top-N tables declared in code, computed inside each user's permissions and team. See [Dashboards](../dashboards/).
+- [Observability](../packages/catalogue/#pkg-observability) (`@strutvane/observability`): OpenTelemetry traces and metrics, plus a protected Prometheus endpoint. See [Observability](../observability/).
+
+**`npx strutvane` 0.2.0.** The small [`strutvane`](../packages/catalogue/#pkg-strutvane) package runs your project's own `node strut` from anywhere inside it, and tells you how to create a project when you're outside one.
+
 ### Changed in 0.4
 
 **A refused include answers 422 `include_not_allowed`.** A name that isn't on the allow-list, or a method that no longer matches it, is refused, and nothing is loaded. If a model was edited without running `migrate`, the app also logs one warning per relationship that names the fix.
@@ -103,6 +111,33 @@ Nothing new is deprecated in 0.4. The [Deprecations](../deprecations/) page list
 ### Not in 0.4 yet
 
 These are **Not yet available**: writing `hasMany` and `belongsToMany` methods for you (`migrate` fills in only `belongsTo`, so you add the others by hand), and managing a post's tags from the admin screens (the API works; the admin has no widget for many-to-many yet).
+
+## Fixes in the 0.4 line
+
+These patch releases fixed the 0.4 line. Inside a line nothing breaks, so `npm update` picks them up.
+
+### framework 0.4.2
+
+- `node strut` commands start faster: a few large modules that only some commands need now load on first use.
+- `migrate` no longer stops when it can't write a new model file (for example when another program holds it on Windows). It warns, and the next `node strut migrate` fills the file. Model files are written all at once, so a crash never leaves half a file.
+
+### framework 0.4.1
+
+- `migrate` also writes the other side of a relationship: for a new `belongsTo`, the parent model gets its `hasMany` (`Customer.orders()`), and a pure pivot table gives both models a `belongsToMany`. So `?include=orders` works after one `migrate`. Nothing already in your file changes, and a method you deleted is never written back.
+- A refused include logs a warning, once per model, that says what an include needs.
+- A duplicate under a unique index on several columns is one issue, `unique_combination`, instead of one `unique` issue per column.
+- `record_in_use` uses the singular name ("This customer is still referenced by other records."), and `make:policy` reads the model's real table name.
+- `queue:work --max-time` stops on time in every wait, and prints how long the app took to start and how long the worker ran.
+
+### auth 0.4.1
+
+- Commands and the server start faster: the passkey library loads on the first passkey request instead of at boot. Passkeys work the same.
+
+### create-strutvane 0.4.1
+
+- The installer offers the add-ons that are published and work with 0.4: `@strutvane/health`, `@strutvane/redis` and `@strutvane/social-login`. For each one you pick, the "Ready" box ends with a `Finish: node strut add <package>` line that runs its installer.
+- `--admin-password generate` says what really happens: the password is shown once at the end in an interactive run, and never printed with `--yes`, in CI or without a terminal.
+- The "Database name" question no longer says the database is created on your own server: setup prints the exact SQL for an administrator to run instead.
 
 ## Fixes in the 0.3 line
 

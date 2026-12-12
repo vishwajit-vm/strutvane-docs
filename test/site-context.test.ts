@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { canonicalUrl, editUrl, exportLinks, switcherOptions, versionNotice } from '../scripts/lib/site-context.ts'
+import { canonicalUrl, editUrl, exportLinks, guidePath, switcherOptions, versionNotice } from '../scripts/lib/site-context.ts'
 import { contextFor, manifest, withRole } from './fixtures.ts'
 
 describe('version switcher', () => {
@@ -64,6 +64,11 @@ describe('links', () => {
       llms: '/strutvane-docs/docs/0.2.x/llms.txt',
       llmsFull: '/strutvane-docs/docs/0.2.x/llms-full.txt',
     })
+  })
+
+  it('guide links stay in the building version when it has the page, else go through latest', () => {
+    assert.equal(guidePath(contextFor('0.1.x'), 'migrations'), '/strutvane-docs/docs/0.1.x/migrations/')
+    assert.equal(guidePath(contextFor('0.1.x'), 'first-crud'), '/strutvane-docs/docs/latest/first-crud/')
   })
 
   it('refuses to build a version that is not in the manifest', () => {

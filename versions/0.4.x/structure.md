@@ -75,16 +75,16 @@ node strut about
 You'll see something like this (your versions and paths will differ):
 
 ```text
-  @strutvane/framework   0.4.0
+  @strutvane/framework   0.4.2
   Node.js                24.21.0
   Platform               win32 x64
   Project                my-app (C:\code\my-app)
   Package manager        npm
 
   Package                    Declared  Installed
-  @strutvane/auth            ^0.4.0    0.4.0
+  @strutvane/auth            ^0.4.0    0.4.1
   @strutvane/design-crisp    ^0.4.0    0.4.0
-  @strutvane/framework       ^0.4.0    0.4.0
+  @strutvane/framework       ^0.4.0    0.4.2
   @strutvane/ui              ^0.4.0    0.4.0
 ```
 

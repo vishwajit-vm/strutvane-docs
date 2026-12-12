@@ -54,7 +54,7 @@ npm create strutvane@latest my-app -- --features health --yes
 `--features none` picks nothing. `--feature-option <id>.<question>=<value>` answers a picked package's follow-up question; leave it out to take the package's default.
 
 :::caution[Not yet available]
-In 0.4, the installer's catalogue lists no add-on as released yet, so "Extra features" offers nothing by default. Add packages after creating the app with `node strut add`. The `--preview-catalogue` developer flag offers unreleased packages too, but they may not install.
+The installer carries its own copy of the catalogue, made when it was released. create-strutvane 0.4.1 offers `@strutvane/health`, `@strutvane/redis` and `@strutvane/social-login`. Packages published after that, such as the [Inspector](../../inspector/), [Dashboards](../../dashboards/) and [Observability](../../observability/), aren't offered yet: add them after creating the app with `node strut add <name>`. The `--preview-catalogue` developer flag offers unreleased packages too, but they may not install.
 :::
 
 ## How it works: one manifest, one catalogue

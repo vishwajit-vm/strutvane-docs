@@ -8,13 +8,15 @@ description: What the charts package will add, where it stands in 0.4, and how t
 Strutvane's charts come as an add-on package, `@strutvane/charts`. This page tells you honestly where it stands in 0.4, and shows how to build a small chart endpoint of your own in the meantime, with the same safety rules the package will follow.
 
 :::tip[In short]
-`@strutvane/charts` isn't on npm yet for 0.4, so there's no `install:charts` to run today.
+`@strutvane/charts` isn't on npm yet for 0.4, so there's nothing to `node strut add` today.
 Until it is, give your chart its numbers from a small controller of your own: the ORM keeps those numbers inside the active team and away from soft-deleted rows.
 :::
 
 :::caution[Not yet available]
-`@strutvane/charts` is built and tested but not published: npm only holds a reserved placeholder for the name. Its first release is server-side only: **metrics** you name in your app (the model, what to count or add up, and the groupings allowed), one endpoint that computes them, and `node strut install:charts`. The React chart widgets come after that. Names may still change before the release, so this page doesn't show the package's code yet. See the [Package Catalogue](../packages/catalogue/) for its status.
+`@strutvane/charts` is built and tested but not published: npm only holds a reserved placeholder for the name. Its first release is server-side only: **metrics** you name in your app (the model, what to count or add up, and the groupings allowed), one endpoint that computes them, and an installer you run with `node strut add charts`. The React chart widgets come after that. Names may still change before the release, so this page doesn't show the package's code yet. See the [Package Catalogue](../packages/catalogue/) for its status.
 :::
+
+Need numbers on a dashboard today? [`@strutvane/dashboards`](../dashboards/) is on npm for 0.4: it computes stat cards, trends and top-N tables on the server, inside each user's permissions, and serves them as JSON.
 
 ## The smallest example: a chart endpoint of your own
 

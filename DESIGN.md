@@ -113,7 +113,7 @@ Measured on 2026-11-14 on the reference docs site's installation page (1440 × 9
 | Path | What it is |
 |---|---|
 | `versions.json` | The support table (ADR-0020 format): feeds the switcher, banners, the support table and the Versioning page's lines/branches/dist-tags table |
-| `src/data/packages.json` | The package catalogue: every first-party package, its status (available, preview, in development, planned, shelved, retired), phase, since, replacement and docs link. Feeds the Package Catalogue page, one generated page per package (`versions/<branch>/packages/<id>.mdx`, a shell around `PackagePage`, written by `npm run packages:pages`), the Packages menu (generated, grouped by status: Overview, Core, Designs, Coming in 0.3, Planned for 1.0, Later by phase, Retired), the Markdown exports and the What's-new checks |
+| `src/data/packages.json` | The package catalogue: every first-party package, its status (available, preview, in development, planned, shelved, retired), phase, since, replacement and docs link. Feeds the Package Catalogue page, one generated page per package (`versions/<branch>/packages/<id>.mdx`, a shell around `PackagePage`, written by `npm run packages:pages`), the Packages menu (generated, listed in this order: Overview, Core, Designs, released Add-ons, Next up, Planned for 1.0, Later by phase, Retired), the Markdown exports and the What's-new checks |
 | `docs.sources.ts` | Site title, repositories, and where each branch's content comes from |
 | `versions/<branch>/` | Content of one version: `navigation.json` + pages (`.md`/`.mdx`) |
 | `astro.config.ts`, `src/content.config.ts` | One Starlight site, parameterised by `DOCS_VERSION` |

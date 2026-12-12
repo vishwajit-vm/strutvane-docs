@@ -6,7 +6,7 @@ import { getCollection, type CollectionEntry } from 'astro:content'
 import context from 'virtual:strutvane-docs/context'
 import { toPlainMarkdown, type LlmsGroup } from '../../scripts/lib/markdown-export.ts'
 import { absoluteUrl, markdownPath, pagePath } from '../../scripts/lib/paths.ts'
-import { buildingVersion } from '../../scripts/lib/site-context.ts'
+import { buildingVersion, guidePath } from '../../scripts/lib/site-context.ts'
 import { packagePageMarkdown, packageSlug, packagesMarkdown } from '../../scripts/lib/packages-data.ts'
 import { releaseLinesMarkdown, supportTableMarkdown } from '../../scripts/lib/support-table.ts'
 import { packagesData } from './packages.ts'
@@ -34,7 +34,8 @@ export function docsTitle(): string {
  * ```
  */
 export function entryToMarkdown(entry: DocsEntry): string {
-  const docsUrl = (slug: string): string => absoluteUrl(context.site, pagePath(context.base, context.building, slug))
+  // Guides missing from this version (a newer add-on) link to the current line's copy.
+  const docsUrl = (slug: string): string => absoluteUrl(context.site, guidePath(context, slug))
   const pkg = packagesData.packages.find((candidate) => packageSlug(candidate) === entry.id)
   return toPlainMarkdown({
     title: entry.data.title,

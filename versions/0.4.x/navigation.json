@@ -105,6 +105,7 @@
         "events",
         "storage",
         "http-client",
+        "inspector",
         "localization",
         "mail",
         {
@@ -112,6 +113,7 @@
           "label": "Maintenance Mode"
         },
         "notifications",
+        "observability",
         {
           "slug": "optimization",
           "label": "Optimization"
@@ -206,7 +208,8 @@
         "crud-customising",
         "crud-slugs",
         "crud-search",
-        "charts"
+        "charts",
+        "dashboards"
       ]
     },
     {

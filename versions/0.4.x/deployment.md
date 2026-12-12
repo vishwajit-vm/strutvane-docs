@@ -170,6 +170,8 @@ The server protects itself from slow or greedy clients: headers must arrive with
 
 `/up` only tells you the process is alive. For a detailed health page that also checks the database and other services, add the `@strutvane/health` package (`node strut add health`); its page is protected, never public by default.
 
+To see how requests, queries and jobs behave over time, add `@strutvane/observability` (`node strut add observability`): it sends traces and metrics to any OpenTelemetry collector and can open a protected Prometheus endpoint. See [Observability](../observability/).
+
 ## Deploying as a Docker image
 
 Pick **Docker image** when the installer asks "Where will you deploy?". You get three committed files:
