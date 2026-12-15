@@ -12,7 +12,7 @@
 
 </div>
 
-**Live site:** https://strutvane-docs.vercel.app/ (redirects to the current version, `/docs/0.4.x/introduction/`)
+**Live site:** https://strutvane-docs.vercel.app/ (redirects to the current version, `/docs/0.5.x/introduction/`)
 
 **Mirror on GitHub Pages:** https://vishwajit-vm.github.io/strutvane-docs/ (the same build under `/strutvane-docs/`; the URL table below uses the Pages paths, and on Vercel the `/strutvane-docs` prefix is simply absent)
 
@@ -23,12 +23,13 @@ This repository is what Vercel and GitHub Pages build. The docs are **written in
 | URL | What it is |
 |---|---|
 | `/strutvane-docs/` and `/strutvane-docs/docs/` | Redirect to the current version's Introduction |
-| `/strutvane-docs/docs/0.4.x/{page}/` | Strutvane 0.4 (current) |
+| `/strutvane-docs/docs/0.5.x/{page}/` | Strutvane 0.5 (current) |
+| `/strutvane-docs/docs/0.4.x/{page}/` | Strutvane 0.4 (security fixes only, until 2027-06-13) |
 | `/strutvane-docs/docs/0.3.x/{page}/` | Strutvane 0.3 (security fixes only, until 2027-06-06) |
 | `/strutvane-docs/docs/0.2.x/{page}/` | Strutvane 0.2 (end of life: it shipped only pre-releases) |
 | `/strutvane-docs/docs/0.1.x/{page}/` | Strutvane 0.1 (end of life, with an "old version" banner) |
 | `/strutvane-docs/docs/latest/{page}/`, `/strutvane-docs/docs/{page}/` | Redirect to the same page in the current version |
-| `/strutvane-docs/docs/0.4.x/{page}.md`, `…/llms.txt`, `…/llms-full.txt` | Markdown exports for "Copy as Markdown" and AI tools |
+| `/strutvane-docs/docs/0.5.x/{page}.md`, `…/llms.txt`, `…/llms-full.txt` | Markdown exports for "Copy as Markdown" and AI tools |
 | `/strutvane-docs/versions.json` | The support table (which lines exist, which is current) |
 | Old v1 URLs such as `/strutvane-docs/getting-started/quick-start/` | Redirect to the matching 0.1.x page, or to the 0.1.x home when 0.1.x didn't keep that page ([`scripts/v1-redirects.mjs`](scripts/v1-redirects.mjs)) |
 
@@ -38,7 +39,7 @@ Every page has a version switcher at the top of the menu: it opens the same page
 
 | Branch | What it holds |
 |---|---|
-| `main` | The versioned site: site code, `versions.json`, and every version's pages in `versions/<branch>/` (`versions/0.4.x`, `versions/0.3.x`, `versions/0.2.x`, `versions/0.1.x`). Pushing to `main` deploys. |
+| `main` | The versioned site: site code, `versions.json`, and every version's pages in `versions/<branch>/` (`versions/0.5.x`, `versions/0.4.x`, `versions/0.3.x`, `versions/0.2.x`, `versions/0.1.x`). Pushing to `main` deploys. |
 | `0.1.x` | The original v1 site (the old unversioned Starlight site), frozen with its full history. Not deployed: its pages were imported into `versions/0.1.x` in the new format. |
 
 The design ([DESIGN.md](DESIGN.md), "How versions map to code branches") gives each docs line a branch and reads a **released** line's pages straight from that branch (`'0.2.x': { git: { ref: 'origin/0.2.x', path: 'content' } }` in `docs.sources.ts`). Each version is still built separately, under its own `/docs/<branch>/` path with its own search index, and the builds are merged into one site. Today **both versions build from `main`'s `versions/` folders** (the snapshot's `docs.sources.ts`, unchanged), because:
@@ -81,7 +82,7 @@ You need **Node.js 24+** and npm.
 
 ```bash
 npm ci
-npm run dev                      # live preview of the current version: http://localhost:4321/strutvane-docs/docs/0.4.x/introduction/
+npm run dev                      # live preview of the current version: http://localhost:4321/strutvane-docs/docs/0.5.x/introduction/
 npm run dev -- --version 0.1.x   # another version
 npm run build                    # every version → dist/, plus redirects (search, redirects and switching need this)
 npm run preview                  # serve dist/ like GitHub Pages: http://localhost:4321/strutvane-docs/

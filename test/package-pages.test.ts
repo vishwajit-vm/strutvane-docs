@@ -70,10 +70,14 @@ describe('package pages', () => {
       return statusBanner(entry).text
     }
     assert.equal(banner('auth'), 'Available')
-    assert.equal(banner('log-viewer'), 'In development')
+    // Since 0.5 no entry is in development (the log viewer shipped), so that wording is checked on a copy.
+    const auth = byId.get('auth')
+    assert.ok(auth)
+    assert.equal(statusBanner({ ...auth, status: 'in-development' }).text, 'In development')
+    assert.equal(banner('log-viewer'), 'Available')
     assert.equal(banner('redis'), 'Available')
-    assert.equal(banner('queue-dashboard'), 'Proposed: planned before 1.0')
-    assert.equal(banner('charts'), 'Proposed: planned for 1.0')
+    assert.equal(banner('agent-tools'), 'Proposed: planned before 1.0')
+    assert.equal(banner('files'), 'Proposed: planned for 1.0')
     assert.equal(banner('billing'), 'Proposed: planned for a later release (phase 6)')
     assert.equal(banner('design-glass'), 'Shelved')
     assert.equal(banner('core'), 'Retired: use @strutvane/framework/core instead')
