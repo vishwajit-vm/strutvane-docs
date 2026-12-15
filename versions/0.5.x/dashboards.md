@@ -80,6 +80,7 @@ Then grant its permission (`dashboards.sales`) to the roles that should see it.
 |---|---|
 | Widgets | `stat` (one number; with `dateField` and `periods` a rolling window, and `compare: true` adds the previous window), `trend` (one value per `hour`, `day`, `week` or `month`, every bucket included), `table` (the top `limit` groups of `groupBy`) |
 | Aggregates | `count()`, `sum(column)`, `avg(column)`, `min(column)`, `max(column)` |
+| Columns | `sum`, `avg`, `min` and `max` take a number column; `dateField` takes a `date` or `timestamp` column; a table's `groupBy` takes an enum, boolean, foreign id (`foreignId`), string or number column |
 | Periods | `<number><h, d, w, m or y>`, such as `24h`, `30d`, `12w`, `6m`, `1y`, in UTC; weeks start on Monday. The first one listed is the default |
 
 Column names come from your model's generated types, so a typo such as `sum('totl')` doesn't compile. Columns are checked again when the app boots: hidden and secret columns, ids and team columns can never be used.

@@ -87,12 +87,12 @@ The second one appears only for an account that had **never** been verified and 
 
 ## Resending the link
 
-A signed-in, unverified user asks for a fresh link (your "check your inbox" screen has a **Send it again** button):
+A signed-in, unverified user asks for a fresh link (your "check your inbox" screen has a **Send it again** button). The `-b`/`-c cookies.txt` options and the `xsrf` helper come from signing in with curl: see [Calling these routes from a terminal](../authentication/#calling-these-routes-from-a-terminal).
 
 ```bash
-curl -X POST http://localhost:3000/api/auth/email/verification-notification \
+curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/email/verification-notification \
   -H "Origin: http://localhost:3000" \
-  -H "Cookie: <your session cookie>"
+  -H "X-XSRF-TOKEN: $(xsrf)"
 ```
 
 **What you'll see:** one of two answers:

@@ -46,9 +46,90 @@ export const metrics: readonly Metric[] = [
 
 A metric fixes the model, the function and the groupings, so the browser can only name a metric and pick among the options you allowed. Every number is read through the query builder, so the team scope, soft deletes and the person's `<resource>.viewAny` row filter apply.
 
-:::caution[Not yet available]
-The chart widgets for the admin (`@strutvane/charts/react`) and `node strut charts:sync`. Until they arrive, your own page reads a metric's JSON and draws it with any chart library. See the package's README for the endpoint's answer.
+:::caution[0.1 is server-only]
+`@strutvane/charts` 0.1 computes numbers; it draws nothing. The chart widgets for the admin (`@strutvane/charts/react`) and `node strut charts:sync` aren't available yet. Until they arrive, your own page reads a metric's JSON (below) and draws it with any chart library.
 :::
+
+## Defining metrics
+
+Each metric is one `defineMetric({ … })` in the `metrics` list. These four cover the usual shapes; they read a `Post` model with `status` (an enum), `author_id` (a foreign id), `price` (a decimal) and `created_at`:
+
+```ts title="app/charts/metrics.ts"
+import { defineMetric, type Metric } from '@strutvane/charts/server'
+import { Post } from '../models/post.ts'
+import { User } from '../models/user.ts'
+
+export const metrics: readonly Metric[] = [
+  // New users per week (a date column, grouped by an interval)
+  defineMetric({
+    name: 'users.new',
+    label: 'New users',
+    model: User,
+    aggregate: 'count',
+    groupBy: { field: 'created_at', interval: 'week' },
+  }),
+  // How many posts are in each status (an enum column: one group per value)
+  defineMetric({ name: 'posts.by-status', label: 'Posts by status', model: Post, aggregate: 'count', groupBy: 'status' }),
+  // The 10 authors with the most posts (a foreign id column: the top N, the rest in "__other__")
+  defineMetric({ name: 'posts.by-author', label: 'Posts per author', model: Post, aggregate: 'count', groupBy: 'author_id', limit: 10 }),
+  // The sum of prices per month for the last 12 months, or per status when the page asks for it
+  defineMetric({
+    name: 'posts.price',
+    label: 'Price total',
+    model: Post,
+    aggregate: { fn: 'sum', field: 'price' },
+    groupBy: [{ field: 'created_at', interval: 'month' }, 'status'],
+    range: { last: 12, unit: 'month' },
+  }),
+]
+```
+
+The provider checks every metric against its model when the app starts, so a misspelled or unusable column stops the boot with the fix (see [Common mistakes](#common-mistakes)).
+
+### Which columns a metric can use
+
+| Part | Columns it accepts |
+|---|---|
+| `aggregate` | `'count'` (rows), or `{ fn: 'sum' \| 'avg' \| 'min' \| 'max', field }` on a number column (`integer`, `bigInteger`, `decimal`, `double`) |
+| `groupBy` | a **date** column (`date`, `timestamp`) with an `interval` of `day`, `week` or `month`; an **enum** or **boolean** column; a **foreign id** (`t.foreignId`, the top `limit` related records, 1 to 50, default 10). **String columns** can be a `groupBy` from charts **0.1.2**; in 0.1.1 they're refused. A list of options lets the page pick one with `?groupBy=`; the first is the default |
+| `splitBy` | an enum or boolean column: a second series per value (stacked bars) |
+| `dateField` | the date column `from` and `to` limit (default `created_at`) |
+| `filterable` | the columns a page may filter on with `filter[<column>][<op>]=…` |
+
+Never usable, in any part: the id, the team column (`tenant_id`), `deleted_at`, hidden and secret columns, and columns named like secrets. Text, JSON, slug and UUID columns have no meaningful total or grouping.
+
+### Reading a metric
+
+```bash
+curl -b cookies.txt "http://localhost:3000/api/_charts/metrics/posts.by-status"
+```
+
+(The cookies come from [signing in with curl](../authentication/#calling-these-routes-from-a-terminal); your own page's `fetch` sends them for you.)
+
+**What you'll see** (something like this):
+
+```json
+{
+  "data": [
+    { "key": "draft", "values": { "value": 13 } },
+    { "key": "published", "values": { "value": 22 } }
+  ],
+  "series": [{ "key": "value" }],
+  "meta": { "name": "posts.by-status", "label": "Posts by status", "fn": "count", "field": null, "groupBy": "status", "groupKind": "category", "interval": null, "splitBy": null, "dateField": "created_at", "from": "…", "to": "…", "timezone": "UTC", "minGroupSize": null, "suppressedCells": 0, "truncated": false }
+}
+```
+
+Each point has a `key` (a bucket start such as `2026-12-01`, an enum value, a related id, `__other__` for everything past the top N, or `__none__` for empty values) and one value per series. A page may narrow a metric, never widen it:
+
+| Parameter | Example | What it does |
+|---|---|---|
+| `from`, `to` | `?from=2026-01-01&to=2026-07-01` | The range in UTC (`to` excluded) |
+| `interval` | `?interval=day` | Another of the metric's intervals, for a date grouping |
+| `groupBy` | `?groupBy=status` | Another of the metric's `groupBy` options |
+| `limit` | `?limit=5` | A smaller top N (1 to 50) |
+| `filter` | `?filter[status][in]=draft,published` | Only on the metric's `filterable` columns |
+
+An unknown parameter is refused with `422`, never ignored, so a typo can't silently change a number. `GET /api/_charts/manifest` lists the metrics the signed-in person may read.
 
 Need stat cards and trends on a page in the admin today? [`@strutvane/dashboards`](../dashboards/) 0.2 has its own admin pages in a 0.5 app.
 

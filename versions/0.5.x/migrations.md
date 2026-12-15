@@ -545,7 +545,7 @@ Table, column and index names must be lower-case snake_case (letters, digits and
 
 ## Columns
 
-Every column method takes the column name first. Columns are **required** (`NOT NULL`) unless you add `.nullable()`.
+Every column method takes the column name first. Columns are **required** (`NOT NULL`) unless you add `.nullable()`. This is the full list of what you can write inside `schema.create` and `schema.table` in 0.5.
 
 | Method | Example | TypeScript type | Notes |
 |---|---|---|---|
@@ -567,6 +567,8 @@ Every column method takes the column name first. Columns are **required** (`NOT 
 | `t.json(name)` | `t.json('meta')` | `JsonValue` | Any JSON. Can't have a default. Give it a precise type with a [cast](../orm-casts/). |
 | `t.foreignId(name)` | `t.foreignId('author_id').constrained('users')` | `number` | Holds another table's `id`. See [Foreign keys](#foreign-keys). |
 | `t.foreignUuid(name)` | `t.foreignUuid('project_id').constrained()` | `string` | Holds another table's UUID key. |
+| `t.tenant(name = 'tenant_id')` | `t.tenant()` | `string` | The team column in an app with teams: a required UUID. See [Tenant columns](#tenant-columns). |
+| `t.string(name).primary()` | `t.string('code', 20).primary()` | `string` | A text primary key whose values your own code sets (lookup tables). The API never creates rows for it, so use `t.id()` or `t.uuid('id').primary()` for tables with screens. |
 | `t.timestamps()` | | `Date \| null` | Adds nullable `created_at` and `updated_at`, which Strutvane fills in on every create and update. |
 | `t.softDeletes()` | | `Date \| null` | Adds a nullable `deleted_at`. Deleting a row then hides it so it can be restored. See [Soft Deletes](../orm-soft-deletes/). |
 
@@ -590,6 +592,34 @@ How each type is stored, per engine:
 
 You never write these types yourself; the table is here so you know what you'll see in a database client like TablePlus or DBeaver. On MySQL and MariaDB, timestamps are `DATETIME(3)` holding UTC, not `TIMESTAMP`, so dates after 2038 work and the server's time zone never changes them.
 
+### If you've written migrations in another tool
+
+Many migration tools look alike, so your fingers may type a method that doesn't exist here. Two rules explain most of the differences: **every column is required unless you add `.nullable()`** (there's no `.notNullable()`, because that's the default), and **the column type is always the method name** (there's no `t.name()` or `t.email()`: a name or an email is a `t.string()`).
+
+| You might type | Write this instead | Why |
+|---|---|---|
+| `t.increments('id')`, `t.bigIncrements('id')` | `t.id()` | One auto-increment key method, always a 64-bit integer |
+| `t.name()`, `t.email()`, `t.title()` | `t.string('name')`, `t.string('email').unique()` | The method is the type; the column name is its first argument |
+| `t.string('name').notNullable()` | `t.string('name')` | Required is the default |
+| `t.string('subtitle')` for an optional value | `t.string('subtitle').nullable()` | Optional must be said out loud |
+| `t.integer('author_id').references('id').inTable('users')` | `t.foreignId('author_id').constrained('users')` | Only `foreignId` and `foreignUuid` can point at another table |
+| `.onDelete('CASCADE')`, `.onDelete('SET NULL')` | `.cascadeOnDelete()`, `.nullOnDelete()` | One method per rule, checked when you compile |
+| `t.timestamps(true, true)`, a `created_at` column with a "now" default | `t.timestamps()` | Strutvane fills `created_at` and `updated_at` itself |
+| `.defaultTo(value)` | `.default(value)` | The same idea; the value must match the column type, checked when you compile |
+| `t.float('price')`, `t.double('price')` for money | `t.decimal('price', 12, 2)` | Money needs exact numbers |
+| `.unsigned()`, `.useCurrent()`, `.after('name')` | (not available) | See [Not supported yet](#not-supported-yet) |
+| `t.uuid('id').primary().defaultTo(…)` | `t.uuid('id').primary()` | The framework makes the UUIDv7 itself |
+| `t.integer('tenant_id')` for a team column | `t.tenant()` | It also makes unique indexes and foreign keys per team |
+
+**What you'll see** if one slips through: your editor underlines it, `npm run typecheck` names it, and `migrate` stops before anything changes:
+
+```text
+error TS2339: Property 'increments' does not exist on type 'Blueprint'.
+error TS2551: Property 'notNullable' does not exist on type 'StringColumnBuilder'. Did you mean 'nullable'?
+error Replaying the migrations failed: t.increments is not a function
+  → Fix the migration and run the command again.
+```
+
 ### Column modifiers
 
 Chain these after a column:
@@ -602,7 +632,8 @@ Chain these after a column:
 | `.index()` | `t.string('sku').index()` | Faster lookups and sorting. Adds the index `<table>_<column>_index`. |
 | `.comment(text)` | `t.string('code').comment('Shown on invoices')` | A note stored with the column (MySQL and PostgreSQL). |
 | `.secret()` | `t.string('api_key_hint').secret()` | Never returned, searched, sorted or shown. See [Secret columns](#secret-columns). |
-| `.hidden()` | `t.decimal('cost_price', 12, 2).hidden()` | Left out of the API and the screens. |
+| `.hidden()` | `t.decimal('cost_price', 12, 2).hidden()` | Left out of the API and the screens, never filtered, sorted or searched. A request that sends it is refused (`422 unknown_field`), so set it from your own code. |
+| `.primary()` | `t.uuid('id').primary()` | Makes the column the primary key. Only on `t.uuid()` and `t.string()`; `t.id()` is a primary key already. |
 
 They combine in any order:
 

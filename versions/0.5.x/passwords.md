@@ -199,13 +199,13 @@ A rule builder for extra rules (for apps that are *required* to use composition 
 
 ## Changing a password from settings
 
-A signed-in user changes their password by sending their current one:
+A signed-in user changes their password by sending their current one. The `-b`/`-c cookies.txt` options and the `xsrf` helper come from signing in with curl: see [Calling these routes from a terminal](../authentication/#calling-these-routes-from-a-terminal).
 
 ```bash
-curl -i -X PUT http://localhost:3000/api/auth/user/password \
+curl -i -b cookies.txt -c cookies.txt -X PUT http://localhost:3000/api/auth/user/password \
   -H "Content-Type: application/json" \
   -H "Origin: http://localhost:3000" \
-  -H "Cookie: <your session cookie>" \
+  -H "X-XSRF-TOKEN: $(xsrf)" \
   -d '{"current":"a long sentence I can remember 42","password":"an even longer sentence I will remember 43"}'
 ```
 
@@ -243,10 +243,10 @@ content-type: application/problem+json
 Your UI asks for the password and confirms:
 
 ```bash
-curl -i -X POST http://localhost:3000/api/auth/user/confirm-password \
+curl -i -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/user/confirm-password \
   -H "Content-Type: application/json" \
   -H "Origin: http://localhost:3000" \
-  -H "Cookie: <your session cookie>" \
+  -H "X-XSRF-TOKEN: $(xsrf)" \
   -d '{"password":"a long sentence I can remember 42"}'
 ```
 

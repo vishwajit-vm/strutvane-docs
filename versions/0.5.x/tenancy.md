@@ -174,6 +174,87 @@ export default migration({
 })
 ```
 
+### Adding a table in a teams app
+
+In 0.5 the generators don't know about teams yet, so a new team table takes three small steps of your own. Here they are for `projects`.
+
+**1. Add `t.tenant()` to the migration.** `node strut make:migration create_projects_table --seeder` writes a table with only `t.id()` and `t.timestamps()`. Add the tenant column (and your own columns) before you run `migrate`:
+
+```ts title="database/migrations/2026_12_15_100806_create_projects_table.ts"
+import { migration } from '@strutvane/framework/schema'
+
+export default migration({
+  up(schema) {
+    schema.create('projects', (t) => {
+      t.id()
+      t.tenant()
+      t.string('name', 120)
+      t.enum('status', ['draft', 'active', 'done']).default('draft')
+      t.timestamps()
+    })
+  },
+  down(schema) {
+    schema.dropIfExists('projects')
+  },
+})
+```
+
+If you forget it, `migrate` still registers the API and the screen, but every query on the table is refused (`Refusing to run SQL on "projects": it has no "tenant_id" column and is not marked global`).
+
+**2. Write a policy that uses your team roles.** Until a table has a policy, only platform admins may use it, and a platform admin isn't a member of any team, so nobody can use a team table yet. `node strut make:policy Project` gives you a starting file that lets signed-in people list and view; add the rest with the team roles from `config/auth.ts` (`owner`, plus `member` with the default roles):
+
+```ts title="app/policies/project.policy.ts"
+import type { AuthUser } from '@strutvane/framework'
+import type { Project } from '../models/project.ts'
+
+/** Team roles from config/auth.ts: the team's owner, and the members they invite. */
+const inTeam = (user: AuthUser | null): boolean =>
+  user !== null && (user.roles.includes('owner') || user.roles.includes('member'))
+const isOwner = (user: AuthUser | null): boolean => user !== null && user.roles.includes('owner')
+
+export default class ProjectPolicy {
+  viewAny(user: AuthUser | null): boolean {
+    return inTeam(user)
+  }
+
+  view(user: AuthUser | null, _project: Project): boolean {
+    return inTeam(user)
+  }
+
+  viewScope(user: AuthUser | null): boolean {
+    return inTeam(user)
+  }
+
+  create(user: AuthUser | null): boolean {
+    return inTeam(user)
+  }
+
+  update(user: AuthUser | null, _project: Project): boolean {
+    return inTeam(user)
+  }
+
+  delete(user: AuthUser | null, _project: Project): boolean {
+    return isOwner(user)
+  }
+}
+```
+
+**What you'll see:** signed in with a current team, `POST /api/projects` with `{"name":"Apollo"}` answers `201`, and the new row's `tenant_id` is the current team. Without the policy, the same request answers `403 forbidden`. The policy decides who may act; the team scope still decides which rows they see. See [Authorization](../authorization/).
+
+**3. Seed it inside a team.** The seeder `--seeder` wrote creates rows through the model, and a team table needs a team. `migrate` runs it without one, so every `migrate` prints this warning (nothing breaks; the seeder's work is rolled back):
+
+```text
+warning: ProjectSeeder failed and was rolled back: "projects" is tenant-scoped, but no tenant is active. …
+```
+
+Run the seeder for one team instead, with the team's id:
+
+```bash
+node strut db:seed --class ProjectSeeder --tenant 3d6d7030-3737-4bcf-838f-96a949b4f90d
+```
+
+**What you'll see:** `✔ Seeded ProjectSeeder`, with the rows in that team. Run it once per team that should get sample data. To stop `migrate` from trying it without a team, take `ProjectSeeder` out of the list in `database/seeders/database.seeder.ts` (the `call([...])` line and its `import`).
+
 ### The tenant column's name
 
 It's `tenant_id` by default. Some apps prefer `team_id`; the whole app uses **one** name, set once in `config/tenancy.ts`, and passed to `t.tenant()`:
@@ -211,6 +292,8 @@ for (const team of await Team.all()) {
 **What you'll see:** each loop only counts that team's projects. Without `runWithTenant`, the first query stops with `tenant_required`.
 
 A queued job dispatched **during a request** remembers the team it was dispatched in, so it runs as that team without any help from you.
+
+A seeder gets its team from the command line: `node strut db:seed --class ProjectSeeder --tenant <team id>` runs it inside that team (step 3 of [Adding a table in a teams app](#adding-a-table-in-a-teams-app)).
 
 ### Work that really spans teams
 

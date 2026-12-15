@@ -27,6 +27,10 @@ npm run dev
 
 Leave `npm run dev` running, and open a **second terminal** in the `my-app` folder for the commands below. (With Docker, type the commands exactly the same way: `node strut` forwards them into the app container.)
 
+:::caution[Did you turn teams on?]
+This guide is for an app **without** teams (the installer's default). With teams on, each step needs a little more in 0.5: add `t.tenant()` to the migration yourself (step 2), write a policy that uses your team roles before anyone can use the API (step 5), and seed the table inside a team. [Adding a table in a teams app](../tenancy/#adding-a-table-in-a-teams-app) shows all three.
+:::
+
 ## Step 1: Make the migration
 
 A **migration** is a small file that describes one change to your database, like "create a posts table". Ask Strutvane to write one:

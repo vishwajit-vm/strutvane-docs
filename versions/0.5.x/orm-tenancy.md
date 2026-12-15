@@ -206,6 +206,8 @@ const { rows } = await defaultConnection().run(
 
 `runWithoutTenant(reason, () => …)` does the same for a whole block of code. Console commands, migrations and seeders already run that way.
 
+`runWithoutTenant` only lets **hand-written SQL** name tenant tables. Model and query-builder calls on a tenant table (`Project.create(…)`, `Project.query()…`, and factories, which create through the model) still need a tenant, even inside it: they stop with `tenant_required`. That's why a seeder for a tenant table fails when `migrate` or `node strut db:seed` runs it without a team. Run it for one team with `node strut db:seed --class ProjectSeeder --tenant <team id>`, or wrap its work in `runWithTenant(teamId, …)`. See [Adding a table in a teams app](../tenancy/#adding-a-table-in-a-teams-app).
+
 ## MySQL, SQLite and PostgreSQL
 
 | Protection | MySQL (default) | SQLite | PostgreSQL |
