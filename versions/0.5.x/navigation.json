@@ -23,6 +23,14 @@
           "slug": "docker",
           "label": "Docker"
         },
+        {
+          "slug": "docker-several-projects",
+          "label": "Several Projects (Docker)"
+        },
+        {
+          "slug": "docker-cleanup",
+          "label": "Cleaning Up Docker"
+        },
         "configuration",
         "structure",
         {

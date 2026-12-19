@@ -26,26 +26,29 @@ A few choices that make it fit business apps:
 A new app with the default answers (**email and password**) already has sign-in. Start the app and sign in as the first admin from the API:
 
 ```bash
-curl -i -X POST http://localhost:3000/api/auth/login \
+curl -i -c cookies.txt -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
   -H "Origin: http://localhost:3000" \
   -d '{"email":"admin@my-app.test","password":"the-password-the-installer-showed-you"}'
 ```
+
+Use the address from `APP_URL` in your `.env` (the installer picks another port, such as `3001`, when `3000` is taken). `-c cookies.txt` tells curl to keep the cookies in a file, the way a browser would.
 
 **What you'll see** (something like this):
 
 ```text
 HTTP/1.1 200 OK
 content-type: application/json
-set-cookie: strutvane_session=4kQ…; HttpOnly; SameSite=Lax; Path=/
+set-cookie: my_app_session=4kQ…; Path=/; HttpOnly; SameSite=Lax
+set-cookie: XSRF-TOKEN=Zp1…; Path=/; SameSite=Lax
 
 {"status":"signed-in"}
 ```
 
-The `strutvane_session` cookie is your **session**: a random id the browser sends with every later request, so the app knows it's you. On `https` the cookie is named `__Host-strutvane_session`, which a sibling subdomain can't set or overwrite. Ask who you are:
+The `my_app_session` cookie is your **session**: a random id the browser sends with every later request, so the app knows it's you. Its name comes from `SESSION_COOKIE` in `.env` (your app's name plus `_session`); on `https` it gets the `__Host-` prefix, which a sibling subdomain can't set or overwrite. The `XSRF-TOKEN` cookie is the [CSRF](../csrf/) token that requests which change something send back as a header (see [Calling these routes from a terminal](#calling-these-routes-from-a-terminal)). Ask who you are:
 
 ```bash
-curl http://localhost:3000/api/auth/user -H "Cookie: strutvane_session=<the value from set-cookie>"
+curl -b cookies.txt http://localhost:3000/api/auth/user
 ```
 
 **What you'll see:**
@@ -61,6 +64,23 @@ curl http://localhost:3000/api/auth/user -H "Cookie: strutvane_session=<the valu
 ```
 
 In a real app you rarely call these routes by hand: the sign-in screen in your React UI does it for you. If the installer **generated** the admin password, the admin must choose a new one before doing anything else (see [The first admin](#the-first-admin)).
+
+### Calling these routes from a terminal
+
+Every request below that **changes** something (any method but `GET`) with your session cookie needs two headers, which your React UI sends for you:
+
+- `Origin` with your app's address (`APP_URL`). Without it the auth routes answer `403 forbidden`.
+- `X-XSRF-TOKEN` with the value of the `XSRF-TOKEN` cookie. Without it the answer is `419 csrf_token_mismatch` ([CSRF](../csrf/)).
+
+With curl, keep the cookies from the sign-in above in `cookies.txt`, and define a small helper once per terminal that reads the token back out of that file:
+
+```bash
+xsrf() { awk '$6 == "XSRF-TOKEN" { print $7 }' cookies.txt; }
+```
+
+Then every example on this page sends `-b cookies.txt -c cookies.txt` (send the cookies, and save any new ones) and `-H "X-XSRF-TOKEN: $(xsrf)"`. The token changes whenever the session id changes (after 2FA, switching teams or impersonating), and `$(xsrf)` always reads the current one. In Windows PowerShell, use `Invoke-RestMethod` with a session variable instead, as shown in [API Tokens](../api-tokens/#the-smallest-example).
+
+Programs that aren't browsers usually shouldn't sign in like this at all: give them an [API token](../api-tokens/), which needs neither header.
 
 ## Choosing what you need at install time
 
@@ -201,7 +221,7 @@ Behind the scenes:
 To sign out:
 
 ```bash
-curl -X POST http://localhost:3000/api/auth/logout -H "Origin: http://localhost:3000" -H "Cookie: strutvane_session=<your session>"
+curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/logout -H "Origin: http://localhost:3000" -H "X-XSRF-TOKEN: $(xsrf)"
 ```
 
 **What you'll see:** `204 No Content`, and the cookie is cleared.
@@ -241,7 +261,7 @@ An **email link** (also called a magic link) signs someone in without a password
 **Step 1: ask for a link.**
 
 ```bash
-curl -X POST http://localhost:3000/api/auth/email-link \
+curl -c cookies.txt -X POST http://localhost:3000/api/auth/email-link \
   -H "Content-Type: application/json" \
   -H "Origin: http://localhost:3000" \
   -d '{"email":"ada@my-app.test"}'
@@ -258,10 +278,9 @@ You get this answer **even for an unknown email**, so it can't be used to find a
 **Step 2: use the link.** The link opens a page in your app, which confirms with a **POST** (mail scanners open links with GET to check them, and must not use up the link):
 
 ```bash
-curl -X POST http://localhost:3000/api/auth/email-link/<token> \
+curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/email-link/<token> \
   -H "Content-Type: application/json" \
   -H "Origin: http://localhost:3000" \
-  -H "Cookie: strutvane_link=<the cookie set in step 1>" \
   -d '{"remember":false}'
 ```
 
@@ -372,7 +391,7 @@ http://localhost:3000/api/auth/email/verify/42/9f2c1e7a0b4d6f8e1a3c5b7d9e0f2a4c6
 A signed-in user asks for a new link:
 
 ```bash
-curl -X POST http://localhost:3000/api/auth/email/verification-notification -H "Origin: http://localhost:3000" -H "Cookie: strutvane_session=<your session>"
+curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/email/verification-notification -H "Origin: http://localhost:3000" -H "X-XSRF-TOKEN: $(xsrf)"
 ```
 
 **What you'll see:** `{"status":"sent"}`, or `{"status":"already-verified"}`. Resending waits **60 seconds** between mails and allows **6 per hour**.
@@ -387,7 +406,7 @@ With email verification on, an unverified account can't sign in until the addres
 
 ```bash
 # Step 1: get a secret to scan
-curl -X POST http://localhost:3000/api/auth/user/two-factor-authentication -H "Origin: http://localhost:3000" -H "Cookie: strutvane_session=<your session>"
+curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/user/two-factor-authentication -H "Origin: http://localhost:3000" -H "X-XSRF-TOKEN: $(xsrf)"
 ```
 
 **What you'll see:**
@@ -400,8 +419,8 @@ Show `otpauthUri` as a QR code. Then prove the app works with a current code:
 
 ```bash
 # Step 2: confirm with a code from the app
-curl -X POST http://localhost:3000/api/auth/user/confirmed-two-factor-authentication \
-  -H "Content-Type: application/json" -H "Origin: http://localhost:3000" -H "Cookie: strutvane_session=<your session>" \
+curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/user/confirmed-two-factor-authentication \
+  -H "Content-Type: application/json" -H "Origin: http://localhost:3000" -H "X-XSRF-TOKEN: $(xsrf)" \
   -d '{"code":"123456"}'
 ```
 
@@ -416,8 +435,8 @@ A **recovery code** is a one-time backup for when the phone is lost. There are 1
 **Answering the challenge** at sign-in, after `two-factor-required`:
 
 ```bash
-curl -X POST http://localhost:3000/api/auth/two-factor-challenge \
-  -H "Content-Type: application/json" -H "Origin: http://localhost:3000" -H "Cookie: strutvane_session=<pending session>" \
+curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/two-factor-challenge \
+  -H "Content-Type: application/json" -H "Origin: http://localhost:3000" -H "X-XSRF-TOKEN: $(xsrf)" \
   -d '{"code":"123456","rememberDevice":true}'
 ```
 
@@ -448,7 +467,7 @@ Your own UI uses **cookie sessions**. The cookie holds a random id; the database
 Users see and end their own sessions:
 
 ```bash
-curl http://localhost:3000/api/auth/user/sessions -H "Cookie: strutvane_session=<your session>"
+curl -b cookies.txt http://localhost:3000/api/auth/user/sessions
 ```
 
 **What you'll see:**
@@ -479,8 +498,8 @@ content-type: application/problem+json
 Confirm, then retry:
 
 ```bash
-curl -X POST http://localhost:3000/api/auth/user/confirm-password \
-  -H "Content-Type: application/json" -H "Origin: http://localhost:3000" -H "Cookie: strutvane_session=<your session>" \
+curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/user/confirm-password \
+  -H "Content-Type: application/json" -H "Origin: http://localhost:3000" -H "X-XSRF-TOKEN: $(xsrf)" \
   -d '{"password":"correct horse battery staple"}'
 ```
 
@@ -493,8 +512,8 @@ curl -X POST http://localhost:3000/api/auth/user/confirm-password \
 **Create one** while signed in (it needs a recent [password confirmation](#confirming-the-password)):
 
 ```bash
-curl -X POST http://localhost:3000/api/auth/user/api-tokens \
-  -H "Content-Type: application/json" -H "Origin: http://localhost:3000" -H "Cookie: strutvane_session=<your session>" \
+curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/user/api-tokens \
+  -H "Content-Type: application/json" -H "Origin: http://localhost:3000" -H "X-XSRF-TOKEN: $(xsrf)" \
   -d '{"name":"CI deploy","abilities":["post.view","post.create"],"expiresInDays":90}'
 ```
 
@@ -503,7 +522,7 @@ curl -X POST http://localhost:3000/api/auth/user/api-tokens \
 ```json
 {
   "plainText": "svp_3fKq9ZbX0aLmN2pQrS7tUvWx4yZ1Ab2Cd3Ef5Gh6Ij7k9QxA1b",
-  "token": {"id":"t_01","name":"CI deploy","abilities":["post.view","post.create"],"createdAt":1763198521000,"lastUsedAt":null,"expiresAt":1770974521000}
+  "token": {"id":"0193a1d5-9c0a-7b21-8d4e-2f3a4b5c6d7e","name":"CI deploy","abilities":["post.view","post.create"],"createdAt":1763198521000,"lastUsedAt":null,"expiresAt":1770974521000}
 }
 ```
 
@@ -519,7 +538,7 @@ curl http://localhost:3000/api/posts -H "Authorization: Bearer svp_3fKq9ZbX0aLmN
 - **Abilities** are what the token may do: `post.view`, `post.*` or `*`. A token can only get abilities inside the app's allowed list (`tokens.abilities`, default `['*']`). A token with every ability (`*`, the default) acts as its user, and your [policies](../authorization/) still apply. A token limited to some abilities is refused on your app's own routes with `403 insufficient_token_ability` for now, until the framework's policy check can read abilities.
 - **Expiry:** 1 year by default (`tokens.defaultExpiryDays`), at most `tokens.maxExpiryDays`.
 - **A bearer request never falls back to the cookie**, and it skips the [CSRF](../csrf/) check, because browsers never attach bearer headers by themselves.
-- `GET /api/auth/user/api-tokens` lists tokens (never the secret); `DELETE /api/auth/user/api-tokens/t_01` revokes one. A password reset revokes them all.
+- `GET /api/auth/user/api-tokens` lists tokens (never the secret); `DELETE /api/auth/user/api-tokens/<id>` revokes one. A password reset revokes them all.
 - `lastUsedAt` is updated at most once a minute.
 
 More detail: [API Tokens](../api-tokens/).
@@ -528,35 +547,54 @@ More detail: [API Tokens](../api-tokens/).
 
 With `teams` on, each **team** is one customer company, and people see only their team's data ([tenancy](../tenancy/)). Every user has a **current team**; the framework feeds it into the ORM's tenant scope on every request.
 
-```bash
-# Create a team (you become its admin)
-curl -X POST http://localhost:3000/api/auth/teams -H "Content-Type: application/json" -H "Origin: http://localhost:3000" -H "Cookie: strutvane_session=<your session>" -d '{"name":"Acme"}'
+These examples use the cookies and the `xsrf` helper from [Calling these routes from a terminal](#calling-these-routes-from-a-terminal). Team ids are UUIDs: copy the `id` from the first answer.
 
-# Invite someone as a member
-curl -X POST http://localhost:3000/api/auth/teams/7/invitations -H "Content-Type: application/json" -H "Origin: http://localhost:3000" -H "Cookie: strutvane_session=<your session>" -d '{"email":"grace@example.com","role":"member"}'
+```bash
+# Create a team (you become its owner)
+curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/teams \
+  -H "Content-Type: application/json" -H "Origin: http://localhost:3000" -H "X-XSRF-TOKEN: $(xsrf)" \
+  -d '{"name":"Acme"}'
+
+# Invite someone as a member (use your team's id)
+curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/teams/3d6d7030-3737-4bcf-838f-96a949b4f90d/invitations \
+  -H "Content-Type: application/json" -H "Origin: http://localhost:3000" -H "X-XSRF-TOKEN: $(xsrf)" \
+  -d '{"email":"grace@example.com","role":"member"}'
 ```
 
-**What you'll see:**
+**What you'll see:** `200` for both:
 
 ```json
-{"id":"7","name":"Acme","role":"admin"}
-{"id":"inv_3","email":"grace@example.com","role":"member","expiresAt":1763803321000}
+{"id":"3d6d7030-3737-4bcf-838f-96a949b4f90d","name":"Acme","slug":null,"role":"owner"}
+{"id":"4cd0501a-51eb-41fd-b9e1-435b80de7a33","email":"grace@example.com","role":"member","expiresAt":1797934160973}
 ```
 
-- **Invitations** are mailed as a link to `/team-invitations/<token>`. They work once, last **7 days**, only for the invited email address, and only once that address is verified. The invitee accepts with `POST /team-invitations/accept` and `{"token":"…"}`. Inviting answers `202` with the same body for every address, so it can't be used to find out who already has an account.
-- **Roles** come from the preset chosen in question 10: `admin-member` (admin, member) or `admin-manager-member-viewer`. What each role may do is decided by your policies.
-- **A team always keeps at least one admin.** Removing or demoting the last one answers `409 last_admin`.
-- **Switching** (`POST /api/auth/teams/7/switch`) changes the current team and starts a new session id. Removing someone from a team takes effect on their very next request.
-- Team routes: `GET /api/auth/teams`, `GET /api/auth/teams/7/members`, `PUT /api/auth/teams/7/members/<user>` (change role), `DELETE /api/auth/teams/7/members/<user>`.
+- **Roles inside a team.** Whoever creates a team is its **`owner`**. The people they invite get one of your **team roles**: the roles in `config/auth.ts` with `scope: 'tenant'`, which are `member` with the installer's default preset, or `manager`, `member` and `viewer` with the four-role preset. `admin` is a **platform role** (it's held outside teams, for running the whole app), so it's never a team role: inviting someone as `admin` answers `422 validation_failed`. What each role may do is decided by your policies.
+- **Invitations** are mailed as a link to `/team-invitations/<token>` on your app's address. They work once, last **7 days**, only for the invited email address, and only once that address is verified. Inviting answers `200` with the same body for every address, so it can't be used to find out who already has an account.
+- **Accepting.** The full app has no screen for the invitation link yet in 0.5, so the invitee, signed in with the invited address, accepts through the API with the token from the link:
+
+  ```bash
+  curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/team-invitations/accept \
+    -H "Content-Type: application/json" -H "Origin: http://localhost:3000" -H "X-XSRF-TOKEN: $(xsrf)" \
+    -d '{"token":"<the token from the link>"}'
+  ```
+
+- **Pending invitations** can't be listed or withdrawn through the API yet in 0.5; an unused invitation simply expires after 7 days.
+- **A team always keeps at least one owner.** Removing or demoting the last one answers `409` with the title "A team needs at least one owner." (its `code` is still `last_admin`).
+- **Switching** (`POST /api/auth/teams/<team id>/switch`) changes the current team and starts a new session id, so the `XSRF-TOKEN` cookie changes too (`$(xsrf)` reads the new one). Removing someone from a team takes effect on their very next request.
+- Team routes: `GET /api/auth/teams`, `GET /api/auth/teams/<team id>/members`, `PUT /api/auth/teams/<team id>/members/<user id>` (change role, body `{"role":"member"}`), `DELETE /api/auth/teams/<team id>/members/<user id>`.
 
 Outsiders get `404`, never `403`, so team ids can't be probed.
+
+:::caution[A new table in a teams app]
+In 0.5, `node strut make:migration create_projects_table` writes a table without a tenant column, and a new table has no policy, so a team's owner and members get `403` on its API. Add `t.tenant()` to the migration and write a policy that uses your team roles: [Multi-tenancy](../tenancy/#adding-a-table-in-a-teams-app) shows both steps.
+:::
 
 ## Impersonation
 
 **Impersonation** lets a support person sign in as another user to see what they see. Turn on `impersonation`.
 
 ```bash
-curl -X POST http://localhost:3000/api/auth/impersonate/42 -H "Origin: http://localhost:3000" -H "Cookie: strutvane_session=<admin session>"
+curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/impersonate/42 -H "Origin: http://localhost:3000" -H "X-XSRF-TOKEN: $(xsrf)"
 ```
 
 **What you'll see:** `204 No Content` and a new session, signed in as user 42. `GET /api/auth/user` now shows `"impersonator": {"id":"1","name":"Admin","email":"admin@my-app.test"}`; your UI **must** show a banner with a "Leave" button when it's set.
@@ -820,7 +858,7 @@ features: { registration: true },
 **Fix:** revoke the old one and create a new one:
 
 ```bash
-curl -X DELETE http://localhost:3000/api/auth/user/api-tokens/t_01 -H "Origin: http://localhost:3000" -H "Cookie: strutvane_session=<your session>"
+curl -b cookies.txt -c cookies.txt -X DELETE http://localhost:3000/api/auth/user/api-tokens/<id> -H "Origin: http://localhost:3000" -H "X-XSRF-TOKEN: $(xsrf)"
 ```
 
 ### I'm locked out after a few wrong passwords
@@ -846,7 +884,7 @@ curl -X POST http://localhost:3000/api/auth/forgot-password -H "Content-Type: ap
 **Fix:** confirm first, then retry:
 
 ```bash
-curl -X POST http://localhost:3000/api/auth/user/confirm-password -H "Content-Type: application/json" -H "Origin: http://localhost:3000" -H "Cookie: strutvane_session=<your session>" -d '{"password":"your password"}'
+curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/user/confirm-password -H "Content-Type: application/json" -H "Origin: http://localhost:3000" -H "X-XSRF-TOKEN: $(xsrf)" -d '{"password":"your password"}'
 ```
 
 ### Requests from my script get 419
@@ -856,11 +894,26 @@ curl -X POST http://localhost:3000/api/auth/user/confirm-password -H "Content-Ty
 ```
 
 **Why:** a request that changes something, carries a session cookie and doesn't come from your own pages is refused by the [CSRF](../csrf/) check. Auth's routes give the same `419 csrf_token_mismatch` as every other route.
-**Fix:** send the `Origin` header matching `APP_URL` from browser-like clients, or use an API token from scripts:
+**Fix:** send the `XSRF-TOKEN` cookie's value back in an `X-XSRF-TOKEN` header, together with an `Origin` header matching `APP_URL` (see [Calling these routes from a terminal](#calling-these-routes-from-a-terminal)):
+
+```bash
+curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/logout -H "Origin: http://localhost:3000" -H "X-XSRF-TOKEN: $(xsrf)"
+```
+
+Or, for scripts, use an [API token](../api-tokens/), which needs neither header:
 
 ```bash
 curl http://localhost:3000/api/posts -H "Authorization: Bearer svp_…"
 ```
+
+### Requests from my script get 403 forbidden from `/api/auth/…`
+
+```text
+{"type":"about:blank","title":"You are not allowed to do this.","status":403,"code":"forbidden"}
+```
+
+**Why:** a request to an auth route that changes something (sign-in included) had no `Origin` header, or one that isn't your app's address.
+**Fix:** add `-H "Origin: http://localhost:3000"`, with the address from `APP_URL` in your `.env`.
 
 ### `auth:user:create` refuses my role
 

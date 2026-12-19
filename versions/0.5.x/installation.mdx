@@ -146,7 +146,7 @@ The installer only offers a package once it's published and works with your fram
 
 | # | Question | Choices (default **bold**) | Flag | Brings |
 |---|---|---|---|---|
-| 1 | ★ Project name / folder | the folder you typed | `--name my-app` (or the first word: `my-app`) | |
+| 1 | ★ Project name / folder | the folder you typed | the first word: `my-app` (`--name my-app` works too, but `--help` doesn't list it) | |
 | 2 | ★ What are you building? | **Full app (API + admin UI)**, API only | `--stack full\|api` | |
 | 3 | ★ Which design should your app use? (full app only) | **Crisp**, Vivid | `--design crisp\|vivid` | `@strutvane/design-crisp` or `@strutvane/design-vivid` |
 | 4 | Which React UI starter? (full app only) | **Admin screens from your models**, blank React app | `--ui admin\|blank` | `@strutvane/ui` |
@@ -164,13 +164,17 @@ A **design** is a package that gives the screens their look: colours, fonts, the
 | 9 | API access for other apps | **personal access tokens**, OAuth 2.1 server, none | `--api tokens\|oauth\|none` | `@strutvane/auth`, or `@strutvane/oauth-server` (after 1.0) |
 | 10 | Starting roles | **admin + member**, admin + manager + member + viewer | `--roles admin-member\|admin-manager-member-viewer` | |
 
-The flag used to be called `--auth`. That old name still works after `--`, but npm takes `--auth` for itself when it comes before `--`, so use `--sign-in`.
+The flag used to be called `--auth`. That old name still works after `--` (it isn't listed in `--help`), but npm takes `--auth` for itself when it comes before `--`, so use `--sign-in`.
 
 What the three sign-in modes mean:
 
 - **Email and password** is the classic sign-in. Password reset is always on, and the password tables are ordinary migrations in your app.
 - **Email link only** signs people in with a **magic link**: a link mailed to them that works once, for 15 minutes, and only in the browser that asked for it. Two-factor and passkeys still work on top.
-- **No sign-in** is for internal tools behind a company gateway. The generated API then **requires an API token** for every request, so nothing is open by default. The installer forces question 9 to tokens in this mode, and the Ready box tells you how to create one.
+- **No sign-in** is for internal tools behind a company gateway. The generated API then **requires an API token** for every request, so nothing is open by default, and the installer forces question 9 to tokens.
+
+:::caution[No sign-in can't be used yet in 0.5]
+With create-strutvane 0.5.2, an app made with `--sign-in none` has no way to create a token: `@strutvane/auth` (which stores tokens) isn't installed in this mode, no command creates one, and the Ready box says "no command creates one yet". Every API request answers `401`. Until this is fixed, choose **Email and password** and give programs their own [API tokens](../api-tokens/).
+:::
 
 **Public registration is off** by default: only accounts you invite (or create) can sign in until you turn it on. That's a security choice: an app that lets anyone register by accident is a common leak. See [Authentication](../authentication/).
 
@@ -333,7 +337,7 @@ Most of the other packages in that list aren't published yet; picking one is ref
 
 | # | Question | Choices (default **bold**) | Flag | Brings |
 |---|---|---|---|---|
-| 23 | Tests | **Vitest**, Vitest + Playwright browser tests, none | `--testing vitest\|vitest-playwright\|none` | `@strutvane/browser-testing` for Playwright (after 1.0) |
+| 23 | Tests | **Vitest**, none (Vitest + Playwright browser tests come later) | `--testing vitest\|none` | `@strutvane/browser-testing` for Playwright (after 1.0; `--testing vitest-playwright` is refused until then) |
 | 24 | ★ AI coding assistants (`AGENTS.md`, skills, local docs MCP) | **yes**, no | `--agents` / `--no-agents` | `@strutvane/agent-tools` (later) |
 | 25 | Git: a first commit, plus a GitHub Actions CI workflow | **git yes**, **CI yes** | `--git` / `--no-git`, `--ci-workflow` / `--no-ci-workflow` | |
 | 36 | Editor setup (VS Code settings, recommended extensions, format on save); optional **dev container** | **yes**; dev container **no** | `--editor`, `--dev-container` | |
@@ -393,12 +397,12 @@ Every question has a flag. Any question you don't answer with a flag is asked; w
 | Data | `--db mysql\|postgres\|sqlite` (mysql; postgres with teams) · `--docker` / `--no-docker` (Docker when it's installed and running) · `--db-host` · `--db-port` · `--db-name` · `--db-user` · `--db-socket` · `--db-sslmode` (prefer) · `--db-ssl-ca` · `--admin-email` (admin@&lt;name&gt;.test) · `--admin-password generate\|type` (generate) · `--sample-data` (yes for the admin starter) |
 | Infra | `--cache-store database\|redis` (database) · `--storage local\|s3` (local) · `--mailer later\|smtp\|resend\|postmark\|ses` (later) · `--locale` (en) · `--timezone` (this computer's) · `--currency` (USD) |
 | Features | `--features <ids>\|none` (none) · `--feature-option <id>.<question>=<value>` |
-| Quality and workflow | `--testing vitest\|vitest-playwright\|none` (vitest) · `--agents` (yes) · `--git` (yes) · `--ci-workflow` (yes) · `--editor` (yes) · `--dev-container` (no) |
-| Security, AI, UI, Ops | `--security-profile standard\|strict` (standard) · `--activity-log` (yes with teams) · `--ai` (no) · `--ai-provider anthropic\|openai\|google\|ollama` · `--mcp-server` (no) · `--ui-languages en,...` (en) · `--appearance system\|light\|dark` (system) · `--pwa` (no) · `--live-updates` (no) · `--monitoring none\|otel` (none) · `--deploy later\|node\|docker` (later) |
+| Quality and workflow | `--testing vitest\|none` (vitest) · `--agents` (yes) · `--git` (yes) · `--ci-workflow` (yes) · `--editor` (yes) · `--dev-container` (no) |
+| Security, AI, UI, Ops | `--security-profile standard\|strict` (standard) · `--activity-log` (not released yet: refused with its plan) · `--ai` (no) · `--ai-provider anthropic\|openai\|google\|ollama` · `--mcp-server` (no) · `--ui-languages en,...` (en) · `--appearance system\|light\|dark` (system) · `--pwa` (no) · `--live-updates` (no) · `--monitoring none\|otel` (none) · `--deploy later\|node\|docker` (later) |
 
 Yes/no flags also have a `--no-` form: `--no-git`, `--no-docker`, `--no-agents`.
 
-Two flags were renamed, because npm takes the old names for itself when they come before `--`: `--auth` is now `--sign-in`, and `--ci` is now `--ci-workflow`. The old names still work after `--`, with a one-line reminder. `npx create-strutvane@latest --help` prints every flag with its default, and lists the choices that aren't released yet.
+Two flags were renamed, because npm takes the old names for itself when they come before `--`: `--auth` is now `--sign-in`, and `--ci` is now `--ci-workflow`. The old names still work after `--`, with a one-line reminder, but `--help` lists only the new ones. `npx create-strutvane@latest --help` prints every flag with its default, and lists the choices that aren't released yet (in 0.5.2: `--sso`, `--api oauth`, `--storage s3`, `--testing vitest-playwright`, `--activity-log`, `--ai`, `--mcp-server` and `--live-updates`).
 
 **Secrets are never flags.** A flag ends up in your shell history and in CI logs. Secrets can be given through environment variables instead:
 
@@ -492,31 +496,39 @@ The installer does everything, with one progress line per step. Progress is save
 7. **Creates a git repository** with a first commit, but only after checking that `.env`, `.strutvane/local/`, `docker/`, SQLite files and `storage/` are git-ignored and not staged.
 8. **Offers to start the app** (question 37).
 
-**What you'll see** for `npm create strutvane@latest my-app -- --db sqlite --no-docker --yes` (recorded with create-strutvane 0.4.1; a 0.5 run prints its own version and may word a few lines differently; times and counts vary, and a real terminal also shows spinners):
+**What you'll see** for `npm create strutvane@latest my-app -- --db sqlite --no-docker --yes` (put together from create-strutvane 0.5.2 runs on 2026-12-15; times and counts vary, a real terminal also shows spinners, and the last line is shortened here):
 
 ```text
-Strutvane 0.4.1: new project
+Strutvane 0.5.2: new project
 
-✔ Files written (78 files in C:\Users\you\projects\my-app)  111ms
-✔ Secrets generated in .env (APP_KEY)  2ms
-✔ Ports checked (3000 free)  20ms
-✔ Dependencies installed with npm (added 133 packages)  1m 28s
-✔ SQLite database ready (database/database.sqlite)  2ms
-✔ Admin created: admin@my-app.test  7.3s
-✔ Git repository created (main, 1 commit)  177ms
+✔ Files written (78 files in C:\Users\you\projects\my-app)  212ms
+✔ Secrets generated in .env (APP_KEY)  3ms
+✔ Ports checked (3000 free)  30ms
+✔ Dependencies installed with npm (added 133 packages)  2m 19s
+✔ SQLite database ready (database/database.sqlite)  4ms
+✔ Admin created: admin@my-app.test  8.7s
+✔ Git repository created (main, 1 commit)  205ms
 
 ── Ready ───────────────────────────────────────────────────────
    App          http://localhost:3000
    Database     SQLite (database/database.sqlite)
    Design       crisp (@strutvane/design-crisp)
    Admin        admin@my-app.test
-   Password     not shown here. Set one with: node strut auth:user:password admin@my-app.test
+   Password     not printed (runs with --yes, in CI or without a terminal never print it). Set one with: node strut auth:user:password admin@my-app.test
 
    Every day:   cd my-app; npm run dev
    Commands:    node strut list
    Restyle:     resources/ui/theme.css, or switch: node strut design:use vivid
    Teammates:   npm run setup   (after git clone)
+
+   The same project without questions:
+   npm create strutvane@latest my-app -- --stack full --design crisp --ui admin --sign-in email … --yes
+────────────────────────────────────────────────────────────────
+
+Done. Next: cd my-app; npm run dev
 ```
+
+The "same project without questions" line repeats every answer as a flag (never a password), so you can make the same app again in a script.
 
 With Docker, the database step comes before the install and reads `Containers running and healthy (app, db, mailpit)`, and the Ready box adds a **Mail inbox** line. The Ready box changes with your answers in other ways too: no Mail inbox line without Docker, a "signs in with an emailed link" note for email-link sign-in, and an "every request needs an API token" line with no sign-in.
 
@@ -553,6 +565,8 @@ The scripts in `package.json`:
 | `npm run typecheck` | `node strut npm exec --no -- tsc --noEmit` | Check your TypeScript types (in the container, in Docker mode) |
 | `npm run build` | `node strut build` | A production build |
 | `npm start` | `node strut start` | Run the built app |
+
+`node strut setup` (and, in Docker mode, `node strut services:up`, `services:down`, `services:status` and `services:logs`) are handled by your project's own `strut.js`, before the framework's command line starts. That's why `node strut list` and `node strut help` don't show them, and why the `services:*` commands exist only in Docker mode.
 
 ## When something goes wrong
 
@@ -600,6 +614,30 @@ A password you typed in question 16 lives only in memory, so a **resumed** setup
 No setup progress on this computer: setting up from strutvane.json.
 Restored local files: .env
 ```
+
+:::caution[A fresh clone in the first day after an installer release]
+Your project's `.npmrc` makes npm wait a day before it installs a new release of a package (a guard against bad releases). With create-strutvane 0.5.2, `npm run setup` in a fresh clone doesn't get the exemption it should for the installer itself, so for about a day after each installer release it stops with:
+
+```text
+npm error notarget No matching version found for create-strutvane@0.5.2 with a date before 12/14/2026, 3:19:27 PM.
+```
+
+Until that's fixed, run setup once with the wait switched off for that command only.
+
+macOS / Linux (bash, zsh), or Git Bash on Windows:
+
+```bash
+npm_config_min_release_age=0 npm run setup
+```
+
+Windows PowerShell:
+
+```powershell
+$env:npm_config_min_release_age = '0'; npm run setup; Remove-Item Env:npm_config_min_release_age
+```
+
+The `.npmrc` itself stays as it is, so later installs keep the guard.
+:::
 
 ### Exit codes (for scripts and CI)
 

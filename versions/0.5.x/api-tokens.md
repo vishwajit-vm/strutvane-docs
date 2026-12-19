@@ -8,41 +8,90 @@ Your React UI signs in with a cookie session. But a nightly script, a mobile app
 In Strutvane, tokens are the `apiTokens` feature in `config/auth.ts`, part of `@strutvane/auth`. A new app has it on.
 
 :::tip[In short]
-A signed-in user creates a token with `POST /api/auth/user/api-tokens`, copies the `svp_…` secret once, and the program sends `Authorization: Bearer svp_…`.
-The token acts as its user, your policies still decide, and it expires after a year unless you choose sooner.
+A signed-in user confirms their password, then creates a token with `POST /api/auth/user/api-tokens`, copies the `svp_…` secret once, and the program sends `Authorization: Bearer svp_…`.
+The token acts as its user, your policies still decide, and it expires after a year unless you choose sooner. Requests with a token need no cookie and no CSRF header.
 :::
 
 ## The smallest example
 
-1. **Create a token** while signed in. Creating one needs a recent [password confirmation](../passwords/#confirming-the-password-before-sensitive-actions), because a token is a new, long-lived way into the account:
+There's no `node strut` command that creates a token in 0.5 (`node strut list` has none), so you create one over HTTP while you're **signed in**, and the first calls use your **session cookie** (the proof of sign-in the browser normally keeps for you). From a terminal, a request that uses the session cookie to change something needs three things, the same three your React UI sends without you noticing:
 
-   ```bash
-   curl -X POST http://localhost:3000/api/auth/user/api-tokens \
-     -H "Content-Type: application/json" \
-     -H "Origin: http://localhost:3000" \
-     -H "Cookie: <your session cookie>" \
-     -d '{"name":"Nightly export"}'
-   ```
+| What | Why |
+|---|---|
+| the session cookie | it says who you are |
+| an `Origin` header with your app's address (`APP_URL` in `.env`) | sign-in and the other auth routes refuse a change that doesn't say where it comes from |
+| an `X-XSRF-TOKEN` header holding the value of the `XSRF-TOKEN` cookie | the [CSRF](../csrf/) check: it proves the request comes from someone who can read your app's cookies, not from another website |
 
-   **What you'll see:**
+curl keeps both cookies for you in a file (`-c cookies.txt` saves them, `-b cookies.txt` sends them). Replace `http://localhost:3000` with the address in your `.env` (`APP_URL`), and the email and password with your own.
 
-   ```json
-   {
-     "plainText": "svp_3fKq9ZbX0aLmN2pQrS7tUvWx4yZ1Ab2Cd3Ef5Gh6Ij7k9QxA1b",
-     "token": {
-       "id": "0193a1d4-2b7e-7f10-8c3d-1e2f3a4b5c6d",
-       "name": "Nightly export",
-       "abilities": ["*"],
-       "createdAt": 1763198521000,
-       "lastUsedAt": null,
-       "expiresAt": 1794734521000
-     }
-   }
-   ```
+**macOS / Linux (bash, zsh), or Git Bash on Windows:**
 
-2. **Copy `plainText` now.** It's shown this one time. Only a digest (a one-way fingerprint) is stored, so nobody can show it again.
+```bash
+# 1. Sign in. curl saves the session cookie and the XSRF-TOKEN cookie in cookies.txt
+curl -c cookies.txt -X POST http://localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -H "Origin: http://localhost:3000" \
+  -d '{"email":"admin@my-app.test","password":"your password"}'
 
-3. **Use it** from the other program:
+# 2. A small helper that prints the XSRF-TOKEN value curl saved
+xsrf() { awk '$6 == "XSRF-TOKEN" { print $7 }' cookies.txt; }
+
+# 3. Confirm your password: a token is a new, long-lived way into your account
+curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/user/confirm-password \
+  -H "Content-Type: application/json" \
+  -H "Origin: http://localhost:3000" \
+  -H "X-XSRF-TOKEN: $(xsrf)" \
+  -d '{"password":"your password"}'
+
+# 4. Create the token
+curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/user/api-tokens \
+  -H "Content-Type: application/json" \
+  -H "Origin: http://localhost:3000" \
+  -H "X-XSRF-TOKEN: $(xsrf)" \
+  -d '{"name":"Nightly export"}'
+```
+
+**What you'll see:** step 1 answers `{"status":"signed-in"}`, step 3 answers `204 No Content` (an empty answer that means "done"), and step 4 answers `200` with the token:
+
+```json
+{
+  "plainText": "svp_3fKq9ZbX0aLmN2pQrS7tUvWx4yZ1Ab2Cd3Ef5Gh6Ij7k9QxA1b",
+  "token": {
+    "id": "0193a1d4-2b7e-7f10-8c3d-1e2f3a4b5c6d",
+    "name": "Nightly export",
+    "abilities": ["*"],
+    "createdAt": 1763198521000,
+    "lastUsedAt": null,
+    "expiresAt": 1794734521000
+  }
+}
+```
+
+**Windows PowerShell:** `Invoke-RestMethod` keeps the cookies in a session variable (`$s`), so you don't need a file:
+
+```powershell
+$base = 'http://localhost:3000'
+# 1. Sign in; the cookies go into $s
+Invoke-RestMethod -Method Post "$base/api/auth/login" -ContentType 'application/json' -Headers @{ Origin = $base } `
+  -Body (@{ email = 'admin@my-app.test'; password = 'your password' } | ConvertTo-Json) -SessionVariable s
+# 2. A small helper that returns the XSRF-TOKEN value
+function Get-Xsrf { ($s.Cookies.GetCookies($base) | Where-Object Name -eq 'XSRF-TOKEN').Value }
+# 3. Confirm your password
+Invoke-RestMethod -Method Post "$base/api/auth/user/confirm-password" -ContentType 'application/json' -WebSession $s `
+  -Headers @{ Origin = $base; 'X-XSRF-TOKEN' = (Get-Xsrf) } -Body (@{ password = 'your password' } | ConvertTo-Json)
+# 4. Create the token and show the secret
+$created = Invoke-RestMethod -Method Post "$base/api/auth/user/api-tokens" -ContentType 'application/json' -WebSession $s `
+  -Headers @{ Origin = $base; 'X-XSRF-TOKEN' = (Get-Xsrf) } -Body (@{ name = 'Nightly export' } | ConvertTo-Json)
+$created.plainText
+```
+
+**What you'll see:** `signed-in`, then nothing for the confirmation, then the `svp_…` secret.
+
+Now:
+
+1. **Copy `plainText` now.** It's shown this one time. Only a digest (a one-way fingerprint) is stored, so nobody can show it again.
+
+2. **Use it** from the other program. A token request needs no cookie, no `Origin` and no `X-XSRF-TOKEN`:
 
    ```bash
    curl http://localhost:3000/api/posts -H "Authorization: Bearer svp_3fKq9ZbX0aLmN2pQrS7tUvWx4yZ1Ab2Cd3Ef5Gh6Ij7k9QxA1b"
@@ -50,7 +99,19 @@ The token acts as its user, your policies still decide, and it expires after a y
 
    **What you'll see:** the same posts list the user would see in the browser, filtered by your [policies](../authorization/).
 
+3. **Check a token** at any time: `GET /api/auth/api/me` with the same header answers who it acts as and what it may do:
+
+   ```bash
+   curl http://localhost:3000/api/auth/api/me -H "Authorization: Bearer svp_3fKq9ZbX0aLmN2pQrS7tUvWx4yZ1Ab2Cd3Ef5Gh6Ij7k9QxA1b"
+   ```
+
+   **What you'll see:** `{"id":"1","abilities":["*"]}`. (`GET /api/auth/user` is for browser sessions and answers `401` to a token.)
+
 With no `abilities` given, the token gets every ability (`["*"]`), and that's the kind of token that works on your app's routes today (see [Abilities](#abilities-what-a-token-may-do)).
+
+:::caution[Tokens in an app with teams (0.5)]
+In an app with [teams](../tenancy/), a token acts **outside any team**: it can't pick one, and the `X-Tenant-Id` header is ignored for it. So routes on team data (tables with `t.tenant()`) answer `403` to a token, even for the team's owner: `forbidden` on a list or a write, `tenant_required` on a single record. Routes on shared tables and your own routes without team data work. Until tokens can belong to a team, call team data from a signed-in session.
+:::
 
 ## What a token looks like
 
@@ -81,8 +142,8 @@ An **ability** is a short name for one kind of action: `post.view`, `post.create
 You can create a narrower token:
 
 ```bash
-curl -X POST http://localhost:3000/api/auth/user/api-tokens \
-  -H "Content-Type: application/json" -H "Origin: http://localhost:3000" -H "Cookie: <your session cookie>" \
+curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/user/api-tokens \
+  -H "Content-Type: application/json" -H "Origin: http://localhost:3000" -H "X-XSRF-TOKEN: $(xsrf)" \
   -d '{"name":"CI deploy","abilities":["post.view","post.create"],"expiresInDays":90}'
 ```
 
@@ -136,7 +197,7 @@ Abilities use dots, never colons.
 List your tokens (the secret is never included):
 
 ```bash
-curl http://localhost:3000/api/auth/user/api-tokens -H "Cookie: <your session cookie>"
+curl -b cookies.txt http://localhost:3000/api/auth/user/api-tokens
 ```
 
 **What you'll see:**
@@ -153,8 +214,8 @@ curl http://localhost:3000/api/auth/user/api-tokens -H "Cookie: <your session co
 Revoke one:
 
 ```bash
-curl -i -X DELETE http://localhost:3000/api/auth/user/api-tokens/0193a1d5-9c0a-7b21-8d4e-2f3a4b5c6d7e \
-  -H "Origin: http://localhost:3000" -H "Cookie: <your session cookie>"
+curl -i -b cookies.txt -c cookies.txt -X DELETE http://localhost:3000/api/auth/user/api-tokens/0193a1d5-9c0a-7b21-8d4e-2f3a4b5c6d7e \
+  -H "Origin: http://localhost:3000" -H "X-XSRF-TOKEN: $(xsrf)"
 ```
 
 **What you'll see:** `204 No Content`. The next request with that token gets `401`. Someone else's token id answers exactly like an unknown one, `404 not_found`, so ids can't be probed.
@@ -256,18 +317,49 @@ Tokens behave the same. In Docker mode the app answers on the same `http://local
 **Fix:** revoke it and create a new one:
 
 ```bash
-curl -X DELETE http://localhost:3000/api/auth/user/api-tokens/<id> -H "Origin: http://localhost:3000" -H "Cookie: <your session cookie>"
+curl -b cookies.txt -c cookies.txt -X DELETE http://localhost:3000/api/auth/user/api-tokens/<id> -H "Origin: http://localhost:3000" -H "X-XSRF-TOKEN: $(xsrf)"
 ```
+
+### Creating a token answers 419
+
+```text
+{"type":"https://strutvane.dev/errors/csrf-token-mismatch","title":"Page expired","status":419,"code":"csrf_token_mismatch","detail":"This request could not be verified as coming from this site. Reload the page and try again."}
+```
+
+**Why:** the request carried the session cookie but no `X-XSRF-TOKEN` header (or an old one). Every request that changes something with a session cookie needs it.
+
+**Fix:** send the `XSRF-TOKEN` cookie's value back as a header, as in [the smallest example](#the-smallest-example): `-b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $(xsrf)"`. Read it again with `$(xsrf)` on every call, because it changes when the session changes (after switching teams, for example).
+
+### Creating a token answers 403 forbidden
+
+```text
+{"type":"about:blank","title":"You are not allowed to do this.","status":403,"code":"forbidden"}
+```
+
+**Why:** the request to an auth route had no `Origin` header, or one that isn't your app's address. Sign-in and the other auth routes refuse such changes.
+
+**Fix:** add `-H "Origin: http://localhost:3000"`, with the address from `APP_URL` in your `.env`.
 
 ### Creating a token answers 423
 
 ```text
-{"status":423,"code":"password_confirmation_required","title":"Confirm your password to continue."}
+{"type":"about:blank","title":"Confirm your password to continue.","status":423,"code":"password_confirmation_required"}
 ```
 
-**Why:** creating a token needs a recent password confirmation.
+**Why:** creating a token needs a recent password confirmation (in the last 3 hours).
 
-**Fix:** confirm with `POST /api/auth/user/confirm-password`, then create the token again. See [Password Reset](../passwords/#confirming-the-password-before-sensitive-actions).
+**Fix:** confirm with `POST /api/auth/user/confirm-password` (step 3 of [the smallest example](#the-smallest-example)), then create the token again. See [Password Reset](../passwords/#confirming-the-password-before-sensitive-actions).
+
+### My token gets 403 forbidden or tenant_required
+
+```text
+{"type":"https://strutvane.dev/errors/forbidden","title":"Not allowed","status":403,"code":"forbidden","detail":"You don't have permission to do this."}
+{"type":"https://strutvane.dev/errors/tenant-required","title":"Workspace required","status":403,"code":"tenant_required","detail":"Select a workspace (tenant) before doing this."}
+```
+
+**Why:** your app has teams, and the route reads team data. In 0.5 a token acts outside any team (see [the caution above](#the-smallest-example)).
+
+**Fix:** call team data from a signed-in session, or keep the script on routes that don't read team data.
 
 ### My script suddenly gets 401
 
