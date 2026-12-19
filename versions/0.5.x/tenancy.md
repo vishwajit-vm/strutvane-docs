@@ -201,7 +201,7 @@ export default migration({
 
 If you forget it, `migrate` still registers the API and the screen, but every query on the table is refused (`Refusing to run SQL on "projects": it has no "tenant_id" column and is not marked global`).
 
-**2. Write a policy that uses your team roles.** Until a table has a policy, only platform admins may use it, and a platform admin isn't a member of any team, so nobody can use a team table yet. `node strut make:policy Project` gives you a starting file that lets signed-in people list and view; add the rest with the team roles from `config/auth.ts` (`owner`, plus `member` with the default roles):
+**2. Write a policy that uses your team roles.** Until a table has a policy, only platform admins may use it, and a platform admin isn't a member of any team, so nobody can use a team table yet. Write `app/policies/project.policy.ts` with the team roles from `config/auth.ts` (`owner`, plus `member` with the default roles). (`node strut make:policy Project` also writes a deny-by-default starting file, but its default rules name the `viewer`, `member` and `admin` roles, and `admin` is never a team role, so this hand-written class is the shorter way in 0.5.)
 
 ```ts title="app/policies/project.policy.ts"
 import type { AuthUser } from '@strutvane/framework'

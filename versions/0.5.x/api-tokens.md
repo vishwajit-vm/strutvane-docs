@@ -14,7 +14,7 @@ The token acts as its user, your policies still decide, and it expires after a y
 
 ## The smallest example
 
-You create a token while you're **signed in**, so the first calls use your **session cookie** (the proof of sign-in the browser normally keeps for you). From a terminal, a request that uses the session cookie to change something needs three things, the same three your React UI sends without you noticing:
+There's no `node strut` command that creates a token in 0.5 (`node strut list` has none), so you create one over HTTP while you're **signed in**, and the first calls use your **session cookie** (the proof of sign-in the browser normally keeps for you). From a terminal, a request that uses the session cookie to change something needs three things, the same three your React UI sends without you noticing:
 
 | What | Why |
 |---|---|
@@ -110,7 +110,7 @@ Now:
 With no `abilities` given, the token gets every ability (`["*"]`), and that's the kind of token that works on your app's routes today (see [Abilities](#abilities-what-a-token-may-do)).
 
 :::caution[Tokens in an app with teams (0.5)]
-In an app with [teams](../tenancy/), a token acts **outside any team**: it can't pick one, and the `X-Tenant-Id` header is ignored for it. So routes on team data (tables with `t.tenant()`) answer `403 tenant_required` to a token, even for the team's owner. Routes on shared tables and your own routes without team data work. Until tokens can belong to a team, call team data from a signed-in session.
+In an app with [teams](../tenancy/), a token acts **outside any team**: it can't pick one, and the `X-Tenant-Id` header is ignored for it. So routes on team data (tables with `t.tenant()`) answer `403` to a token, even for the team's owner: `forbidden` on a list or a write, `tenant_required` on a single record. Routes on shared tables and your own routes without team data work. Until tokens can belong to a team, call team data from a signed-in session.
 :::
 
 ## What a token looks like
@@ -350,9 +350,10 @@ curl -b cookies.txt -c cookies.txt -X DELETE http://localhost:3000/api/auth/user
 
 **Fix:** confirm with `POST /api/auth/user/confirm-password` (step 3 of [the smallest example](#the-smallest-example)), then create the token again. See [Password Reset](../passwords/#confirming-the-password-before-sensitive-actions).
 
-### My token gets 403 tenant_required
+### My token gets 403 forbidden or tenant_required
 
 ```text
+{"type":"https://strutvane.dev/errors/forbidden","title":"Not allowed","status":403,"code":"forbidden","detail":"You don't have permission to do this."}
 {"type":"https://strutvane.dev/errors/tenant-required","title":"Workspace required","status":403,"code":"tenant_required","detail":"Select a workspace (tenant) before doing this."}
 ```
 
