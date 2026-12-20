@@ -36,7 +36,7 @@
  * the hub's `.gitignore` has a rule this repo's `.gitignore` lacks.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -330,12 +330,23 @@ function checkGitignore(hubIgnore) {
 /**
  * Removes a folder left empty by a deleted page, then its empty parents, up to the repo root.
  * Why: a stale empty `src/content/docs/` would still look like content to Astro tools.
+ *
+ * It just tries `rmdir`, which only ever removes an EMPTY folder, and stops at the first one that
+ * isn't empty or is already gone. Checking first (exists? empty?) and then removing would race
+ * with anything writing there in between.
  * @param {string} folder
  */
 function pruneEmptyFolders(folder) {
   let current = folder
-  while (current !== root && !relative(root, current).startsWith('..') && existsSync(current) && readdirSync(current).length === 0) {
-    rmdirSync(current)
+  while (current !== root && !relative(root, current).startsWith('..')) {
+    try {
+      rmdirSync(current)
+    } catch (error) {
+      const code = error instanceof Error && 'code' in error ? error.code : undefined
+      // ENOTEMPTY (EEXIST on some systems): something still lives there. ENOENT: already gone.
+      if (code === 'ENOTEMPTY' || code === 'EEXIST' || code === 'ENOENT') return
+      throw error
+    }
     current = dirname(current)
   }
 }

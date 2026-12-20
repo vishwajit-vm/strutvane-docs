@@ -10,6 +10,7 @@ Updated 2026-12-20. Fixes strutvane-docs#25 (the sync deleted this file on every
 - The script only runs when executed (same guard as `vercel-build.mjs`), so the tests can import the list.
 - `scripts/sync-from-hub.test.mjs` (repo-owned, CI runs `node --test "scripts/*.test.mjs"`): builds a throwaway hub and docs repo and runs the real script. It checks that a sync leaves every repo-owned file byte-identical while still importing and pruning pages, that a dry run reports each one as kept and changes no byte, that every repo-owned path (and case/trailing-dot spellings) shipped by the hub is refused with nothing written, and `isRepoOwned` itself.
 - README and CLAUDE.md describe the list, `--dry-run` and the refusal.
+- CodeQL `js/file-system-race` (PR #26): the test's tree reader took the entry type from a `stat` before reading; it now uses the directory listing's own types. `pruneEmptyFolders` in the script checked "exists and empty" and then removed the folder; it now just tries `rmdir` (which only removes empty folders) and stops on ENOTEMPTY/EEXIST/ENOENT. New tests: the emptied folder goes, a folder still holding a file stays.
 
 ## Next
 

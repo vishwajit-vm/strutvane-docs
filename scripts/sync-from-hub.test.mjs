@@ -5,7 +5,7 @@
 // The script then runs as a real command against them, the way `npm run sync` runs it.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { after, before, beforeEach, describe, test } from 'node:test'
@@ -82,10 +82,11 @@ function readTree(folder) {
   /** @type {Map<string, Buffer>} */
   const files = new Map()
   const walk = (/** @type {string} */ dir) => {
-    for (const name of readdirSync(dir)) {
-      const path = join(dir, name)
-      if (name === '.git') continue
-      if (statSync(path).isDirectory()) walk(path)
+    // The entry type comes from the listing itself: no separate stat before the read.
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name)
+      if (entry.name === '.git') continue
+      if (entry.isDirectory()) walk(path)
       else files.set(relative(folder, path).split('\\').join('/'), readFileSync(path))
     }
   }
@@ -169,6 +170,8 @@ describe('sync-from-hub keeps the files this repo owns', () => {
     }
     // The ordinary import still works around them.
     assert.equal(existsSync(join(docs, 'versions/0.4.x/removed-in-hub.mdx')), false)
+    // The folder the deleted page leaves empty goes too; its parent, still holding 0.5.x, stays.
+    assert.equal(existsSync(join(docs, 'versions/0.4.x')), false)
     assert.equal(readFileSync(join(docs, 'DESIGN.md'), 'utf8'), HUB_FILES['README.md'])
     assert.equal(readFileSync(join(docs, 'versions/0.5.x/index.mdx'), 'utf8'), HUB_FILES['versions/0.5.x/index.mdx'])
     assert.equal(JSON.parse(readFileSync(join(docs, 'hub-snapshot.json'), 'utf8')).commit, ref)
@@ -177,6 +180,14 @@ describe('sync-from-hub keeps the files this repo owns', () => {
     // No owned file shows up as modified or deleted.
     const changed = git(docs, ['status', '--porcelain', '--', ...MUST_KEEP])
     assert.equal(changed, '')
+  })
+
+  test('a folder that still holds a file after a page is removed is kept, with that file', () => {
+    writeFileSync(join(docs, 'versions/0.4.x/notes.txt'), 'untracked, not ours to delete\n')
+    const result = runSync(docs, ['--hub', hub, '--ref', ref, '--allow-dirty'])
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(existsSync(join(docs, 'versions/0.4.x/removed-in-hub.mdx')), false)
+    assert.equal(readFileSync(join(docs, 'versions/0.4.x/notes.txt'), 'utf8'), 'untracked, not ours to delete\n')
   })
 
   test('a dry run reports every repo-owned file as kept and writes nothing', () => {
