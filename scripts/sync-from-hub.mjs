@@ -10,6 +10,7 @@
  * npm run sync                                   # hub at ../.. (the local workspace layout), ref HEAD
  * node scripts/sync-from-hub.mjs --hub ../strutvane --ref origin/main
  * node scripts/sync-from-hub.mjs --allow-dirty   # don't insist on a clean working tree here
+ * node scripts/sync-from-hub.mjs --dry-run       # print what would change, and what is kept; write nothing
  * ```
  *
  * Why read from git instead of copying the folder: several writers edit the hub's working tree
@@ -19,22 +20,25 @@
  * What it does, in order (it stops, before writing anything, on the first problem):
  * 1. Reads every file of the spike folder at `--ref` from the hub.
  * 2. Deletes every tracked file here that the snapshot no longer has (pages removed in the hub
- *    disappear from the site), except the files this repo owns ({@link REPO_OWNED}).
+ *    disappear from the site), except the files this repo owns ({@link REPO_OWNED}), which it
+ *    leaves byte-identical and lists as kept.
  * 3. Writes the snapshot. The hub's `README.md` becomes `DESIGN.md` (this repo has its own README).
  * 4. Applies this repo's few, checked adjustments ({@link adjust}): package name and scripts,
  *    and "Edit this page" links pointing at the hub (where pages are really edited).
  * 5. Records the imported hub commit in `hub-snapshot.json`.
+ * With `--dry-run` it stops after the checks and prints what steps 2–5 would do.
  *
  * Failure scenarios, all fail closed: the hub isn't a git repo or the ref doesn't exist; the
  * folder is missing or empty at that ref; the snapshot holds a symlink, submodule or a path
- * escaping this repo; this repo has uncommitted changes (they would be mixed into the import);
+ * escaping this repo; the snapshot ships a file at a path this repo owns (see {@link REPO_OWNED});
+ * this repo has uncommitted changes (they would be mixed into the import);
  * an adjustment's anchor text is gone from the hub's files (the hub changed: update {@link adjust});
  * the hub's `.gitignore` has a rule this repo's `.gitignore` lacks.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 /** The docs site's folder inside the hub repository. */
 const SPIKE_PATH = 'spikes/15-versioned-docs-site'
@@ -43,29 +47,61 @@ const SPIKE_PATH = 'spikes/15-versioned-docs-site'
 const HUB_URL = 'https://github.com/vishwajit-vm/strutvane'
 
 /**
- * Files this repo owns. The import never writes or deletes them.
- * `.gitignore` is owned here because ours also keeps secrets and Docker files out (ADR-0006);
- * the import checks that it still contains every rule of the hub's `.gitignore`.
+ * Files this repo owns: the ONE list of what the import keeps. It never writes, overwrites or
+ * deletes them, so each stays byte-identical across a sync, and a dry run lists them as kept.
+ *
+ * Why a fixed list: everything else here is a copy of the hub, so a file the hub doesn't have is
+ * stale and gets deleted. That rule once deleted this repo's `NEXT.md` on every sync
+ * (strutvane-docs#25). Files that are written HERE, by people or sessions working in this repo,
+ * or synced from strutvane-tooling, have to be named so the import leaves them alone.
+ *
+ * The hub must never ship a file at one of these paths: the import stops with an error instead of
+ * skipping it, because a silent skip would hide that the hub and this repo now disagree about who
+ * owns the file. The one exception is `.gitignore` ({@link HUB_GITIGNORE}).
  */
-const REPO_OWNED = [
+export const REPO_OWNED = Object.freeze([
+  // Repo memory, written by sessions working in this repo (hub HANDOFF.md §4 step 6a): the branch's
+  // progress, the R1–R9 release gates and the project memory for Claude Code.
+  'NEXT.md',
+  'RELEASE-READINESS.md',
+  'CLAUDE.md',
+  // This repo's own front page, licence and trademark policy (decision #136).
   'README.md',
   'LICENSE',
-  // The trademark policy (decision #136) belongs to this repo, like LICENSE.
   'TRADEMARKS.md',
-  'CLAUDE.md',
+  // Ours also keeps secrets and Docker files out (ADR-0006); the import checks that it still
+  // contains every rule of the hub's `.gitignore`.
   '.gitignore',
+  // Synced from strutvane-tooling (its manifest, profile `site`).
   '.gitattributes',
   '.editorconfig',
-  'hub-snapshot.json',
+  // The import itself, its tests and the v1 redirects (old v1 URLs → their 0.1.x pages).
   'scripts/sync-from-hub.mjs',
+  'scripts/sync-from-hub.test.mjs',
   'scripts/v1-redirects.mjs',
   // The Vercel deploy (README "Deploy on Vercel"): config, build wrapper and its test.
   'vercel.json',
   'scripts/vercel-build.mjs',
   'scripts/vercel-build.test.mjs',
-]
-/** Folders this repo owns (synced from strutvane-tooling or specific to this repo). */
-const REPO_OWNED_DIRS = ['.claude/', '.github/']
+])
+
+/**
+ * Folders this repo owns, under the same rules as {@link REPO_OWNED}: `.claude/` and
+ * `.github/dependabot.yml` are synced from strutvane-tooling; the workflows are this repo's deploy.
+ */
+export const REPO_OWNED_DIRS = Object.freeze(['.claude/', '.github/'])
+
+/**
+ * The one hub file at a repo-owned path that is allowed: the hub's `.gitignore` is read, checked
+ * against ours ({@link checkGitignore}) and then dropped from the snapshot, never copied.
+ */
+const HUB_GITIGNORE = '.gitignore'
+
+/**
+ * The record of the imported hub commit. Not in {@link REPO_OWNED}, because every sync rewrites
+ * it; but, like a repo-owned file, the hub must never ship it and the import never deletes it.
+ */
+const SNAPSHOT_RECORD = 'hub-snapshot.json'
 
 /** Snapshot files that land under another name here. */
 const RENAMED = new Map([['README.md', 'DESIGN.md']])
@@ -80,9 +116,30 @@ class SyncError extends Error {
   }
 }
 
-/** @param {string} path */
-function isRepoOwned(path) {
-  return REPO_OWNED.includes(path) || REPO_OWNED_DIRS.some((dir) => path.startsWith(dir))
+/**
+ * The form of a path that the file systems we run on treat as the same file: case-insensitive
+ * (Windows, macOS) and, on Windows, with trailing dots and spaces dropped from each name. Why: a
+ * hub file named `next.md` or `NEXT.md.` would land on top of `NEXT.md` there.
+ * @param {string} path
+ */
+function sameFileKey(path) {
+  return path
+    .split('/')
+    .map((name) => name.replace(/[. ]+$/, '').toLowerCase())
+    .join('/')
+}
+
+const OWNED_KEYS = new Set(REPO_OWNED.map(sameFileKey))
+const OWNED_DIR_KEYS = REPO_OWNED_DIRS.map((dir) => `${sameFileKey(dir.replace(/\/$/, ''))}/`)
+
+/**
+ * Whether this repo owns `path` ({@link REPO_OWNED}, {@link REPO_OWNED_DIRS}), compared the way
+ * the file system compares names ({@link sameFileKey}).
+ * @param {string} path
+ */
+export function isRepoOwned(path) {
+  const key = sameFileKey(path)
+  return OWNED_KEYS.has(key) || OWNED_DIR_KEYS.some((dir) => key.startsWith(dir))
 }
 
 /**
@@ -99,7 +156,7 @@ function git(cwd, args, input) {
 
 /** @param {string[]} argv */
 function parseArgs(argv) {
-  const options = { hub: resolve(root, '..', '..'), ref: 'HEAD', allowDirty: false }
+  const options = { hub: resolve(root, '..', '..'), ref: 'HEAD', allowDirty: false, dryRun: false }
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
     const value = () => {
@@ -111,7 +168,8 @@ function parseArgs(argv) {
     if (arg === '--hub') options.hub = resolve(value())
     else if (arg === '--ref') options.ref = value()
     else if (arg === '--allow-dirty') options.allowDirty = true
-    else throw new SyncError(`Unknown option: ${arg}`, 'Options: --hub <path>, --ref <git ref>, --allow-dirty')
+    else if (arg === '--dry-run') options.dryRun = true
+    else throw new SyncError(`Unknown option: ${arg}`, 'Options: --hub <path>, --ref <git ref>, --allow-dirty, --dry-run')
   }
   if (options.ref.startsWith('-')) throw new SyncError(`Refusing the ref "${options.ref}".`, 'Use a branch, tag or commit, like HEAD or origin/main.')
   return options
@@ -164,7 +222,8 @@ function readSnapshot(hub, ref) {
 }
 
 /**
- * Where a snapshot file lands here, or `undefined` when this repo owns that path.
+ * Where a snapshot file lands here. Fails when that path is one this repo owns or the snapshot
+ * record: the hub must not ship those, and skipping them silently would hide the conflict.
  * @param {string} path
  */
 function targetOf(path) {
@@ -172,7 +231,14 @@ function targetOf(path) {
   if (isAbsolute(target) || normalize(target).split(sep).includes('..')) {
     throw new SyncError(`The snapshot has an unsafe path: ${path}`, 'Rename the file in the hub.')
   }
-  return isRepoOwned(target) ? undefined : target
+  if (isRepoOwned(target) || sameFileKey(target) === sameFileKey(SNAPSHOT_RECORD)) {
+    const where = target === path ? target : `${path} (imported as ${target})`
+    throw new SyncError(
+      `The hub ships ${SPIKE_PATH}/${where}, but this repo owns ${target}; importing it would overwrite this repo's copy.`,
+      `Remove or rename that file in the hub (it belongs here, not there). If this repo should stop owning it, take it off REPO_OWNED in scripts/sync-from-hub.mjs first.`,
+    )
+  }
+  return target
 }
 
 /**
@@ -264,43 +330,72 @@ function checkGitignore(hubIgnore) {
 /**
  * Removes a folder left empty by a deleted page, then its empty parents, up to the repo root.
  * Why: a stale empty `src/content/docs/` would still look like content to Astro tools.
+ *
+ * It just tries `rmdir`, which only ever removes an EMPTY folder, and stops at the first one that
+ * isn't empty or is already gone. Checking first (exists? empty?) and then removing would race
+ * with anything writing there in between.
  * @param {string} folder
  */
 function pruneEmptyFolders(folder) {
   let current = folder
-  while (current !== root && !relative(root, current).startsWith('..') && existsSync(current) && readdirSync(current).length === 0) {
-    rmdirSync(current)
+  while (current !== root && !relative(root, current).startsWith('..')) {
+    try {
+      rmdirSync(current)
+    } catch (error) {
+      const code = error instanceof Error && 'code' in error ? error.code : undefined
+      // ENOTEMPTY (EEXIST on some systems): something still lives there. ENOENT: already gone.
+      if (code === 'ENOTEMPTY' || code === 'EEXIST' || code === 'ENOENT') return
+      throw error
+    }
     current = dirname(current)
   }
+}
+
+/**
+ * The repo-owned files present here (tracked, or on disk though untracked), sorted: what a sync
+ * keeps untouched.
+ * @param {readonly string[]} tracked
+ */
+function keptFiles(tracked) {
+  const kept = new Set(tracked.filter((path) => isRepoOwned(path)))
+  for (const path of REPO_OWNED) if (existsSync(join(root, path))) kept.add(path)
+  return [...kept].sort()
 }
 
 function main() {
   const options = parseArgs(process.argv.slice(2))
   if (resolve(options.hub) === root) throw new SyncError('--hub points at this repo.', 'Point it at the hub (the strutvane repository).')
 
-  if (!options.allowDirty) {
+  // A dry run writes nothing, so uncommitted changes can't be mixed into anything.
+  if (!options.allowDirty && !options.dryRun) {
     const status = git(root, ['status', '--porcelain']).toString().trim()
     if (status !== '') throw new SyncError('This repo has uncommitted changes; they would be mixed into the import.', 'Commit or stash them, or pass --allow-dirty.')
   }
 
   const snapshot = readSnapshot(options.hub, options.ref)
-  checkGitignore(snapshot.files.get('.gitignore'))
+  checkGitignore(snapshot.files.get(HUB_GITIGNORE))
+  snapshot.files.delete(HUB_GITIGNORE)
   adjust(snapshot.files)
 
   /** @type {Map<string, Buffer>} */
   const writes = new Map()
-  for (const [path, content] of snapshot.files) {
-    const target = targetOf(path)
-    if (target !== undefined) writes.set(target, content)
+  for (const [path, content] of snapshot.files) writes.set(targetOf(path), content)
+
+  const tracked = git(root, ['ls-files', '-z']).toString('utf8').split('\0').filter((path) => path !== '')
+  const kept = keptFiles(tracked)
+  const stale = tracked.filter((path) => !isRepoOwned(path) && path !== SNAPSHOT_RECORD && !writes.has(path))
+  const from = `${SPIKE_PATH} at ${snapshot.commit.slice(0, 12)} (${snapshot.committedAt})`
+
+  if (options.dryRun) {
+    console.log(`Dry run: nothing was written. A sync would import ${writes.size} files from ${from} and remove ${stale.length} stale file(s)${stale.length > 0 ? ':' : '.'}`)
+    for (const path of stale) console.log(`  remove ${path}`)
+    console.log(`Kept (owned by this repo, never written or deleted): ${kept.join(', ')}`)
+    return
   }
 
   // Everything is validated; only now touch the files.
-  const tracked = git(root, ['ls-files', '-z']).toString('utf8').split('\0').filter((path) => path !== '')
-  let removed = 0
-  for (const path of tracked) {
-    if (isRepoOwned(path) || writes.has(path)) continue
+  for (const path of stale) {
     rmSync(join(root, path), { force: true })
-    removed += 1
     pruneEmptyFolders(dirname(join(root, path)))
   }
   for (const [path, content] of writes) {
@@ -316,20 +411,24 @@ function main() {
     committedAt: snapshot.committedAt,
     note: 'The last hub commit that changed the docs folder, imported by scripts/sync-from-hub.mjs. Do not edit by hand.',
   }
-  writeFileSync(join(root, 'hub-snapshot.json'), `${JSON.stringify(record, null, 2)}\n`)
+  writeFileSync(join(root, SNAPSHOT_RECORD), `${JSON.stringify(record, null, 2)}\n`)
 
-  console.log(`✔ Imported ${writes.size} files from ${SPIKE_PATH} at ${snapshot.commit.slice(0, 12)} (${snapshot.committedAt}); removed ${removed} stale file(s).`)
+  console.log(`✔ Imported ${writes.size} files from ${from}; removed ${stale.length} stale file(s).`)
+  console.log(`  Kept (owned by this repo, never written or deleted): ${kept.join(', ')}`)
   console.log('  Next: npm ci && npm run verify, then review `git status`, commit (git commit -s) and push main.')
   if (existsSync(join(root, 'dist'))) console.log('  (dist/ holds an older build; npm run verify rebuilds it.)')
 }
 
-try {
-  main()
-} catch (error) {
-  if (error instanceof SyncError) {
-    process.stderr.write(`✘ ${error.message}\n  ${error.hint}\n`)
-    process.exitCode = 1
-  } else {
-    throw error
+// Runs only as a command; the tests import the lists above without starting a sync.
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    main()
+  } catch (error) {
+    if (error instanceof SyncError) {
+      process.stderr.write(`✘ ${error.message}\n  ${error.hint}\n`)
+      process.exitCode = 1
+    } else {
+      throw error
+    }
   }
 }

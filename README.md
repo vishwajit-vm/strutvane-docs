@@ -65,14 +65,14 @@ git commit -s -m "docs: sync from hub <short sha>"
 git push origin main    # deploys
 ```
 
-[`scripts/sync-from-hub.mjs`](scripts/sync-from-hub.mjs) options: `--hub <path>` (default `../..`), `--ref <git ref>` (default `HEAD`; for example `origin/main` to publish only what is pushed), `--allow-dirty`. It reads files from a commit with `git ls-tree` and `git cat-file`, so writers' uncommitted work in the hub is never published, and the hub's working tree is never touched. It:
+[`scripts/sync-from-hub.mjs`](scripts/sync-from-hub.mjs) options: `--hub <path>` (default `../..`), `--ref <git ref>` (default `HEAD`; for example `origin/main` to publish only what is pushed), `--allow-dirty`, `--dry-run` (print what would be removed and which files are kept; write nothing). It reads files from a commit with `git ls-tree` and `git cat-file`, so writers' uncommitted work in the hub is never published, and the hub's working tree is never touched. It:
 
 - deletes files the hub removed and writes the rest (the hub's `README.md` becomes `DESIGN.md`);
-- never touches the files this repo owns: `README.md`, `LICENSE`, `CLAUDE.md`, `.gitignore`, `.gitattributes`, `.editorconfig`, `.claude/`, `.github/` and its own two scripts;
+- never writes or deletes the files this repo owns (`REPO_OWNED` in the script, the one list): its memory `NEXT.md`, `RELEASE-READINESS.md` and `CLAUDE.md`, `README.md`, `LICENSE`, `TRADEMARKS.md`, `.gitignore`, `.gitattributes`, `.editorconfig`, `.claude/`, `.github/`, the Vercel files and its own scripts and tests, and lists them as kept;
 - applies four checked adjustments: the package name and licence in `package.json` and `package-lock.json`, `build` also running `scripts/v1-redirects.mjs`, and "Edit this page" links opening the page in the hub (where it's really edited) instead of a `0.2.x` branch here that doesn't exist yet, with the built-site test that pins that link updated to match;
 - records the imported hub commit in `hub-snapshot.json`.
 
-It stops before writing anything if the hub ref or folder is missing, a file isn't a regular file, this repo has uncommitted changes, an adjustment's anchor text has changed in the hub, or our `.gitignore` lacks one of the hub's rules.
+It stops before writing anything if the hub ref or folder is missing, a file isn't a regular file, the hub ships a file at a path this repo owns (compared the way Windows and macOS compare names), this repo has uncommitted changes, an adjustment's anchor text has changed in the hub, or our `.gitignore` lacks one of the hub's rules.
 
 **Don't edit pages, site code or dependencies here:** the next sync overwrites them. Change them in the hub. (Dependabot PRs for npm packages belong in the hub too.)
 
