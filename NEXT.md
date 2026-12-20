@@ -1,21 +1,20 @@
-# NEXT.md: branch `docs/0.5.7` (strutvane-docs)
+# NEXT.md: branch `fix/sync-keeps-repo-files` (strutvane-docs)
 
-Updated 2026-12-20.
+Updated 2026-12-20. Fixes strutvane-docs#25 (the sync deleted this file on every run).
 
 ## Done
 
-- Pages written in the hub (`spikes/15-versioned-docs-site`, hub branch `docs/site-0.5.7`) and synced here with `node scripts/sync-from-hub.mjs --hub ../hub-docs-057 --ref docs/site-0.5.7`. (The sync removes this file; re-create it after each sync.)
-- 0.5.x pages updated for framework 0.5.5, 0.5.6 and 0.5.7, auth 0.5.3 and 0.5.4 and create-strutvane 0.5.3 and 0.5.4. On npm `latest` on 2026-12-20: framework 0.5.7 (gitHead 6e21c65), auth 0.5.4 (gitHead bf16657), create-strutvane 0.5.4. Re-synced from hub 2126538 after 0.5.7 / auth 0.5.4 went live (staged note removed, version lines updated).
-- Pages: tenancy, orm-tenancy, seeding, migrations, database, authorization, authentication, api-tokens, audit, installation, docker, docker-several-projects, docker-cleanup, errors, routing, deployment, configuration, security, cli-reference, crud, releases, upgrade.
-
-## Not verified by a live run
-
-- Outputs were taken from the source strings of fw-057 (6e21c65), auth-054 and inst-flags, not from a running app. Ids, dates and paths in examples are illustrative.
+- `scripts/sync-from-hub.mjs`: `REPO_OWNED` is the one list of files the import never writes or deletes. It now names the repo memory (`NEXT.md`, `RELEASE-READINESS.md`, `CLAUDE.md`) and the new test file, and each group says why it is there. `hub-snapshot.json` is handled on its own: the sync rewrites it, but never deletes it and refuses it from the hub.
+- If the hub ever ships a file at a repo-owned path (or in `.claude/` / `.github/`), the sync stops with an error that names the file and says how to fix it. Before, it skipped the file without a word. Names are compared the way Windows and macOS compare them (case, trailing dots and spaces), so `next.md` can't land on `NEXT.md`. The hub's `.gitignore` is still checked and never copied; its `README.md` is still imported as `DESIGN.md`.
+- `--dry-run`: prints what a sync would remove and lists every repo-owned file as kept; writes nothing (so it works on a dirty tree too). A real sync also prints the kept list.
+- The script only runs when executed (same guard as `vercel-build.mjs`), so the tests can import the list.
+- `scripts/sync-from-hub.test.mjs` (repo-owned, CI runs `node --test "scripts/*.test.mjs"`): builds a throwaway hub and docs repo and runs the real script. It checks that a sync leaves every repo-owned file byte-identical while still importing and pruning pages, that a dry run reports each one as kept and changes no byte, that every repo-owned path (and case/trailing-dot spellings) shipped by the hub is refused with nothing written, and `isRepoOwned` itself.
+- README and CLAUDE.md describe the list, `--dry-run` and the refusal.
 
 ## Next
 
-- Coordinator: review, merge the hub PR first, then this PR.
+- Coordinator: review, gate, merge. After the merge, a real `npm run sync -- --dry-run` against the hub should list `NEXT.md` under "Kept".
 
 ## How to verify
 
-`npm ci && npm run verify` (build of every version, link check, type check, tests).
+`npm ci && npm run verify`, then `node --test "scripts/*.test.mjs"`.
