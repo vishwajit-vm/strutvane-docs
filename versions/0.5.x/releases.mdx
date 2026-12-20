@@ -30,7 +30,7 @@ This table is generated from the project's one support table (`versions.json`) e
 
 0.5 is the **admin and numbers** release, released on 2026-12-13. The admin learns to manage many-to-many links and to show pages that add-ons bring, and the query builder learns to add up and group numbers in the database. If your app is on 0.4, read the [upgrade guide](../upgrade/) first. For most apps it's a version bump plus one `node strut migrate`.
 
-On npm today, all **available**: [`@strutvane/framework`](../packages/catalogue/#pkg-framework) 0.5.6, [`@strutvane/auth`](../packages/catalogue/#pkg-auth) 0.5.3, [`@strutvane/ui`](../packages/catalogue/#pkg-ui) 0.5.0, the designs [`@strutvane/design-crisp`](../packages/catalogue/#pkg-design-crisp) and [`@strutvane/design-vivid`](../packages/catalogue/#pkg-design-vivid) 0.5.0, and the installer [`create-strutvane`](../packages/catalogue/#pkg-create-strutvane) 0.5.4 (checked on 2026-12-20; framework 0.5.7 and auth 0.5.4 are next). A new app gets all of them:
+On npm today, all **available**: [`@strutvane/framework`](../packages/catalogue/#pkg-framework) 0.5.7, [`@strutvane/auth`](../packages/catalogue/#pkg-auth) 0.5.4, [`@strutvane/ui`](../packages/catalogue/#pkg-ui) 0.5.0, the designs [`@strutvane/design-crisp`](../packages/catalogue/#pkg-design-crisp) and [`@strutvane/design-vivid`](../packages/catalogue/#pkg-design-vivid) 0.5.0, and the installer [`create-strutvane`](../packages/catalogue/#pkg-create-strutvane) 0.5.4 (checked on 2026-12-20). A new app gets all of them:
 
 ```bash
 npm create strutvane@latest my-app
@@ -111,10 +111,6 @@ These are **Not yet available**: taking aggregate columns, groups or buckets fro
 ## Fixes in the 0.5 line
 
 These patch releases fixed the 0.5 line. Inside a line nothing breaks, so `npm update` picks them up.
-
-:::note[Releases on their way]
-Framework 0.5.7 and auth 0.5.4 are built and waiting to be published. Until they're on npm, `npm view @strutvane/framework version` shows 0.5.6 and `npm view @strutvane/auth version` shows 0.5.3; the items marked "from 0.5.7" or "from auth 0.5.4" on these pages need them.
-:::
 
 ### framework 0.5.7
 
