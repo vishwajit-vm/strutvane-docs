@@ -388,7 +388,7 @@ It checks:
 |---|---|
 | `debug` | ✖ `APP_DEBUG=true` with `APP_ENV=production` |
 | `app-key` | ✖ `APP_KEY` is missing, shorter than 32 bytes or malformed |
-| `https` | ✖ the production `APP_URL` isn't HTTPS |
+| `https` | ✖ the production `APP_URL` isn't HTTPS (since framework 0.5.7 with the same text `node strut start` logs; `APP_REQUIRE_HTTPS=true` makes the app refuse to start) |
 | `cookies` | ✖ production cookies can't be `Secure` (because `APP_URL` is plain HTTP) |
 | `boot` | ✖ the app refuses to start (CORS `*` with credentials, unsafe headers, bad hosts, …) |
 | `csp` | ! the CSP is off, or scripts are allowed through `'unsafe-inline'`, `'unsafe-eval'`, `*`, `http:`, `https:` or `data:` |

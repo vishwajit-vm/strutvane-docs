@@ -222,6 +222,7 @@ STRUT_GID=1000
 
 - `DB_PORT` is the port **inside** Docker's network; `FORWARD_DB_PORT` is the one on your computer. A database GUI on your computer connects to `127.0.0.1:FORWARD_DB_PORT`.
 - `DB_ROOT_PASSWORD` is the database image's administrator password. It's generated and your app never uses it.
+- `COMPOSE_PROJECT_NAME` is the project's Docker name. Since create-strutvane 0.5.3 a new project's name is the folder name plus a random code (`my-app-3fa91c`), so two projects with the same folder name never share containers or data; this page shortens it to `my-app`. See [Several Projects on One Computer](../docker-several-projects/).
 - `STRUT_UID` and `STRUT_GID` are the user the app container runs as (see [Platform notes](#platform-notes)).
 - Every password is generated into `.env` only, never into `.env.example`, and never on a command line. See [Configuration](../configuration/) for every other key.
 
@@ -405,22 +406,14 @@ COMPOSE_PROJECT_NAME is missing in .env. Run: npm run setup
 npm run setup
 ```
 
-### `services:up` says a port is already allocated
+### The app opens on another port than before
 
 ```text
-Error response from daemon: ... Bind for 127.0.0.1:3306 failed: port is already allocated
+Port 3000 (app) is in use by another program, so this project now uses 3001: saved as APP_PORT=3001, APP_URL=http://localhost:3001 in .env.
 ```
 
-**Why:** something else (often a MySQL installed on your computer, or another project's containers) uses that port. The installer moves ports only while it runs; afterwards the ports in `.env` stay as they are. (This is Docker's message, so the exact wording depends on your Docker version.)
-**Fix:** pick a free port in `.env`, then start again:
-
-```ini title=".env"
-FORWARD_DB_PORT=3307
-```
-
-```bash
-node strut services:up
-```
+**Why:** something else (often a MySQL installed on your computer, or another project's containers) held that port when the project started. Since create-strutvane 0.5.3, `node strut services:up`, `npm run dev` and `npm start` move a taken port to the next free one and save it in `.env`, instead of failing with Docker's "port is already allocated". (A project created with an earlier installer still shows Docker's error: pick a free port in `.env`, such as `FORWARD_DB_PORT=3307`, and start again.)
+**Fix:** open the address the start printed. To get the old port back, stop the other program and set the port in `.env` again.
 
 ### I ran `npm install` on my computer and the app can't find the package
 
@@ -446,7 +439,7 @@ npm run setup
 ## Next steps
 
 - [Installation](../installation/): the Docker question and everything else the installer asks.
-- [Several Projects on One Computer](../docker-several-projects/) and [Cleaning Up Docker Data](../docker-cleanup/): more than one app, and freeing disk space (full guides with create-strutvane 0.5.3).
+- [Several Projects on One Computer](../docker-several-projects/) and [Cleaning Up Docker Data](../docker-cleanup/): more than one app, and freeing disk space.
 - [Configuration](../configuration/): every `.env` key.
 - [CLI Reference](../cli-reference/): every `node strut` command.
 - [Deployment](../deployment/): taking the app to production.

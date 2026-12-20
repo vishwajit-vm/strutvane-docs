@@ -208,11 +208,14 @@ The installer writes the keys your answers need. `.env.example` lists every key 
 | `APP_PREVIOUS_KEYS` | Old keys kept by `node strut key:rotate`, comma-separated, so existing cookies and encrypted values still open. | empty |
 | `APP_DEBUG` | `true` shows detailed error pages, in `local`/`testing` only. With `APP_ENV=production`, `APP_DEBUG=true` stops the app from starting unless you pass `--force-debug`, and even then the debug page stays off. | `true` (`.env.example`: `false`) |
 | `APP_URL` | The address people use to reach the app. An `https://` address makes the session and `XSRF-TOKEN` cookies `Secure` and turns on HSTS in production. | `http://localhost:3000` |
+| `APP_REQUIRE_HTTPS` | Optional (since framework 0.5.7). `true` makes the app refuse to start in production when `APP_URL` isn't `https://`, instead of only logging it. Unset, empty, `false`, `0`, `no` or `off` is off; any other value is on. | empty (off) |
 | `APP_PORT` | The port `node strut dev` and `node strut start` listen on. The installer picks the next free one if 3000 is taken. | `3000` |
 | `APP_LOCALE`, `APP_TIMEZONE`, `APP_CURRENCY` | Default language, time zone and currency. Dates are stored in UTC either way. | your answers (`en`, `UTC`, `USD`) |
 | `TRUST_PROXY` | How many proxies (a load balancer, a CDN) sit in front of the app, from `0` to `32`. Only their `X-Forwarded-*` headers are trusted, so a client can't fake its address or the `https` scheme. Never leave it empty: an empty value stops the start. | `0` |
 
 :::note[Behind a proxy with `https`]
+In production, an `APP_URL` that isn't `https://` is reported when the app starts, and by `security:check` and `doctor` (`app-url-https`), since framework 0.5.7. `APP_REQUIRE_HTTPS=true` turns that report into a refusal to start (the default from 0.6). See [Deployment](../deployment/#step-2-production-settings).
+
 If `APP_URL` starts with `https://` but `TRUST_PROXY` is `0`, `node strut doctor` warns you (`proxy-https`). Set `TRUST_PROXY` to the number of proxies in front of your app, so it can see that the original request used `https`. A `trustProxies()` call in `bootstrap/app.ts` wins over this key.
 :::
 

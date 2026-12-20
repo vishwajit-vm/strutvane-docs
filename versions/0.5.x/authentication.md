@@ -569,8 +569,9 @@ curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/teams/
 ```
 
 - **Roles inside a team.** Whoever creates a team is its **`owner`**. The people they invite get one of your **team roles**: the roles in `config/auth.ts` with `scope: 'tenant'`, which are `member` with the installer's default preset, or `manager`, `member` and `viewer` with the four-role preset. `admin` is a **platform role** (it's held outside teams, for running the whole app), so it's never a team role: inviting someone as `admin` answers `422 validation_failed`. What each role may do is decided by your policies.
-- **Invitations** are mailed as a link to `/team-invitations/<token>` on your app's address. They work once, last **7 days**, only for the invited email address, and only once that address is verified. Inviting answers `200` with the same body for every address, so it can't be used to find out who already has an account.
-- **Accepting.** The full app has no screen for the invitation link yet in 0.5, so the invitee, signed in with the invited address, accepts through the API with the token from the link:
+- **Invitations** work once, last **7 days**, only for the invited email address, and only once that address is verified. Inviting answers `200` with the same body for every address, so it can't be used to find out who already has an account.
+- **The invitation link** (since auth 0.5.3) points at `/api/auth/team-invitations/<token>`, a page that `@strutvane/auth` serves itself, so it works in every app, API-only ones included. Opening it only shows a page, because mail scanners open every link: signed out, it says to sign in with the invited address; signed in, it shows one button that accepts. (With auth 0.5.2 and earlier the link pointed at a screen the app didn't have.) To send people to a screen of your own instead, set `links.invitationPath` in `config/auth.ts` to a plain path on your app.
+- **Accepting from a script.** Signed in with the invited address, `POST` the same link, or send the token to `/api/auth/team-invitations/accept`:
 
   ```bash
   curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/team-invitations/accept \
@@ -578,16 +579,30 @@ curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/auth/teams/
     -d '{"token":"<the token from the link>"}'
   ```
 
-- **Pending invitations** can't be listed or withdrawn through the API yet in 0.5; an unused invitation simply expires after 7 days.
+- **Pending invitations** (since auth 0.5.3). A team's owners can list them and withdraw one. The list never includes the invitation tokens, and leaves out expired ones:
+
+  ```bash
+  # List the team's pending invitations
+  curl -b cookies.txt http://localhost:3000/api/auth/teams/3d6d7030-3737-4bcf-838f-96a949b4f90d/invitations
+
+  # Withdraw one (use its id from the list)
+  curl -b cookies.txt -c cookies.txt -X DELETE http://localhost:3000/api/auth/teams/3d6d7030-3737-4bcf-838f-96a949b4f90d/invitations/4cd0501a-51eb-41fd-b9e1-435b80de7a33 \
+    -H "Origin: http://localhost:3000" -H "X-XSRF-TOKEN: $(xsrf)"
+  ```
+
+  **What you'll see:** the list is `[{"id":"4cd0501a-51eb-41fd-b9e1-435b80de7a33","email":"grace@example.com","role":"member","expiresAt":1797934160973}]`. Withdrawing works once: the link stops working, and a second try (or another team's invitation id) answers `404`. It emits `tenant.invitation.revoked` for the [audit log](../audit/).
 - **A team always keeps at least one owner.** Removing or demoting the last one answers `409` with the title "A team needs at least one owner." (its `code` is still `last_admin`).
 - **Switching** (`POST /api/auth/teams/<team id>/switch`) changes the current team and starts a new session id, so the `XSRF-TOKEN` cookie changes too (`$(xsrf)` reads the new one). Removing someone from a team takes effect on their very next request.
+- `POST /api/auth/teams` also takes a `slug` (`{"name":"Acme","slug":"acme"}`, since auth 0.5.3); `node strut auth:token:create --team` and the team commands accept it instead of the id.
 - Team routes: `GET /api/auth/teams`, `GET /api/auth/teams/<team id>/members`, `PUT /api/auth/teams/<team id>/members/<user id>` (change role, body `{"role":"member"}`), `DELETE /api/auth/teams/<team id>/members/<user id>`.
 
 Outsiders get `404`, never `403`, so team ids can't be probed.
 
-:::caution[A new table in a teams app]
-In 0.5, `node strut make:migration create_projects_table` writes a table without a tenant column, and a new table has no policy, so a team's owner and members get `403` on its API. Add `t.tenant()` to the migration and write a policy that uses your team roles: [Multi-tenancy](../tenancy/#adding-a-table-in-a-teams-app) shows both steps.
+:::note[A new table in a teams app]
+Since framework 0.5.6, `node strut make:migration create_projects_table` writes `t.tenant()` in a teams app, and `node strut make:policy Project` writes rules by team role. Without a policy a new table serves platform admins only, so a team's owner and members get `403` on its API until you write one: [Multi-tenancy](../tenancy/#adding-a-table-in-a-teams-app) shows the steps.
 :::
+
+API tokens reach a team's data only when they're bound to that team (`node strut auth:token:create <email> --name <name> --team <slug>`, since auth 0.5.3). See [API Tokens](../api-tokens/#tokens-in-an-app-with-teams).
 
 ## Impersonation
 

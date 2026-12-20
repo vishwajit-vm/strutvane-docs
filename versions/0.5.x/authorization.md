@@ -457,6 +457,7 @@ Authorization works the same in both: policies are your own TypeScript, read by 
 | `default` | Admins may do everything; other signed-in users may list and view. Nothing else until you add it. |
 | `owner` | Admins may do everything; everyone else sees and changes only rows whose integer `owner_id` is their own id. |
 | `readonly` | Signed-in users (admins too) may list and view; nobody writes through the API. |
+| `team` | Teams apps (since framework 0.5.6): every member of the current team may list, view and create; only the team's owners may update and delete. No admin rule, because the platform admin never reaches team rows. |
 
 ```bash
 node strut make:policy Post --template owner
@@ -464,9 +465,66 @@ node strut make:policy Post --template owner
 
 `node strut make:model Post` writes the same `default` policy next to a new model (with its migration, factory, seeder and test).
 
-**Until a model has a policy file,** its generated CRUD API (and a controller from `node strut make:controller PostController --resource`) lets **only admins** in. Everyone else is refused. **Why so strict?** A new endpoint should never be open by accident. You open each action deliberately, one method at a time.
+**In a teams app**, `default` means `team` for a team's table: when the table's create migration is found and has `t.tenant()`, both `make:policy` and `make:model` write the `team` rules, built on two helpers from `@strutvane/framework`: `currentTeam(user)` (the team the user acts in, or `undefined`) and `hasTeamRole(user, 'owner')`. A shared table, or one whose migration can't be found, keeps `default`. The whole file is in [Adding a table in a teams app](../tenancy/#adding-a-table-in-a-teams-app).
+
+**Until a model has a policy file,** its generated CRUD API (and a controller from `node strut make:controller PostController --resource`) lets **only admins** in. Everyone else is refused. **Why so strict?** A new endpoint should never be open by accident. You open each action deliberately, one method at a time. (Since framework 0.5.6 you can let the role map decide instead; see the next section.)
 
 A controller you write by hand with no policy at all doesn't start (see Common mistakes).
+
+## Resources without a policy file: admins only, or the role map
+
+A generated resource without `app/policies/<model>.policy.ts` serves **admins only**, as it always has. Since framework 0.5.6 you can opt in to let the **role map** of `config/auth.ts` (the `roles` shown in [Roles](#roles)) decide for such resources instead, with one setting:
+
+```ts title="config/auth.ts"
+// the rest of the file (features, roles, …) is unchanged
+generatedResources: 'role-map',
+```
+
+| `generatedResources` | A resource without a policy file serves |
+|---|---|
+| `'admin-only'` (the default, also when it's not set) | admins only |
+| `'role-map'` | admins, plus whoever the role map allows: `ticket.viewAny` and `ticket.create`, and `ticket.view`, `update`, `delete` and `restore` for the row |
+| anything else | nothing: the app stops at start-up with `invalid_generated_resources` |
+
+The name in the role map is the table's singular in camelCase: `tickets` → `ticket`, `order_items` → `orderItem`. A policy file, once you write one, decides alone for its model, whatever this setting says.
+
+:::caution[Check what it would open before you turn it on]
+A role with `*` patterns reaches **every** resource that has no policy file. The new app's `member` role has `*.viewAny`, `*.view` and `*.create`, so with the opt-in every member could list, view and create every such resource. Run `node strut permissions` first (below).
+:::
+
+### `node strut permissions`: what the opt-in opens
+
+`node strut permissions` lists every permission your app uses. Since framework 0.5.6 it also lists, per role of `config/auth.ts`, outside a team and inside one, what `'role-map'` would give on each resource without a policy file, **before** you turn it on (or what it gives, once it's on). Since framework 0.5.7 it also prints the columns the role map works with:
+
+```bash
+node strut permissions
+```
+
+**What you'll see** after the list of permissions (something like this):
+
+```text
+With generatedResources: 'role-map' in config/auth.ts, these roles would reach resources that have no policy file (today: admins only):
+Role     Where     Model    Abilities
+member   platform  Ticket   viewAny, create, view (all rows), update (some rows), delete (some rows)
+
+Columns the role map uses on resources without a policy file. The owner column is inferred (owner_id, else user_id referencing users): check it before turning generatedResources: 'role-map' on.
+Model    Table     Tenant column   Owner column (inferred)
+Ticket   tickets   -               owner_id
+```
+
+`--json` gives the same data (`exposure`, and `columns` since 0.5.7). When the app has no roles other than admin, the command says so, instead of printing an empty list that would look like "nothing opens".
+
+**The owner column is inferred, not declared.** A grant on "own rows" (`{ action: '*.update', own: true }`) means rows whose owner column holds the user's id. Strutvane takes `owner_id`, else `user_id`, when that column references `users`. Check the `Owner column` row before you opt in: if a table keeps its owner somewhere else, or its `user_id` means something different (the person a ticket is about, say), give that model a policy file instead. A table that can't be described (an internal one, or a resource name two tables share, which the app warns about at start-up) shows `not described: admins only` and never follows the role map.
+
+**In a teams app**, the role map's team wildcards (an `owner` with `'*'`, a member with `'*.view'`) and `{ own: true }` reach these resources only from `@strutvane/auth` 0.5.4, which reads each resource's tenant and owner columns from the framework. auth 0.5.4 needs framework 0.5.6 or newer, so update both together. With an older auth, the opt-in gives nothing inside a team on these resources. Without the opt-in, auth never reads those columns, so nothing new opens, not even through `permissions.can()` in your own routes.
+
+Lists stay safe either way: a rule the API can't turn into an exact database condition lists nothing rather than too much, every listed row is still checked with `view`, and another team's row is still a `404`.
+
+## Related records follow the related model's policy
+
+When the API includes a related record (`?include=author`), checks a foreign key you write (`author_id`), or checks the parents of a many-to-many link, it asks the **related model's own policy**: the one that model is served under (its controller's `policy`, else `app/policies/<model>.policy.ts`, else the admin-only fallback). So a related check is never looser than that model's own API.
+
+**Put access rules in policies, not in route gates.** A model whose routes are protected only by a gate (`can:…` or a role-style middleware) is **admins only** in these related checks, because they read the policy, never route middleware. If members should see a post's author through `?include=author`, say so in `UserPolicy` (or the role map), not only on the route.
 
 ## Common mistakes
 
@@ -522,7 +580,13 @@ return user !== null && post.author_id === Number(user.id)
 
 **Why:** there's no `app/policies/<model>.policy.ts` yet, so the generated API uses its safe default: admins only.
 
-**Fix:** `node strut make:policy Post`, then open up the actions you want.
+**Fix:** `node strut make:policy Post`, then open up the actions you want. Or, since framework 0.5.6, let the role map decide for every such resource with `generatedResources: 'role-map'` in `config/auth.ts`, after checking `node strut permissions` (see [Resources without a policy file](#resources-without-a-policy-file-admins-only-or-the-role-map)).
+
+### The app won't start: invalid_generated_resources
+
+**Why:** `generatedResources` in `config/auth.ts` is set to something other than `'admin-only'` or `'role-map'` (a typo, say). Strutvane refuses to guess who may use your resources.
+
+**Fix:** use one of the two values, or remove the line for the default (`'admin-only'`).
 
 ### My update returns 404 for a post that exists
 

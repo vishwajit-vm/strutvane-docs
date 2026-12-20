@@ -72,7 +72,8 @@ The keys that must change for production:
 | `APP_DEBUG` | `false` | the app **refuses to start** with `APP_DEBUG=true` in production unless you pass `--force-debug` |
 | `APP_KEY` | a new key, made with `node strut key:generate --show` (never the development one) | signs and encrypts everything. The same on every server |
 | `APP_PREVIOUS_KEYS` | old keys after a rotation | keeps old cookies, tokens and encrypted values working |
-| `APP_URL` | `https://app.example.com` | links in mails, `Secure` cookies, HSTS, CSRF origin checks |
+| `APP_URL` | `https://app.example.com` | links in mails, `Secure` cookies, HSTS, CSRF origin checks; an address that isn't `https://` is reported at start (below) |
+| `APP_REQUIRE_HTTPS` | `true` (optional, since framework 0.5.7) | refuse to start when `APP_URL` isn't `https://`, instead of only logging it (the default from 0.6) |
 | `APP_HOST` | `0.0.0.0` when traffic comes from outside the machine | the server listens on `127.0.0.1` by default, so it's private until you say otherwise |
 | `TRUST_PROXY` | the number of proxies in front of the app, usually `1` | so the app sees the visitor's real address and `https` |
 | `DB_*` | your production database | see [Configuration](../configuration/) |
@@ -85,6 +86,14 @@ The app checks every setting at start-up and lists **all** problems at once, so 
 The app refuses to start: APP_DEBUG=true with APP_ENV=production.
 Set APP_DEBUG=false in the production environment. To start anyway for a short investigation, pass --force-debug (debug pages stay off in production either way).
 ```
+
+**`APP_URL` must be the `https://` address people open.** The session, CSRF and maintenance-bypass cookies get `Secure` and the `__Host-` prefix only from an `https://` `APP_URL`. Behind a proxy that handles HTTPS (a load balancer, a platform's router), it's still the `https://` address, with `TRUST_PROXY` set. Since framework 0.5.7, with `APP_ENV=production` and any other `APP_URL`, `node strut start` logs one error line when it starts:
+
+```text
+APP_ENV=production with an APP_URL that is not https (http://app.example.com): session and CSRF cookies can't be Secure. Set APP_URL to the public https URL people open; behind a TLS-terminating proxy that is still the https URL (and set TRUST_PROXY to the number of proxies). From 0.6 the server refuses to start like this; set APP_REQUIRE_HTTPS=true to get that refusal now.
+```
+
+In 0.5 the app still starts, so an `npm update` never stops a running deployment. Set `APP_REQUIRE_HTTPS=true` to get the 0.6 behaviour now: the app then refuses to start (`insecure_configuration`) before the port opens. `node strut security:check` and `node strut doctor` (check `app-url-https`) fail with the same text. Only the address's origin is ever printed, so a password pasted into `APP_URL` never reaches a log. The scheme counts in any letter case (`HTTPS://…` is https too).
 
 Want to commit production settings safely? `node strut env:encrypt --env production` encrypts `.env.production` so the encrypted file can live in Git; the server decrypts it with a key you keep in the host's secrets. See [Configuration](../configuration/#committing-an-encrypted-envproduction).
 

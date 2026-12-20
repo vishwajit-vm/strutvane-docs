@@ -224,7 +224,7 @@ A ready-made audit table and sink in the framework aren't built yet. The table n
 | Two-factor and passkeys | `auth.two_factor.enabled`, `auth.two_factor.disabled`, `auth.recovery_codes.regenerated`, `auth.recovery_code.used`, `auth.passkey.added`, `auth.passkey.removed` |
 | Sessions and tokens | `auth.session.revoked`, `auth.token.created`, `auth.token.revoked` |
 | Roles | `auth.role.assigned` |
-| Teams | `tenant.created`, `tenant.switched`, `tenant.invitation.created`, `tenant.invitation.accepted`, `tenant.member.changed` |
+| Teams | `tenant.created`, `tenant.switched`, `tenant.invitation.created`, `tenant.invitation.accepted`, `tenant.invitation.revoked` (auth 0.5.3), `tenant.member.changed` |
 | Impersonation | `auth.impersonation.started`, `auth.impersonation.stopped` |
 
 To keep them in your audit log, listen and record:

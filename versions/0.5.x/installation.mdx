@@ -146,10 +146,18 @@ The installer only offers a package once it's published and works with your fram
 
 | # | Question | Choices (default **bold**) | Flag | Brings |
 |---|---|---|---|---|
-| 1 | ★ Project name / folder | the folder you typed | the first word: `my-app` (`--name my-app` works too, but `--help` doesn't list it) | |
+| 1 | ★ Project name / folder | the folder you typed | the first word: `my-app`, or `.` for the folder you're in (`--name my-app` works too, but `--help` doesn't list it) | |
 | 2 | ★ What are you building? | **Full app (API + admin UI)**, API only | `--stack full\|api` | |
 | 3 | ★ Which design should your app use? (full app only) | **Crisp**, Vivid | `--design crisp\|vivid` | `@strutvane/design-crisp` or `@strutvane/design-vivid` |
 | 4 | Which React UI starter? (full app only) | **Admin screens from your models**, blank React app | `--ui admin\|blank` | `@strutvane/ui` |
+
+**Creating the app in the folder you're in** (since create-strutvane 0.5.4): give `.` as the name, for example right after `git clone` of an empty repository:
+
+```bash
+npm create strutvane@latest .
+```
+
+The folder must be empty, or hold only `.git`, and its name becomes the project name. If the name can't be a project name (capital letters or spaces, say), the installer says why and suggests creating the project in a new folder instead. Nothing that was in the folder is touched if writing fails.
 
 A **design** is a package that gives the screens their look: colours, fonts, the sidebar and top bar. **Crisp** is clean and business-first; **Vivid** is colourful with roomier cards. You can switch later with one command. See [Designs](../designs/).
 
@@ -170,10 +178,12 @@ What the three sign-in modes mean:
 
 - **Email and password** is the classic sign-in. Password reset is always on, and the password tables are ordinary migrations in your app.
 - **Email link only** signs people in with a **magic link**: a link mailed to them that works once, for 15 minutes, and only in the browser that asked for it. Two-factor and passkeys still work on top.
-- **No sign-in** is for internal tools behind a company gateway. The generated API then **requires an API token** for every request, so nothing is open by default, and the installer forces question 9 to tokens.
+- **No sign-in** is meant for internal tools behind a company gateway. Such an app must require an API token for every request, so nothing is open by default. It isn't available yet (below).
 
-:::caution[No sign-in can't be used yet in 0.5]
-With create-strutvane 0.5.2, an app made with `--sign-in none` has no way to create a token: `@strutvane/auth` (which stores tokens) isn't installed in this mode, no command creates one, and the Ready box says "no command creates one yet". Every API request answers `401`. Until this is fixed, choose **Email and password** and give programs their own [API tokens](../api-tokens/).
+:::caution[No sign-in isn't available yet]
+Since create-strutvane 0.5.4, `--sign-in none` is refused, with its plan, before anything is written. Without `@strutvane/auth` nothing could create the token such an app requires, so every request would be refused (that's what happened with 0.5.2 and 0.5.3). It comes back once `@strutvane/auth` has a token-only mode with a command that creates the first token.
+
+For an API that other programs call today, use `--stack api --sign-in email`: public registration stays off, and you create a token per program with `node strut auth:token:create` (see [API Tokens](../api-tokens/)).
 :::
 
 **Public registration is off** by default: only accounts you invite (or create) can sign in until you turn it on. That's a security choice: an app that lets anyone register by accident is a common leak. See [Authentication](../authentication/).
@@ -402,7 +412,7 @@ Every question has a flag. Any question you don't answer with a flag is asked; w
 
 Yes/no flags also have a `--no-` form: `--no-git`, `--no-docker`, `--no-agents`.
 
-Two flags were renamed, because npm takes the old names for itself when they come before `--`: `--auth` is now `--sign-in`, and `--ci` is now `--ci-workflow`. The old names still work after `--`, with a one-line reminder, but `--help` lists only the new ones. `npx create-strutvane@latest --help` prints every flag with its default, and lists the choices that aren't released yet (in 0.5.2: `--sso`, `--api oauth`, `--storage s3`, `--testing vitest-playwright`, `--activity-log`, `--ai`, `--mcp-server` and `--live-updates`).
+Two flags were renamed, because npm takes the old names for itself when they come before `--`: `--auth` is now `--sign-in`, and `--ci` is now `--ci-workflow`. The old names still work after `--`, with a one-line reminder, but `--help` lists only the new ones. `npx create-strutvane@latest --help` prints every flag with its default, and lists the choices that aren't available yet (for example `--sso`, `--api oauth`, `--storage s3` and, since 0.5.4, `--sign-in none`).
 
 **Secrets are never flags.** A flag ends up in your shell history and in CI logs. Secrets can be given through environment variables instead:
 
@@ -412,7 +422,11 @@ Two flags were renamed, because npm takes the old names for itself when they com
 | `STRUT_DB_PASSWORD` | Your own database server's password (question 15), in CI |
 | `STRUT_ADMIN_PASSWORD` | A typed admin password (question 16, at least 12 characters), in CI |
 
-Unknown values are refused with the valid ones listed, and choices that don't fit together are reported all at once (for example `--design` with `--stack api`, or `--sso` without `--teams`).
+Unknown values are refused with the valid ones listed, and choices that don't fit together are reported all at once (for example `--design` with `--stack api`, or `--sso` without `--teams`). Since create-strutvane 0.5.4 the installer is stricter about mistakes that used to slip through:
+
+- **A flag given twice with different values is refused** (`--db sqlite --db postgres`, or `--docker --no-docker`), instead of the last one silently winning. The same value twice is fine, and `--feature-option` may repeat by design.
+- **A flag that doesn't exist** gets a suggestion: `"--team" is not an option. Did you mean --teams?`
+- **A project name that can't be used** is reported once, with a name that works.
 
 ### No questions at all: `--yes`
 
@@ -576,6 +590,7 @@ The installer recovers instead of leaving half a project. When a step fails, it 
 |---|---|
 | Docker isn't installed or isn't running | **Use my own database server** (XAMPP, WAMP, MAMP, Laragon, Postgres.app, a local install or a remote server; asks question 15), Start or install Docker, then continue, Use SQLite instead (no server at all), Retry, Skip for now, Stop here |
 | Your own server can't be reached or refuses the login | The reason in plain words (see the table in "Without Docker" above); correct the details, then Retry |
+| Your own server accepts the login but refuses a right it needs (`permission denied for database/schema`, `CREATE command denied`) | Since create-strutvane 0.5.4, the SQL that grants it, in the database step and the migrate step; run it, then Retry |
 | A port is busy | Nothing to do: the next free port is written to `.env` (and retried once if it's taken at start-up) |
 | `npm ci` hits a network error or a Windows file lock | One automatic retry; then Retry, Skip for now, Stop here |
 | `npm ci` fails another way (for example a registry 401) | The last 20 lines, the log file's path and a hint; then Retry, Skip for now, Stop here |
@@ -616,13 +631,15 @@ Restored local files: .env
 ```
 
 :::caution[A fresh clone in the first day after an installer release]
-Your project's `.npmrc` makes npm wait a day before it installs a new release of a package (a guard against bad releases). With create-strutvane 0.5.2, `npm run setup` in a fresh clone doesn't get the exemption it should for the installer itself, so for about a day after each installer release it stops with:
+Your project's `.npmrc` makes npm wait a day before it installs a new release of a package (a guard against bad releases), and exempts Strutvane's own packages. Projects created with create-strutvane 0.5.4 or later handle this for you: `npm run setup` fetches the exact installer version `strutvane.json` records in a way that honours the exemption (its own dependencies still wait the day).
+
+In a project created with an **earlier** installer, `npm run setup` in a fresh clone doesn't get that exemption for the installer itself, so for about a day after each installer release it stops with:
 
 ```text
 npm error notarget No matching version found for create-strutvane@0.5.2 with a date before 12/14/2026, 3:19:27 PM.
 ```
 
-Until that's fixed, run setup once with the wait switched off for that command only.
+Run setup once with the wait switched off for that command only.
 
 macOS / Linux (bash, zsh), or Git Bash on Windows:
 
@@ -664,7 +681,7 @@ Both work, and the commands you type are the same. Docker is never required.
 | **Mail** | Every email lands in Mailpit at `http://localhost:8025`. | Emails are written to the log. |
 | **Best for** | Teams who want identical versions everywhere. | Anyone who already runs a database server, quick experiments, or machines where Docker isn't allowed. |
 
-**An earlier project with the same name.** Docker names its volumes after the project (`my-app_db-data`), and they outlive a deleted folder. Since create-strutvane 0.5.2, setup checks for them before the containers first start for a new `.env`. In a terminal it shows what it found and asks: remove it (the default), use a different project name, or stop. With `--yes`, in CI or without a terminal it deletes nothing: the project gets the next free name (`my-app-2`) in `COMPOSE_PROJECT_NAME` in `.env`, and the output shows the `docker volume rm …` command that would delete the old data.
+**Several projects on one computer.** Since create-strutvane 0.5.3, each new project gets its own Docker name: `COMPOSE_PROJECT_NAME` in `.env` is the folder name plus a random code (`my-app-3fa91c`), written once. Two projects called `my-app` never share containers, data or a network, and the session cookie carries the same code, so they don't sign each other out on `localhost` either. Leftover Docker data under a new project's name is never deleted by default. Ports that another program holds are moved when the project starts. See [Several Projects on One Computer](../docker-several-projects/).
 
 The local Docker files live in `docker/compose.yaml`. They're for local development only, so they're **git-ignored**. A production `Dockerfile` and a dev container are separate, opt-in choices (questions 35 and 36) and are committed. The [Docker](../docker/) page explains it all: services, ports, `node strut services:up`, the `shell`, `npm`, `npx` and `node` pass-throughs, and Windows/WSL notes.
 
@@ -722,6 +739,28 @@ C:\Users\you\projects\my-app already exists and is not empty. Choose another nam
 ```bash
 npm create strutvane@latest my-app-2
 ```
+
+With `.` as the name, the folder you're in must be empty or hold only `.git` (since create-strutvane 0.5.4):
+
+```text
+This folder (C:\Users\you\projects\my-app) is not empty, so the project cannot be created in it (nothing is ever overwritten; only .git may be there). Create it in a new folder instead: npm create strutvane@latest my-app
+```
+
+### "--db was given more than once"
+
+```text
+--db was given more than once ("sqlite" and "postgres"): keep one
+```
+
+**Why:** since create-strutvane 0.5.4, a flag that takes one value may be given once. The last one used to win silently, which could start Docker containers you didn't expect. Yes/no flags given both ways get `--docker and --no-docker were both given: keep one`.
+
+**Fix:** keep one of them. Check scripts that build the command line from several places.
+
+### "no sign-in isn't available yet"
+
+**Why:** since create-strutvane 0.5.4, `--sign-in none` is refused before anything is written: such an app needs API tokens, and nothing could create one (see [Sign-in](#sign-in)).
+
+**Fix:** for an API other programs call, use `--stack api --sign-in email`, then create a token per program with `node strut auth:token:create`.
 
 ### Docker is installed but not running
 

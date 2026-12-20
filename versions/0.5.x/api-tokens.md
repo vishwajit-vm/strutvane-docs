@@ -8,13 +8,39 @@ Your React UI signs in with a cookie session. But a nightly script, a mobile app
 In Strutvane, tokens are the `apiTokens` feature in `config/auth.ts`, part of `@strutvane/auth`. A new app has it on.
 
 :::tip[In short]
-A signed-in user confirms their password, then creates a token with `POST /api/auth/user/api-tokens`, copies the `svp_…` secret once, and the program sends `Authorization: Bearer svp_…`.
+Create a token with `node strut auth:token:create <email> --name <name>` (or, signed in, with `POST /api/auth/user/api-tokens`), copy the `svp_…` secret once, and the program sends `Authorization: Bearer svp_…`.
 The token acts as its user, your policies still decide, and it expires after a year unless you choose sooner. Requests with a token need no cookie and no CSRF header.
 :::
 
 ## The smallest example
 
-There's no `node strut` command that creates a token in 0.5 (`node strut list` has none), so you create one over HTTP while you're **signed in**, and the first calls use your **session cookie** (the proof of sign-in the browser normally keeps for you). From a terminal, a request that uses the session cookie to change something needs three things, the same three your React UI sends without you noticing:
+Since `@strutvane/auth` 0.5.3, the quickest way is a command, run in your project folder. It needs no sign-in, because whoever can run commands next to your database already has that access:
+
+```bash
+node strut auth:token:create admin@my-app.test --name "Nightly export"
+```
+
+**What you'll see** (something like this):
+
+```text
+✔ Created token "Nightly export" (0193a1d4-2b7e-7f10-8c3d-1e2f3a4b5c6d) for admin@my-app.test. Abilities: *. Expires: 2027-12-20 09:15.
+This is the only time the token is shown. Send it as: Authorization: Bearer <token>
+svp_3fKq9ZbX0aLmN2pQrS7tUvWx4yZ1Ab2Cd3Ef5Gh6Ij7k9QxA1b
+```
+
+The token is on its own line, so a script can take the last line (or use `--json` and read `data.plainText`). The same rules apply as in the app: `--ability <pattern>` (repeat it for several) must be in the app's allowed list, and `--expires-in-days <days>` is at most `tokens.maxExpiryDays`.
+
+| Command | What it does |
+|---|---|
+| `node strut auth:token:create <email> --name <name> [--ability <pattern>]… [--expires-in-days N] [--team <slug\|id>]` | Creates a token and prints it once |
+| `node strut auth:token:list <email>` | Lists the account's tokens: id, name, abilities, bound team, last use, expiry (never the token itself) |
+| `node strut auth:token:revoke <email> <id>` | Revokes one; it stops working at once |
+
+`--team` binds the token to one team (see [Tokens in an app with teams](#tokens-in-an-app-with-teams)).
+
+### Creating a token over HTTP
+
+A signed-in user can also create one over HTTP; this is what an account-settings screen does. The first calls use your **session cookie** (the proof of sign-in the browser normally keeps for you). From a terminal, a request that uses the session cookie to change something needs three things, the same three your React UI sends without you noticing:
 
 | What | Why |
 |---|---|
@@ -109,9 +135,33 @@ Now:
 
 With no `abilities` given, the token gets every ability (`["*"]`), and that's the kind of token that works on your app's routes today (see [Abilities](#abilities-what-a-token-may-do)).
 
-:::caution[Tokens in an app with teams (0.5)]
-In an app with [teams](../tenancy/), a token acts **outside any team**: it can't pick one, and the `X-Tenant-Id` header is ignored for it. So routes on team data (tables with `t.tenant()`) answer `403` to a token, even for the team's owner: `forbidden` on a list or a write, `tenant_required` on a single record. Routes on shared tables and your own routes without team data work. Until tokens can belong to a team, call team data from a signed-in session.
+## Tokens in an app with teams
+
+In an app with [teams](../tenancy/), a token reaches a team's data only when it was created **bound to that team** (since `@strutvane/auth` 0.5.3). Binding is done from the command line (or the admin API), for an account that is a member of the team:
+
+```bash
+node strut auth:token:create grace@example.com --name "Acme sync" --team acme
+```
+
+**What you'll see:** the lines from [the smallest example](#the-smallest-example), plus (something like this):
+
+```text
+Bound to team acme (3d6d7030-3737-4bcf-838f-96a949b4f90d): it acts in that team only (X-Tenant-Id is optional; any other team is refused), and only while grace@example.com is a member.
+```
+
+What a bound token may do:
+
+- It acts in **that team only**, with the account's **role in the team**, never a platform role. `X-Tenant-Id` is optional; naming any other team is refused with `403`.
+- It works only while the account stays a member, checked on every request. When the membership ends (an owner removes them, or they leave), the account's tokens bound to that team are **deleted** with it. Someone added back needs a new token.
+- It can't manage the team (members, invitations): that needs a signed-in session.
+
+An **unbound** token (every token made before auth 0.5.3, and every token made with `POST /api/auth/user/api-tokens`) reaches no team: with a team in `X-Tenant-Id` it's refused (`403`), without one it acts outside any team, as before. `--team` for an account that isn't in the team is refused, and nothing is written.
+
+:::note[Upgrading from auth 0.5.2 or earlier]
+Binding needs two new nullable columns on `personal_access_tokens`. After updating, run `node strut auth:migration`, then `node strut migrate`. Until then everything else keeps working, and `--team` tells you which commands to run.
 :::
+
+The name of the tenant header comes from `config/tenancy.ts` (`header`, default `X-Tenant-Id`), so the header your sessions use and the one tokens read are always the same.
 
 ## What a token looks like
 
@@ -357,9 +407,9 @@ curl -b cookies.txt -c cookies.txt -X DELETE http://localhost:3000/api/auth/user
 {"type":"https://strutvane.dev/errors/tenant-required","title":"Workspace required","status":403,"code":"tenant_required","detail":"Select a workspace (tenant) before doing this."}
 ```
 
-**Why:** your app has teams, and the route reads team data. In 0.5 a token acts outside any team (see [the caution above](#the-smallest-example)).
+**Why:** your app has teams, the route reads team data, and the token isn't bound to the team (or is bound to another one). An unbound token acts outside any team.
 
-**Fix:** call team data from a signed-in session, or keep the script on routes that don't read team data.
+**Fix:** create a token bound to the team: `node strut auth:token:create <email> --name <name> --team <slug>` (see [Tokens in an app with teams](#tokens-in-an-app-with-teams)).
 
 ### My script suddenly gets 401
 
