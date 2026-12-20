@@ -204,9 +204,21 @@ const { rows } = await defaultConnection().run(
 )
 ```
 
-`runWithoutTenant(reason, () => …)` does the same for a whole block of code. Console commands, migrations and seeders already run that way.
+`runWithoutTenant(reason, () => …)` does the same for a whole block of code. Console commands and migrations already run that way, and so do seeders that run without `--tenant` (inside `runWithoutTenant('seeders', …)`).
 
-`runWithoutTenant` only lets **hand-written SQL** name tenant tables. Model and query-builder calls on a tenant table (`Project.create(…)`, `Project.query()…`, and factories, which create through the model) still need a tenant, even inside it: they stop with `tenant_required`. That's why a seeder for a tenant table fails when `migrate` or `node strut db:seed` runs it without a team. Run it for one team with `node strut db:seed --class ProjectSeeder --tenant <team id>`, or wrap its work in `runWithTenant(teamId, …)`. See [Adding a table in a teams app](../tenancy/#adding-a-table-in-a-teams-app).
+`runWithoutTenant` only lets **hand-written SQL** name tenant tables. Model and query-builder calls on a tenant table (`Project.create(…)`, `Project.query()…`, and factories, which create through the model) still need a tenant, even inside it: they stop with `tenant_required`. So a seeder that creates rows of a tenant table through a model or a factory can't work when `migrate` or `node strut db:seed` runs it without a team. Either:
+
+- run it for one team: `node strut db:seed --class ProjectSeeder --tenant <team id>` (the seeder then runs inside `runWithTenant` with that team);
+- wrap its model and factory calls in `runWithTenant(teamId, …)` inside the seeder;
+- or let it step aside when no team is active: `if (tenantId === undefined) return skip('…')`. That's what the seeder `make:migration … --seeder` writes for a team's table since framework 0.5.6.
+
+Since framework 0.5.7, the `tenant_required` error says this when it happens inside a seeder:
+
+```text
+TenantRequiredError: "projects" is tenant-scoped, but no tenant is active. Wrap the work in runWithTenant(tenantId, () => …) (the HTTP layer does this for you per request). Deliberate cross-tenant jobs use .unsafeWithoutTenancy(reason), which is audited. This code runs without a tenant on purpose (seeders): that lets hand-written SQL name tenant tables, but model queries on a tenant table still need one. Seed one tenant with node strut db:seed --class <SeederName> --tenant <tenant id>, or wrap the factory calls in runWithTenant(tenantId, () => …) inside the seeder.
+```
+
+See [Adding a table in a teams app](../tenancy/#adding-a-table-in-a-teams-app).
 
 ## MySQL, SQLite and PostgreSQL
 

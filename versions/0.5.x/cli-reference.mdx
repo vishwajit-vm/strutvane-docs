@@ -132,6 +132,8 @@ The forwarder in `strut.js` is the only thing that needs Node.js on your compute
 |---|---|---|
 | [`services:up`](#servicesup) | Start the containers | 0.5 (strut.js) |
 | [`services:down [--volumes]`](#servicesdown) | Stop the containers (`--volumes` also deletes their data, after asking) | 0.5 (strut.js) |
+| [`services:destroy`](#servicesdestroy-and-servicesrename) | Remove everything Docker holds for this project, after asking | 0.5 (strut.js from create-strutvane 0.5.3) |
+| [`services:rename`](#servicesdestroy-and-servicesrename) | Give the project its own Docker name, keeping its data | 0.5 (strut.js from create-strutvane 0.5.3) |
 | [`services:status`](#servicesstatus) | List the containers and their state | 0.5 (strut.js) |
 | [`services:logs`](#serviceslogs) | Follow the containers' output | 0.5 (strut.js) |
 | [`shell`](#shell) | A shell inside the app container | 0.5 (strut.js) |
@@ -200,6 +202,7 @@ The forwarder in `strut.js` is the only thing that needs Node.js on your compute
 |---|---|---|
 | [`auth:user:password <email>`](#authuserpassword) | Set a new password for an account | 0.2 |
 | [`auth:user:create --email <email>`](#authusercreate) | Create an account that can sign in (`--role`, `--verified`) | 0.3 |
+| [`auth:token:create`, `auth:token:list`, `auth:token:revoke`](#authtokencreate-authtokenlist-and-authtokenrevoke) | Create, list and revoke an account's API tokens; `--team` binds a token to one team | 0.5 (auth 0.5.3) |
 | [`tokens:prune`](#tokensprune-and-authclear-resets) | Delete expired personal access tokens | Not yet available |
 | [`auth:clear-resets`](#tokensprune-and-authclear-resets) | Delete expired reset tokens, email links and invitations | Not yet available |
 
@@ -218,7 +221,7 @@ The forwarder in `strut.js` is the only thing that needs Node.js on your compute
 | `start` | Start the app server (the API, and the built UI from `dist/web` when present) | 0.5 |
 | `models` | List registered models with their fields, relations and options | 0.5 |
 | `routes` | List every route: method, path, name, permission and source | 0.5 |
-| `permissions` | List every permission the app uses (CRUD, resource actions, routes) | 0.5 |
+| `permissions` | List every permission the app uses (CRUD, resource actions, routes). Since framework 0.5.6 also what `generatedResources: 'role-map'` would open per role, and since 0.5.7 the tenant and inferred owner column of each resource without a policy file (`--json`: `exposure`, `columns`). See [Authorization](../authorization/#node-strut-permissions-what-the-opt-in-opens) | 0.5 |
 | `env:check` | Compare `.env` with `.env.example`: missing, unknown, empty and invalid keys | 0.5 |
 | `remove` | Reverse a package's installer, then uninstall it (edited files are kept) | 0.5 |
 | `upgrade` | Bump Strutvane packages and three-way merge owned files | 0.5 |
@@ -370,6 +373,7 @@ Creates a migration in `database/migrations/`, named with the current time (UTC)
 | `<name>` | snake_case: `create_posts_table`, `add_subtitle_to_posts_table`, or anything else for a blank migration |
 | `-s`, `--seeder` | Also create a seeder **and** its factory, because the seeder uses it |
 | `-f`, `--factory` | Also create a factory, and only the factory |
+| `--global` | Teams apps (since framework 0.5.6): a `create_*_table` for data every team shares (`{ global: true }`, no tenant column) |
 
 ```bash
 node strut make:migration create_posts_table --seeder
@@ -389,7 +393,7 @@ Next: node strut migrate
 
 | Name | You get |
 |---|---|
-| `create_posts_table` | `schema.create('posts', …)` with `t.id()` and `t.timestamps()`, plus `app/models/post.ts` (kept if it already exists) |
+| `create_posts_table` | `schema.create('posts', …)` with `t.id()` and `t.timestamps()`, plus `app/models/post.ts` (kept if it already exists). In a teams app (since framework 0.5.6) also `t.tenant()`, with a comment saying why, and a seeder that skips on `migrate` and seeds one team with `db:seed --tenant`; see [Adding a table in a teams app](../tenancy/#adding-a-table-in-a-teams-app) |
 | `add_subtitle_to_posts_table`, `remove_excerpt_from_posts_table` | `schema.table('posts', …)` in `up` and `down` |
 | anything else (`backfill_slugs`) | Empty `up` and `down` |
 
@@ -474,8 +478,8 @@ These are in a 0.5 app's `node strut list`; run `node strut help <command>` for 
 
 | Command | What it creates |
 |---|---|
-| `make:model Post` | `app/models/post.ts`, the `create_posts_table` migration (none when a migration already creates the table), the factory and seeder, a deny-by-default policy and a feature test (`tests/feature/post.test.ts`). Existing files are kept. `--no-migration`, `--no-factory`, `--no-seeder`, `--no-policy` and `--no-test` leave a file out |
-| `make:policy Post` | `app/policies/post.policy.ts`: a deny-by-default policy for the model |
+| `make:model Post` | `app/models/post.ts`, the `create_posts_table` migration (none when a migration already creates the table), the factory and seeder, a deny-by-default policy and a feature test (`tests/feature/post.test.ts`). Existing files are kept. `--no-migration`, `--no-factory`, `--no-seeder`, `--no-policy` and `--no-test` leave a file out. In a teams app the table is a team's table (`t.tenant()`, and the `team` policy) unless `--no-tenant` makes it shared |
+| `make:policy Post` | `app/policies/post.policy.ts`: a deny-by-default policy for the model. `--template default\|owner\|readonly\|team` picks the starting rules; in a teams app, `default` means `team` for a team's table (since framework 0.5.6). See [Authorization](../authorization/#starting-a-policy) |
 | `make:observer PostObserver` | `app/observers/post.observer.ts`, to attach to the model in a provider's `boot()` |
 | `make:rule` | A validation rule in `app/rules/` |
 | `make:command` | A console command in `app/console/commands/` |
@@ -561,7 +565,7 @@ Runs the seeders again: `database/seeders/database.seeder.ts`, which lists every
 | Option | What it does |
 |---|---|
 | `--class=PostSeeder` | Runs one seeder instead of all of them |
-| `--tenant=<id>` | Seeds inside one tenant |
+| `--tenant=<id>` | Seeds inside one tenant (team). Without it, model queries and factories on a team's table stop with `tenant_required`; see [Seeding tables that belong to a team](../seeding/#seeding-tables-that-belong-to-a-team) |
 | `--force` | Allows seeding in production, on purpose |
 
 A seeder can step aside with `skip(reason)`: it's reported as skipped, not as seeded, and offered again next time:
@@ -751,6 +755,8 @@ node strut doctor --json
 
 Checks your setup and reports problems with a fix for each: the Node.js version, `.env` against `.env.example`, whether the committed `.strutvane/` files match your migrations, `npm audit` findings, deprecated settings, and whether your Strutvane line is security-only or end of life.
 
+Since 0.5.7, `doctor` also fails the `app-url-https` check in production when `APP_URL` isn't an `https://` address (the same text `node strut start` logs and `security:check` reports; see [Deployment](../deployment/#step-2-production-settings)).
+
 Since 0.5.3, `doctor` warns about an add-on only when your framework version is outside the range that add-on declares (add-ons have their own version numbers, so different numbers are normal), and it finds add-on providers that `bootstrap/providers.ts` registers through a small file of your own, such as `app/providers/charts.provider.ts`.
 
 ### repl
@@ -846,6 +852,18 @@ This deletes the local database and every row in it. Type the project name to co
 ```
 
 Anything other than the exact project name stops with `Not confirmed: nothing was deleted.`
+
+### services:destroy and services:rename
+
+Both come with the `strut.js` of projects created by create-strutvane 0.5.3 or later.
+
+```bash
+node strut services:destroy          # remove this project's containers, volumes and network (asks first)
+node strut services:destroy --yes    # no question, for scripts (not enough when the name must be typed)
+node strut services:rename           # give the project its own Docker name, copying its data first
+```
+
+`services:destroy` lists exactly what it removes and keeps external volumes and other projects' volumes. `services:rename` is refused while the project runs. See [Cleaning Up Docker Data](../docker-cleanup/) and [Several Projects on One Computer](../docker-several-projects/).
 
 ### services:status
 
@@ -1200,6 +1218,27 @@ Without `--password-env`, it asks for the password twice in the terminal (nothin
 Exit codes: 2 for a usage mistake, 3 when the request is refused (a weak password, an unknown role), 4 when the email already has an account, 5 when the database can't be reached, 130 when cancelled.
 
 See [Authentication](../authentication/#creating-accounts-from-the-command-line).
+
+### auth:token:create, auth:token:list and auth:token:revoke
+
+```bash
+node strut auth:token:create ci@my-blog.test --name "CI deploy"
+node strut auth:token:create grace@my-blog.test --name "Acme sync" --team acme
+node strut auth:token:list ci@my-blog.test
+node strut auth:token:revoke ci@my-blog.test 0193b6d2-7c41-7a40-9d1e-5b8f2a6c0e11
+```
+
+Personal access tokens from the server, with the same rules as creating one in the app. They come with `@strutvane/auth` 0.5.3 and later.
+
+| Option of `auth:token:create` | What it does |
+|---|---|
+| `--name <name>` | The token's name (required, 1 to 100 characters) |
+| `--ability <pattern>` | An ability the app allows (`tokens.abilities` in `config/auth.ts`), such as `invoice.view`; repeat it for several. Default: every allowed one |
+| `--expires-in-days <N>` | At most `tokens.maxExpiryDays` (default 365) |
+| `--team <slug\|id>` | Teams apps: bind the token to one team the account belongs to. Without it, the token reaches no team's data |
+| `--json` | Print the result as JSON; the token is `data.plainText` |
+
+The token is printed **once**, on its own line. `auth:token:list` shows ids, names, abilities, the bound team and dates, never a token. Exit codes: 2 for a usage mistake, 3 when refused (unknown email, API tokens off, an invalid value, not a member of `--team`), 5 when the database can't be reached. See [API Tokens](../api-tokens/).
 
 ### tokens:prune and auth:clear-resets
 

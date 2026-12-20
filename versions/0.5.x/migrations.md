@@ -612,14 +612,14 @@ Many migration tools look alike, so your fingers may type a method that doesn't 
 | `t.uuid('id').primary().defaultTo(…)` | `t.uuid('id').primary()` | The framework makes the UUIDv7 itself |
 | `t.integer('tenant_id')` for a team column | `t.tenant()` | It also makes unique indexes and foreign keys per team |
 
-**What you'll see** if one slips through: your editor underlines it, `npm run typecheck` names it, and `migrate` stops before anything changes:
+**What you'll see** if one slips through: your editor underlines it, and `npm run typecheck` names it:
 
 ```text
 error TS2339: Property 'increments' does not exist on type 'Blueprint'.
 error TS2551: Property 'notNullable' does not exist on type 'StringColumnBuilder'. Did you mean 'nullable'?
-error Replaying the migrations failed: t.increments is not a function
-  → Fix the migration and run the command again.
 ```
+
+`migrate` stops before anything changes. Since framework 0.5.5 its error (code `unknown_method`) names the migration file and line (`2026_11_14_093000_create_posts_table.ts:7:9`), the call, what to write instead (`Use t.id() …`), a "did you mean" for typos, and the list of column types. Before 0.5.5 it only said `t.increments is not a function`. Any other error thrown by a migration's own code is reported with its file and line too (`migration_error`).
 
 ### Column modifiers
 
@@ -755,14 +755,8 @@ schema.create('projects', (t) => {
 
 `t.tenant()` adds the tenant column the right way in one call: a required UUID, slug and other unique indexes scoped per team, and composite foreign keys so a row can't point at another team's row. Use the same name as `column` in `config/tenancy.ts`.
 
-:::caution[`make:migration` doesn't add it for you in 0.5]
-In an app with teams, `node strut make:migration create_projects_table` still writes only `t.id()` and `t.timestamps()`. Add `t.tenant()` yourself before you run `migrate`. If you forget, `migrate` registers the API and the screen anyway, but every query on the table is refused:
-
-```text
-Refusing to run SQL on "projects": it has no "tenant_id" column and is not marked global, so tenancy cannot protect it. Add t.tenant() …
-```
-
-The table also needs a policy for your team roles before anyone can use it: see [Adding a table in a teams app](../tenancy/#adding-a-table-in-a-teams-app).
+:::note[`make:migration` adds it for you (since framework 0.5.6)]
+In an app with teams, `node strut make:migration create_projects_table` writes `t.tenant()` (with a comment that says why), and `--global` writes a table every team shares (`{ global: true }`, no tenant column). `migrate` refuses a new table with a model that has neither, before any SQL runs (`tenant_column_missing`); a table that is already migrated like that only gets a warning. The table also needs a policy for your team roles before anyone can use it: see [Adding a table in a teams app](../tenancy/#adding-a-table-in-a-teams-app).
 :::
 
 Two table options go with it, as a third argument to `schema.create`:
@@ -1015,6 +1009,29 @@ On **MySQL**, the database itself can't undo table changes: it saves each one th
 2. Try new migrations on your machine (or with `--pretend`) before a shared database.
 
 If a MySQL migration does fail halfway, undo the applied steps by hand (or with a small migration), fix the file, and run `migrate` again.
+
+#### When a MySQL or MariaDB migration was interrupted
+
+A run can also stop from the outside: the process is killed, the laptop sleeps, the connection drops. Strutvane records its progress after each statement, so the next `migrate` resumes after the last recorded one and says so:
+
+```text
+Resuming 2026_11_14_093000_create_posts_table after statement 2 (MySQL applies schema changes one statement at a time)
+```
+
+The tricky moment is between a statement and its record: the change is in the database, but not yet recorded. Since framework 0.5.5, `migrate` checks the next statement's effect in the database first (is the table, column, index or foreign key there or not?). When the change is already there, it records it and moves on:
+
+```text
+2026_11_14_093000_create_posts_table: statement 3 had already taken effect when the last run was interrupted; recorded it and moved on
+```
+
+Before 0.5.5 the next run failed on it instead (for example "Duplicate column name"). The check is careful:
+
+- An object with the same name that doesn't match the statement (made by hand, or by another branch) is never taken over.
+- When the database server once refused the statement because what it creates already existed (or what it changes didn't), a later run never takes that object as its own either.
+- When the database matches neither "before" nor "after" the statement, `migrate` stops with `migration_interrupted`. The message names the migration and the statement; the hint says what to check, and gives the exact `UPDATE` that records the statement if it did take effect.
+- When the framework was updated in between and compiles the migration to different statements, it stops with `migration_statements_changed`: finish the run with the version that started it, then update.
+
+Rollbacks get the same check. To keep this information, the `migrations` table gets two nullable columns on MySQL and MariaDB (`rejected_at`, `statements_checksum`); `migrate` adds them to an existing table for you, and older framework versions keep working with it.
 
 ### Windows, macOS and Linux; Docker or not
 

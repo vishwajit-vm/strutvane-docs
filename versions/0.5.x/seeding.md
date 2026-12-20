@@ -340,6 +340,31 @@ export default defineSeeder({
 
 **What you'll see:** one "Getting started" project per team, each with its team's `tenant_id` filled in for you. Without a team, the ORM stops with `tenant_required` instead of guessing one.
 
+`migrate` seeds with no team active. So a seeder for a team's table should step aside there, and seed on purpose with `--tenant`. Since framework 0.5.6, `node strut make:migration create_projects_table --seeder` in a teams app writes exactly that:
+
+```ts title="database/seeders/project.seeder.ts"
+import { defineSeeder } from '@strutvane/framework/database'
+import { Project } from '../../app/models/project.ts'
+import ProjectFactory from '../factories/project.factory.ts'
+
+export default defineSeeder({
+  async run({ tenantId, skip }) {
+    if (tenantId === undefined)
+      return skip(
+        'projects rows belong to a team: run node strut db:seed --class ProjectSeeder --tenant <team id>',
+      )
+    if (await Project.query().exists()) return skip('projects already has rows in this team')
+    await ProjectFactory.count(10).create()
+  },
+})
+```
+
+(The generated file also has a comment on top; it's left out here.) **What you'll see** on `migrate`:
+
+```text
+Skipped ProjectSeeder (projects rows belong to a team: run node strut db:seed --class ProjectSeeder --tenant <team id>); migrate offers it again next time
+```
+
 ## Fake data with factories
 
 A **factory** is a recipe for one realistic fake record. `--seeder` creates one next to your seeder, and the first `migrate` fills it in. You can write your own values too:
@@ -469,9 +494,9 @@ ModelNotFoundError: No row in "users" matching your query. It may not exist, may
 "projects" is tenant-scoped, but no tenant is active. Wrap the work in runWithTenant(tenantId, () => …) (the HTTP layer does this for you per request). Deliberate cross-tenant jobs use .unsafeWithoutTenancy(reason), which is audited.
 ```
 
-**Why:** a seeder runs outside any request, so no team is active.
+**Why:** a seeder runs outside any request, so no team is active. Without `--tenant`, seeders run inside `runWithoutTenant('seeders', …)`, but that only lets hand-written SQL name a team's table: model queries and factories on it still need a team. Since framework 0.5.7 the message goes on to say so, and names `node strut db:seed --class <SeederName> --tenant <tenant id>`; when `migrate` ran the seeder, its warning names that command too instead of "run migrate again".
 
-**Fix:** run it with `--tenant=<team id>`, or wrap the writes in `runWithTenant(team.id, …)`, as in [Seeding tables that belong to a team](#seeding-tables-that-belong-to-a-team).
+**Fix:** run it with `--tenant=<team id>`, or wrap the writes in `runWithTenant(team.id, …)`, as in [Seeding tables that belong to a team](#seeding-tables-that-belong-to-a-team). If `migrate` should leave it alone, let it step aside with `skip()` when no team is active, as the same section shows.
 
 ## Next steps
 

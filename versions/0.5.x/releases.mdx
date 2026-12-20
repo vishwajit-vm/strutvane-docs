@@ -5,7 +5,7 @@ description: What a Strutvane version promises, the support table, and what is n
 
 import SupportTable from '@docs-components/SupportTable.astro'
 
-This page sums up how Strutvane's versions work, shows the support table, and lists what's new in each line, newest first. A **version line** is a family of releases that never break each other: 0.5.0 to 0.5.4 are the 0.5 line. The full policy is on [Versioning & Support](../versioning/).
+This page sums up how Strutvane's versions work, shows the support table, and lists what's new in each line, newest first. A **version line** is a family of releases that never break each other: 0.5.0 and every later 0.5 release are the 0.5 line. The full policy is on [Versioning & Support](../versioning/).
 
 :::tip[In short]
 0.5 is the current line. Create a new app with `npm create strutvane@latest my-app`.
@@ -14,7 +14,7 @@ Moving an existing app? Put the core packages on `^0.5.0` together, run `npm ins
 
 ## Versioning in one minute
 
-- **Within a line, nothing breaks.** 0.5.0 to 0.5.4 are the 0.5 line; `npm update` keeps you inside it safely.
+- **Within a line, nothing breaks.** 0.5.0 and every later 0.5 release are the 0.5 line; `npm update` keeps you inside it safely.
 - **A new line may break.** Before 1.0, each `0.N` line is where breaking changes are allowed; every one of them is in the [upgrade guide](../upgrade/).
 - **The core packages share one number.** The framework, auth, ui, the designs and the installer release together; add-ons have their own versions.
 - **Plain version numbers on `latest`.** Every release is a plain `0.x.y` version on npm's `latest` tag, so `npm install @strutvane/framework` gets the newest one. There are no `-next.N` pre-releases and no `@next` tag to remember.
@@ -30,7 +30,7 @@ This table is generated from the project's one support table (`versions.json`) e
 
 0.5 is the **admin and numbers** release, released on 2026-12-13. The admin learns to manage many-to-many links and to show pages that add-ons bring, and the query builder learns to add up and group numbers in the database. If your app is on 0.4, read the [upgrade guide](../upgrade/) first. For most apps it's a version bump plus one `node strut migrate`.
 
-On npm today, all **available**: [`@strutvane/framework`](../packages/catalogue/#pkg-framework) 0.5.4, [`@strutvane/auth`](../packages/catalogue/#pkg-auth) 0.5.2, [`@strutvane/ui`](../packages/catalogue/#pkg-ui) 0.5.0, the designs [`@strutvane/design-crisp`](../packages/catalogue/#pkg-design-crisp) and [`@strutvane/design-vivid`](../packages/catalogue/#pkg-design-vivid) 0.5.0, and the installer [`create-strutvane`](../packages/catalogue/#pkg-create-strutvane) 0.5.2. A new app gets all of them:
+On npm today, all **available**: [`@strutvane/framework`](../packages/catalogue/#pkg-framework) 0.5.6, [`@strutvane/auth`](../packages/catalogue/#pkg-auth) 0.5.3, [`@strutvane/ui`](../packages/catalogue/#pkg-ui) 0.5.0, the designs [`@strutvane/design-crisp`](../packages/catalogue/#pkg-design-crisp) and [`@strutvane/design-vivid`](../packages/catalogue/#pkg-design-vivid) 0.5.0, and the installer [`create-strutvane`](../packages/catalogue/#pkg-create-strutvane) 0.5.4 (checked on 2026-12-20; framework 0.5.7 and auth 0.5.4 are next). A new app gets all of them:
 
 ```bash
 npm create strutvane@latest my-app
@@ -49,7 +49,7 @@ npm create strutvane@latest my-app
 }
 ```
 
-0.5 also carries every fix from the 0.4 patch releases ([below](#fixes-in-the-04-line)), and the 0.5 line has had four patch releases of its own ([Fixes in the 0.5 line](#fixes-in-the-05-line)).
+0.5 also carries every fix from the 0.4 patch releases ([below](#fixes-in-the-04-line)), and the 0.5 line has had several patch releases of its own ([Fixes in the 0.5 line](#fixes-in-the-05-line)).
 
 ### New in 0.5
 
@@ -112,6 +112,33 @@ These are **Not yet available**: taking aggregate columns, groups or buckets fro
 
 These patch releases fixed the 0.5 line. Inside a line nothing breaks, so `npm update` picks them up.
 
+:::note[Releases on their way]
+Framework 0.5.7 and auth 0.5.4 are built and waiting to be published. Until they're on npm, `npm view @strutvane/framework version` shows 0.5.6 and `npm view @strutvane/auth version` shows 0.5.3; the items marked "from 0.5.7" or "from auth 0.5.4" on these pages need them.
+:::
+
+### framework 0.5.7
+
+- **`APP_URL` in production.** With `APP_ENV=production` and an `APP_URL` that isn't `https://`, `node strut start` logs one error line naming the fix; `security:check` and `doctor` (`app-url-https`) fail with the same text. The app still starts in 0.5; `APP_REQUIRE_HTTPS=true` makes it refuse now, as 0.6 will. See [Deployment](../deployment/#step-2-production-settings).
+- **A browser gets an HTML 404 page** for a page that doesn't exist (status, title and trace id; no script). The API and every other client keep problem+json, and such a 404 carries `Vary: Accept`. `OPTIONS` on a path with routes answers `204` with `Allow`. See [Errors](../errors/#a-page-that-doesnt-exist-in-a-browser).
+- **API-only apps:** `migrate` announces `registered: API /api/invoices` without a screen or menu entry when the app has no `@strutvane/ui`.
+- **Seeders in a teams app:** the `tenant_required` error inside a seeder, and `migrate`'s retry line, name `node strut db:seed --class <SeederName> --tenant <tenant id>` instead of suggesting to run `migrate` again. See [ORM: Tenancy](../orm-tenancy/#raw-sql-and-tenants).
+- **`node strut permissions`** also prints the tenant column and the inferred owner column of each resource without a policy file. See [Authorization](../authorization/#node-strut-permissions-what-the-opt-in-opens).
+
+### framework 0.5.6
+
+- **The generators know about teams.** In a teams app, `make:migration create_*_table` and `make:model` write `t.tenant()`, `--global` (`make:model --no-tenant`) writes a shared table, the generated seeder of a team's table skips on `migrate` and seeds one team with `db:seed --tenant`, and `make:policy` writes rules by team role (`--template team`, with `currentTeam()` and `hasTeamRole()`). See [Adding a table in a teams app](../tenancy/#adding-a-table-in-a-teams-app).
+- **`migrate` refuses a new table tenancy can't serve** (`tenant_column_missing`), before any SQL runs. A table already migrated like that is a warning.
+- **Resources without a policy file can follow the role map**, with `generatedResources: 'role-map'` in `config/auth.ts` (the default stays `'admin-only'`). `node strut permissions` shows what that would open, per role. See [Authorization](../authorization/#resources-without-a-policy-file-admins-only-or-the-role-map).
+- **Related checks use the related model's own policy** (includes, foreign keys you write, many-to-many parents). A model protected only by a route gate is admins only there.
+- **A hidden column sent to the API** is still a `422 unknown_field`, and the app now logs a warning naming how to set it in server code.
+- **A missing database GRANT** in `migrate`, `migrate:*` or `db:seed` is a `database_permission_denied` error that says what to run, instead of "report the bug". See [Database](../database/#migrate-says-database_permission_denied).
+
+### framework 0.5.5
+
+- **Unknown migration methods explain themselves.** `t.increments()`, `.notNullable()` and other names that don't exist here make `migrate` name the file and line, the call and what to write instead (`unknown_method`). See [Migrations](../migrations/#if-youve-written-migrations-in-another-tool).
+- **`Model(table, options)` warns about unknown options** (a typo such as `fillabel`), once per model and key. It becomes an error in 0.6.
+- **Interrupted MySQL and MariaDB migrations resume safely**: a statement that already took effect is recorded and skipped, and a database that matches neither state stops with `migration_interrupted` and the exact fix. See [Migrations](../migrations/#when-a-mysql-or-mariadb-migration-was-interrupted).
+
 ### framework 0.5.4
 
 - `node strut dev` and `node strut start` print an address you can open: when the server listens on every address (`0.0.0.0`, as in Docker mode), the "Listening on" lines show `APP_URL`, or `http://localhost:<port>`.
@@ -137,10 +164,28 @@ These patch releases fixed the 0.5 line. Inside a line nothing breaks, so `npm u
 - `migrate` warns about pure pivot tables without a unique index on their two keys.
 - The deprecation warnings for renamed and uppercase error codes no longer name a removal version.
 
+### auth 0.5.4
+
+- **The role map reaches generated resources inside a team**: with `generatedResources: 'role-map'`, a team role's `'*'` and `'*.view'`, and `{ own: true }` grants, now apply to resources without a policy file, because auth reads their tenant and owner columns from the framework. Without the opt-in, nothing new opens.
+- **Needs framework 0.5.6 or newer.** Update the framework and auth together.
+
+### auth 0.5.3
+
+- **API tokens from the command line:** `node strut auth:token:create`, `auth:token:list` and `auth:token:revoke`. See [API Tokens](../api-tokens/).
+- **Tokens bound to a team** (`--team`) reach that team's data, with the account's role there, only while it stays a member. Unbound tokens reach no team. After updating, run `node strut auth:migration`, then `node strut migrate`, to add the columns binding needs. See [Tokens in an app with teams](../api-tokens/#tokens-in-an-app-with-teams).
+- **Team invitations:** owners can list and withdraw pending invitations, and the invitation link opens a page auth serves itself, so it works in every app. See [Authentication](../authentication/#teams).
+- **One error shape:** every auth answer is a problem in the framework's shape, with a catalog title.
+- `node strut list` shows `tenant:create` and `tenant:member:add` in a teams app; `POST /api/auth/teams` takes a `slug`.
+
 ### auth 0.5.1 and 0.5.2
 
 - **0.5.1:** sign-in works on MySQL and MariaDB (accounts, sessions and tokens are kept there, not in memory), a `DB_PASSWORD` kept only in `.env` is read, and once a database is configured auth never falls back to memory. Admins of resources without their own auth policy can filter and sort again.
 - **0.5.2:** `tenant:create` and `tenant:member:add` are hidden, and refused, in apps with teams off.
+
+### create-strutvane 0.5.3 and 0.5.4
+
+- **0.5.3: several projects on one computer in Docker mode.** Each new project gets its own Docker name and session cookie name, taken ports move to free ones when the project starts, moved and copied folders are recognised, and `node strut services:destroy` and `services:rename` arrive. See [Several Projects on One Computer](../docker-several-projects/).
+- **0.5.4:** `npm create strutvane@latest .` creates the app in the current folder; `--sign-in none` is refused with its plan; a flag given twice with different values is refused, and an unknown one gets "did you mean"; a login on your own server that lacks a right gets the SQL that grants it; a teammate's `npm run setup` in a fresh clone works on the day an installer is released; Docker's "What's next" hints no longer appear in setup output. See [Installation](../installation/).
 
 ### create-strutvane 0.5.1 and 0.5.2
 

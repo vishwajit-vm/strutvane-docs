@@ -232,7 +232,7 @@ Column resize and reorder, saved views, a quick-view drawer, inline edit, duplic
 
 ## Who sees what
 
-Everything goes through the model's policy, found **by name**: the model `Post` uses `app/policies/post.policy.ts` with no registration. Until that file exists, only admins may use the resource. `node strut make:policy Post` writes one that denies by default.
+Everything goes through the model's policy, found **by name**: the model `Post` uses `app/policies/post.policy.ts` with no registration. Until that file exists, only admins may use the resource (or, since framework 0.5.6, whoever the role map of `config/auth.ts` allows, when you opt in with `generatedResources: 'role-map'`; see [Authorization](../authorization/#resources-without-a-policy-file-admins-only-or-the-role-map)). `node strut make:policy Post` writes one that denies by default.
 
 | Policy method | Controls |
 |---|---|

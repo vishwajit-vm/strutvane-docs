@@ -58,6 +58,31 @@ APP_DEBUG=true
 
 "For a browser" or "for an API client" is decided by `ctx.wantsJson()`: paths under your API prefix (`/api/...`) and requests whose `Accept` header mentions JSON get JSON.
 
+### A page that doesn't exist, in a browser
+
+Since framework 0.5.7, one 404 is HTML instead of JSON: when a **browser opens** a page that doesn't exist. That's a `GET` or `HEAD` request whose `Accept` header has `text/html` and no `json`, outside your API prefix. It gets a small HTML page with the status, the title and the trace id, and nothing else: no script, and a strict Content Security Policy of its own.
+
+```bash
+curl -i http://localhost:3000/no-such-page -H "Accept: text/html"
+```
+
+**What you'll see** (something like this):
+
+```text
+HTTP/1.1 404 Not Found
+content-type: text/html; charset=utf-8
+vary: Accept
+
+<!doctype html>
+…
+<title>404 | Not found</title>
+…
+```
+
+Everything else keeps getting problem+json: the API (`/api/...`), `fetch()` calls that ask for JSON, scripts and other clients. Because the same URL can now answer either way, every `GET` and `HEAD` 404 carries `Vary: Accept`, so a cache never hands the HTML page to an API client. API-only apps get the same page, so someone who opens a wrong link in a browser sees a page instead of a JSON document. (Pages in your own design are still to come; see [Not yet available](#not-yet-available).)
+
+The API prefix is matched on the decoded path, so `/%61pi/…` counts as `/api/…`.
+
 A **server error you throw on purpose** (`ServiceUnavailableError`, status 503) is logged too, because something on the server side needs attention. The one exception is maintenance mode's 503 (`node strut down`): that's a state you chose, not a fault, so it isn't logged as an error.
 
 ## The developer error page

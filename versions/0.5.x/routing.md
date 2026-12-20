@@ -456,7 +456,9 @@ allow: GET, HEAD
 {"type":"https://strutvane.dev/errors/method-not-allowed","title":"Method not allowed","status":405,"code":"method_not_allowed"}
 ```
 
-A path that doesn't exist at all is a `404` with the code `not_found`.
+A path that doesn't exist at all is a `404` with the code `not_found` (a browser opening it gets a small HTML page instead since framework 0.5.7; see [Errors](../errors/#a-page-that-doesnt-exist-in-a-browser)).
+
+Since framework 0.5.7, `OPTIONS` on a path that has routes answers `204` with the `Allow` header, so a CORS preflight while CORS is off is no longer a `405`. It still carries no CORS headers, so the browser keeps blocking the cross-origin call until you turn CORS on. `OPTIONS` on an unknown path is a `404`.
 
 ## Closures or controllers?
 

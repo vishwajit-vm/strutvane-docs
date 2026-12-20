@@ -59,7 +59,7 @@ The settings live in `.env`, and `config/database.ts` reads them with typed defa
 | `DB_SSLMODE` | Whether to encrypt the connection: `disable`, `prefer`, `require`, `verify-ca` or `verify-full` | `verify-full` for a cloud database |
 | `DB_SSL_CA` | The path to the server's certificate authority file, for `verify-ca` and `verify-full` | `storage/certs/ca.pem` |
 | `DB_TEST_DATABASE` | A separate database for `npm test`, so tests never touch your local data | `my_app_test` |
-| `DB_MIGRATION_USERNAME`, `DB_MIGRATION_PASSWORD` | PostgreSQL only: the **owner** role migrations run as (see [PostgreSQL: two database users](#postgresql-two-database-users)) | `my_app_owner` |
+| `DB_MIGRATION_USERNAME`, `DB_MIGRATION_PASSWORD` | The **owner** account `migrate`, `migrate:*` and `db:seed` run as, so the app's own account needs no right to change tables. Needed on PostgreSQL (see [PostgreSQL: two database users](#postgresql-two-database-users)); optional on MySQL and MariaDB | `my_app_owner` |
 | `FORWARD_DB_PORT` | Docker only: the port on **your computer** for a database client like TablePlus | `3306` |
 
 A **socket** is a file the database server listens on when the app runs on the same machine; it skips the network. A **connection string** is the address of a database written as one line, the way cloud providers hand it to you. In a connection string, letters like `@`, `:` or `/` inside the password must be written in percent form (`@` is `%40`).
@@ -560,6 +560,24 @@ The exact wording comes from the database driver; these are the messages you'll 
 | `The server does not support SSL connections` | You asked for SSL on a server without it (most local servers) | `DB_SSLMODE=disable` or `prefer` for local servers |
 | `connect ENOENT /Applications/MAMP/tmp/mysql/mysql.sock` | The socket file isn't there (server stopped, or another path) | Start the server, or remove `DB_SOCKET` and use host and port |
 | a `database-role` finding from `security:check` | PostgreSQL: the app connects as a superuser, a `BYPASSRLS` role or a table owner | Connect as the app role (see [two database users](#postgresql-two-database-users)) |
+
+### `migrate` says "database_permission_denied"
+
+The database accepted the login, but refused something a command needs: creating a table, changing one, or even connecting to the database. Since framework 0.5.6, `migrate`, `migrate:*` and `db:seed` say what to do (exit code `5`) instead of "Unexpected error … report the bug". On MySQL, for the app's own account, something like this:
+
+```text
+MySQL refused the role "my_app" on database "my_app": CREATE command denied to user 'my_app'@'localhost' for table 'posts'
+→ Migrations need an account that owns the schema: set DB_MIGRATION_USERNAME / DB_MIGRATION_PASSWORD to a role that owns the database: node strut migrate, migrate:* and db:seed then run as that role, and DB_USERNAME stays the app's role, which owns nothing (see .env.example). Or, to let the app's own account migrate, run as an account that may grant (for example root): GRANT CREATE, ALTER, DROP, INDEX, REFERENCES, SELECT, INSERT, UPDATE, DELETE ON `my\_app`.* TO 'my_app'@'localhost';
+```
+
+**Why:** the code is `database_permission_denied`. The account in `.env` is missing a `GRANT`. It's a setting on the database server, not a bug in your app. (`\_` in the database name is on purpose: in a `GRANT`, `_` would match any letter, so it's escaped to cover exactly this database.)
+
+**Fix:** do one of the two things the hint says:
+
+- **A separate owner account for migrations** (what PostgreSQL always needs, and the safer choice everywhere): set `DB_MIGRATION_USERNAME` and `DB_MIGRATION_PASSWORD` in `.env` to an account that owns the database. The app keeps connecting as `DB_USERNAME`.
+- **Or grant the rights** by running the printed statement as an account that may grant them (`root`, or `postgres` on PostgreSQL), then run the command again.
+
+On PostgreSQL, when the app's own role was refused, the hint leads with `DB_MIGRATION_USERNAME`, and only ever offers the app's role `GRANT CONNECT ON DATABASE …`: the role the app runs as must own nothing, so row-level security keeps applying to it. When the migration role was refused, it prints the `GRANT USAGE, CREATE ON SCHEMA …` (PostgreSQL 15 and later give a new role no `CREATE` there) or `ALTER TABLE … OWNER TO …` that role needs.
 
 ### "APP_ENV is testing, but DB_TEST_DATABASE is not set"
 

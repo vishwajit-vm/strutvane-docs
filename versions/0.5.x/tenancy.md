@@ -176,20 +176,27 @@ export default migration({
 
 ### Adding a table in a teams app
 
-In 0.5 the generators don't know about teams yet, so a new team table takes three small steps of your own. Here they are for `projects`.
+Since framework 0.5.6 the generators know about teams. With `enabled: true` in `config/tenancy.ts`, a new table is a team's table unless you say it's shared. Here are the steps for `projects`. (On framework 0.5.5 or earlier, run `npm update` first: those versions wrote no tenant column and no team policy.)
 
-**1. Add `t.tenant()` to the migration.** `node strut make:migration create_projects_table --seeder` writes a table with only `t.id()` and `t.timestamps()`. Add the tenant column (and your own columns) before you run `migrate`:
+**1. Create the migration.** In a teams app, `make:migration create_*_table` writes `t.tenant()` for you, with a comment that says why:
+
+```bash
+node strut make:migration create_projects_table --seeder
+```
 
 ```ts title="database/migrations/2026_12_15_100806_create_projects_table.ts"
 import { migration } from '@strutvane/framework/schema'
 
 export default migration({
   up(schema) {
+    // Teams are on (config/tenancy.ts), so every row belongs to one team: t.tenant() adds the
+    // tenant_id column that the tenant scope (and PostgreSQL row-level security) uses, and
+    // node strut migrate refuses a team app's table without it. For data every team shares
+    // (countries, plans), remove t.tenant() and pass { global: true } as schema.create's third
+    // argument (node strut make:migration create_projects_table --global writes that).
     schema.create('projects', (t) => {
       t.id()
       t.tenant()
-      t.string('name', 120)
-      t.enum('status', ['draft', 'active', 'done']).default('draft')
       t.timestamps()
     })
   },
@@ -199,61 +206,94 @@ export default migration({
 })
 ```
 
-If you forget it, `migrate` still registers the API and the screen, but every query on the table is refused (`Refusing to run SQL on "projects": it has no "tenant_id" column and is not marked global`).
+Add your own columns (`t.string('name', 120)`, …) between `t.tenant()` and `t.timestamps()`. With a `column` other than `tenant_id` in `config/tenancy.ts`, the file says `t.tenant('team_id')`.
 
-**2. Write a policy that uses your team roles.** Until a table has a policy, only platform admins may use it, and a platform admin isn't a member of any team, so nobody can use a team table yet. Write `app/policies/project.policy.ts` with the team roles from `config/auth.ts` (`owner`, plus `member` with the default roles). (`node strut make:policy Project` also writes a deny-by-default starting file, but its default rules name the `viewer`, `member` and `admin` roles, and `admin` is never a team role, so this hand-written class is the shorter way in 0.5.)
+| You want | Command |
+|---|---|
+| A team's table (the default in a teams app) | `node strut make:migration create_projects_table` |
+| A table every team shares (`{ global: true }`, no tenant column) | `node strut make:migration create_countries_table --global` |
+| A model, its migration, factory, seeder and policy, for a team's table | `node strut make:model Project` |
+| The same, for a shared table | `node strut make:model Country --no-tenant` |
+
+**2. Run `migrate`.** It creates the table, the API and the screen. If a migration about to run would leave a table that has a model **without** the tenant column and without `{ global: true }` (for example because you deleted `t.tenant()`), `migrate` stops before any SQL runs, with the code `tenant_column_missing`:
+
+```text
+"projects" has no tenant_id column and is not marked global, but teams are on (config/tenancy.ts), so tenancy refuses every query on it and its API, screen and menu entry could never work. If its rows belong to one team, add t.tenant() to database/migrations/2026_12_15_100806_create_projects_table.ts (if that migration has already run here: node strut migrate:rollback first, or add the column in a new migration). If every team may see all of it, create it with { global: true } as schema.create's third argument. Nothing was migrated.
+```
+
+Only **new** migrations are refused. A table that is already in your database without the column (for example because teams were switched on later) gets a **warning** that names the fix, and other migrations still run, so the fix itself can run. A table without a model gets a warning too. `migrate:fresh` and `migrate:refresh` run every migration again, so they refuse every such table; `migrate:rollback` is never refused, so you can always undo.
+
+**3. Write a policy that uses your team roles.** Until a table has a policy, only platform admins may use it (unless you opt in to the role map, see [Authorization](../authorization/#resources-without-a-policy-file-admins-only-or-the-role-map)), and a platform admin isn't a member of any team, so nobody can use a team table yet. In a teams app, `make:policy` writes rules by **team role** when the table's create migration has `t.tenant()` (and `make:model` writes the same policy next to a new team model):
+
+```bash
+node strut make:policy Project
+```
+
+(`--template team` asks for these rules by name.) The file it writes:
 
 ```ts title="app/policies/project.policy.ts"
-import type { AuthUser } from '@strutvane/framework'
+import { type AuthUser, currentTeam, hasTeamRole } from '@strutvane/framework'
 import type { Project } from '../models/project.ts'
-
-/** Team roles from config/auth.ts: the team's owner, and the members they invite. */
-const inTeam = (user: AuthUser | null): boolean =>
-  user !== null && (user.roles.includes('owner') || user.roles.includes('member'))
-const isOwner = (user: AuthUser | null): boolean => user !== null && user.roles.includes('owner')
 
 export default class ProjectPolicy {
   viewAny(user: AuthUser | null): boolean {
-    return inTeam(user)
+    return currentTeam(user) !== undefined
   }
 
-  view(user: AuthUser | null, _project: Project): boolean {
-    return inTeam(user)
+  view(user: AuthUser | null, project: Project): boolean {
+    return inCurrentTeam(user, project)
   }
 
-  viewScope(user: AuthUser | null): boolean {
-    return inTeam(user)
+  viewScope(user: AuthUser | null): false | { column: string; equals: string }[] {
+    const team = currentTeam(user)
+    return team === undefined ? false : [{ column: 'tenant_id', equals: team }]
   }
 
   create(user: AuthUser | null): boolean {
-    return inTeam(user)
+    return currentTeam(user) !== undefined
   }
 
-  update(user: AuthUser | null, _project: Project): boolean {
-    return inTeam(user)
+  update(user: AuthUser | null, project: Project): boolean {
+    return inCurrentTeam(user, project) && hasTeamRole(user, 'owner')
   }
 
-  delete(user: AuthUser | null, _project: Project): boolean {
-    return isOwner(user)
+  delete(user: AuthUser | null, project: Project): boolean {
+    return inCurrentTeam(user, project) && hasTeamRole(user, 'owner')
   }
+}
+
+/** The row belongs to the team the user acts in (false outside a team, or without tenant_id). */
+function inCurrentTeam(user: AuthUser | null, row: object): boolean {
+  const team = currentTeam(user)
+  return team !== undefined && Reflect.get(row, 'tenant_id') === team
 }
 ```
 
+(The generated file also starts with a comment that explains each rule; it's left out here.) `currentTeam(user)` is the team the user acts in right now, or `undefined` outside a team. `hasTeamRole(user, 'owner')` is `true` only for that team's owners. So every member of the current team may list, view and create projects, and only the team's owners may change or delete them. The rules check the row's `tenant_id` too, so they stay safe even if the tenant scope were bypassed. There's no admin rule, because the platform admin never reaches team rows.
+
 **What you'll see:** signed in with a current team, `POST /api/projects` with `{"name":"Apollo"}` answers `201`, and the new row's `tenant_id` is the current team. Without the policy, the same request answers `403 forbidden`. The policy decides who may act; the team scope still decides which rows they see. See [Authorization](../authorization/).
 
-**3. Seed it inside a team.** The seeder `--seeder` wrote creates rows through the model, and a team table needs a team. `migrate` runs it without one, so every `migrate` prints this warning (nothing breaks; the seeder's work is rolled back):
+**4. Seed it inside a team.** The seeder that `--seeder` wrote knows it seeds a team's table. `migrate` seeds with no team active, so there it only says how to run it, as a skipped seeder, never as an error:
 
 ```text
-warning: ProjectSeeder failed and was rolled back: "projects" is tenant-scoped, but no tenant is active. …
+Skipped ProjectSeeder (projects rows belong to a team: run node strut db:seed --class ProjectSeeder --tenant <team id>); migrate offers it again next time
 ```
 
-Run the seeder for one team instead, with the team's id:
+Run it for one team, with the team's id:
 
 ```bash
 node strut db:seed --class ProjectSeeder --tenant 3d6d7030-3737-4bcf-838f-96a949b4f90d
 ```
 
-**What you'll see:** `✔ Seeded ProjectSeeder`, with the rows in that team. Run it once per team that should get sample data. To stop `migrate` from trying it without a team, take `ProjectSeeder` out of the list in `database/seeders/database.seeder.ts` (the `call([...])` line and its `import`).
+**What you'll see:** `✔ Seeded ProjectSeeder`, with the rows in that team. Run it once per team that should get sample data; a team that already has rows is left as it is.
+
+A seeder you wrote yourself, or one generated before 0.5.6, has no such check: on `migrate` it fails with `tenant_required` and is rolled back. Since framework 0.5.7 the warning says how to retry (before, it said "run migrate again", which can never work for a team's table):
+
+```text
+warning: ProjectSeeder failed and was rolled back: "projects" is tenant-scoped, but no tenant is active. … migrate seeds without a tenant, so seed this one per tenant: node strut db:seed --class ProjectSeeder --tenant <tenant id> (or make it skip() when no tenant is active).
+```
+
+Give such a seeder the same check as the generated one (`if (tenantId === undefined) return skip('…')` at the top of `run`), or wrap its work in `runWithTenant(teamId, …)`. See [Seeding tables that belong to a team](../seeding/#seeding-tables-that-belong-to-a-team).
 
 ### The tenant column's name
 
@@ -323,7 +363,7 @@ TenantRequiredError: "projects" is tenant-scoped, but no tenant is active. Wrap 
 
 **Why:** the code runs outside a request (a command, a seeder, a test), or in a route that has no signed-in user.
 
-**Fix:** wrap it in `runWithTenant(team.id, async () => { … })`.
+**Fix:** wrap it in `runWithTenant(team.id, async () => { … })`. For a seeder, run it with `node strut db:seed --class <SeederName> --tenant <team id>` (since framework 0.5.7 the message inside a seeder names that command).
 
 ### A table that is neither a team's table nor shared
 
@@ -334,6 +374,16 @@ TenantScopeMissingError: Refusing to run SQL on "labels": it has no "tenant_id" 
 **Why:** the table has no tenant column, and Strutvane refuses to guess whether it's shared.
 
 **Fix:** add `t.tenant()` in a new migration if each team has its own labels. If every team should see all labels, create the table with `{ global: true }`.
+
+### `migrate` stops with tenant_column_missing
+
+```text
+"labels" has no tenant_id column and is not marked global, but teams are on (config/tenancy.ts), so tenancy refuses every query on it and its API, screen and menu entry could never work. … Nothing was migrated.
+```
+
+**Why:** since framework 0.5.6, `migrate` checks a teams app's new tables before any SQL runs. A table with a model that is neither a team's table nor shared would get an API that refuses every request, so it isn't created.
+
+**Fix:** add `t.tenant()` to the create migration (the message names the file), or pass `{ global: true }` as `schema.create`'s third argument for data every team shares. Then run `node strut migrate` again.
 
 ### "is not a valid tenant id"
 
