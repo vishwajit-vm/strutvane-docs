@@ -14,6 +14,7 @@ import {
   sameSecret,
   signInPage,
   validSession,
+  withSignOut,
 } from './private-docs.mjs'
 
 const PASSWORD = 'correct-horse-battery-staple' // trufflehog:ignore (test value)
@@ -89,7 +90,7 @@ describe('handlePrivateRequest', () => {
     assert.equal(res.headers.get('www-authenticate'), null, 'never triggers the browser prompt')
     assert.equal(res.headers.get('cache-control'), 'private, no-store, max-age=0')
     const page = await res.text()
-    assert.match(page, /<form method="post" action="\/internal\/login"/)
+    assert.match(page, /<form method="post" action="\/internal\/login\/"/)
     assert.match(page, /name="next" value="\/internal\/architecture\/"/)
     assert.doesNotMatch(page, /<title>Architecture<\/title>/)
     assert.equal(github.calls.length, 0)
@@ -132,12 +133,21 @@ describe('handlePrivateRequest', () => {
   })
 
   it('redirects /internal and the sign-in page to the docs when signed in, and 404s unknown paths', async () => {
-    for (const path of ['/internal', '/internal/', '/internal/architecture', '/internal/login']) {
+    for (const path of ['/internal', '/internal/', '/internal/login', '/internal/login/']) {
       const res = await run(req(path, { cookie: sessionCookie() }))
       assert.equal(res.status, 303, path)
       assert.equal(res.headers.get('location'), '/internal/architecture/')
     }
     assert.equal((await run(req('/internal/other/', { cookie: sessionCookie() }))).status, 404)
+  })
+
+  it('accepts the sign-in post at /internal/login/ (Vercel adds the trailing slash with a 308)', async () => {
+    const res = await run(req('/internal/login/', { method: 'POST', origin: ORIGIN, body: { password: PASSWORD, next: '/internal/architecture/' } }))
+    assert.equal(res.status, 303)
+    assert.match(res.headers.get('set-cookie') ?? '', /^sv_internal=v1\./)
+    const out = await run(req('/internal/logout/', { cookie: sessionCookie() }))
+    assert.equal(out.headers.get('location'), '/internal/login/')
+    assert.match(out.headers.get('set-cookie') ?? '', /Max-Age=0/)
   })
 
   it('signs out by clearing the cookie', async () => {
@@ -208,7 +218,16 @@ describe('handlePrivateRequest', () => {
     const { gunzipSync } = await import('node:zlib')
     const bytes = Buffer.from(await res.arrayBuffer())
     assert.ok(bytes.length < big.length / 10)
-    assert.equal(gunzipSync(bytes).toString(), big)
+    assert.equal(gunzipSync(bytes).toString(), withSignOut(big))
+  })
+
+  it('adds a sign-out button to the private page, just before </body>', async () => {
+    const github = fakeGitHub([{ status: 200, body: '<!doctype html><title>Architecture</title><body><p>docs</p></body></html>' }])
+    const res = await run(req('/internal/architecture/', { cookie: sessionCookie() }), { fetch: github.impl })
+    const body = await res.text()
+    assert.match(body, /<p>docs<\/p><a href="\/internal\/logout\/" class="sv-internal-signout"[^>]*>Sign out<\/a>/)
+    assert.ok(body.indexOf('sv-internal-signout') < body.lastIndexOf('</body>'))
+    assert.equal(withSignOut('no body tag').endsWith('</style>'), true)
   })
 
   it('the sign-in page escapes what it echoes', () => {
