@@ -16,7 +16,7 @@ The versioned documentation site for **Strutvane** (Starlight, one Astro build p
 
 **Second host: Vercel** (README "Deploy on Vercel"). Same build at base `/`: `vercel.json` runs `scripts/vercel-build.mjs`, which sets `DOCS_BASE=/` and `DOCS_SITE` from Vercel's variables. `main` = Production, every other branch = its own Preview URL.
 
-**Private docs (Vercel only):** `/internal/architecture/` serves the HLD/LLD viewer from the PRIVATE repo `vishwajit-vm/strutvane-architecture`, behind a password (`middleware.js` → `scripts/private-docs.mjs`). It needs two Vercel environment variables, never committed: `INTERNAL_DOCS_PASSWORD` (16+ characters) and `ARCH_DOCS_TOKEN` (fine-grained GitHub token, read-only Contents on that repo only). Without them `/internal/` answers 503. Nothing private is ever built into `dist/`, and GitHub Pages has no `/internal/`.
+**Private docs (Vercel only):** `/internal/architecture/` serves the HLD/LLD viewer from the PRIVATE repo `vishwajit-vm/strutvane-architecture`, behind a themed sign-in page and a 12-hour signed session cookie (`middleware.js` → `scripts/private-docs.mjs`). It needs two Vercel environment variables, never committed: `INTERNAL_DOCS_PASSWORD` (16+ characters) and `ARCH_DOCS_TOKEN` (fine-grained GitHub token, read-only Contents on that repo only). Without them `/internal/` answers 503. Nothing private is ever built into `dist/`, and GitHub Pages has no `/internal/`.
 
 ## Branches
 

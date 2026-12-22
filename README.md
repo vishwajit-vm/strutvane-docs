@@ -121,10 +121,10 @@ One-time setup in Vercel (Project → Settings → Environment Variables, Produc
 
 | Name | Value |
 |---|---|
-| `INTERNAL_DOCS_PASSWORD` | the password to share (at least 16 characters; any user name works in the browser prompt) |
+| `INTERNAL_DOCS_PASSWORD` | the password to share (at least 16 characters); people type it on the sign-in page and stay signed in for 12 hours |
 | `ARCH_DOCS_TOKEN` | a GitHub fine-grained token with **read-only Contents** access to `vishwajit-vm/strutvane-architecture` only |
 
-Then redeploy. Without both values `/internal/` answers 503 (closed), never the page. To change who has access, change the password and redeploy.
+Then redeploy. Without both values `/internal/` answers 503 (closed), never the page. To change who has access, change the password and redeploy: that also signs everyone out. `/internal/logout` signs you out.
 
 ## License
 
