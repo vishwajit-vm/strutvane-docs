@@ -236,7 +236,7 @@ describe('handlePrivateRequest', () => {
     assert.match(res.headers.get('set-cookie') ?? '', /^sv_internal=v1\./)
   })
 
-  it('the health check says only whether GitHub answers, never the content', async () => {
+  it('the health check says whether GitHub answers and why not, never the content or the token', async () => {
     const ok = await run(req('/internal/health/'), { fetch: fakeGitHub().impl })
     assert.equal(ok.status, 200)
     const body = await ok.json()
@@ -245,7 +245,10 @@ describe('handlePrivateRequest', () => {
     resetPrivateCache()
     const bad = await run(req('/internal/health'), { fetch: fakeGitHub([{ status: 401, body: 'Bad credentials' }]).impl })
     assert.equal(bad.status, 502)
-    assert.doesNotMatch(await bad.text(), /Bad credentials|Architecture/)
+    const info = await bad.json()
+    assert.equal(info.status, 401)
+    assert.equal(info.message, 'Bad credentials')
+    assert.equal(JSON.stringify(info).includes(TOKEN), false)
   })
 
   it('a real browser sign-in goes straight to the page, also when the browser sends Origin: null', async () => {

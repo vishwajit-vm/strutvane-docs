@@ -343,6 +343,9 @@ export function withSignOut(page) {
   return at === -1 ? `${page}\n${SIGN_OUT_BUTTON}` : `${page.slice(0, at)}${SIGN_OUT_BUTTON}\n${page.slice(at)}`
 }
 
+/** Why the last GitHub fetch failed (status and GitHub's short message; never the token). */
+let lastFailure = null
+
 /** @type {{ html: string, etag: string | null, at: number, gz?: Buffer } | null} */
 let cached = null
 
@@ -375,7 +378,8 @@ async function privatePage(token, fetchImpl, now) {
   try {
     response = await fetchImpl(`https://api.github.com/repos/${PRIVATE_REPO}/contents/index.html?ref=main`, { headers })
   } catch (error) {
-    console.error(`[private-docs] GitHub fetch failed: ${error instanceof Error ? error.message : String(error)}`)
+    lastFailure = { status: 0, message: (error instanceof Error ? `${error.name}: ${error.message}` : String(error)).slice(0, 200) }
+    console.error(`[private-docs] GitHub fetch failed: ${lastFailure.message}`)
     return cached?.html ?? null
   }
   if (response.status === 304 && cached !== null) {
@@ -384,6 +388,7 @@ async function privatePage(token, fetchImpl, now) {
   }
   if (!response.ok) {
     const detail = (await response.text().catch(() => '')).slice(0, 200)
+    lastFailure = { status: response.status, message: detail.replace(/[A-Za-z0-9_]{30,}/g, '[redacted]') }
     console.error(`[private-docs] GitHub answered ${response.status}: ${detail}`)
     return null
   }
@@ -394,6 +399,7 @@ async function privatePage(token, fetchImpl, now) {
 /** Forgets the in-memory copy (tests use it). */
 export function resetPrivateCache() {
   cached = null
+  lastFailure = null
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -436,7 +442,7 @@ export async function handlePrivateRequest(request, options = {}) {
   // It says only "ok" or the GitHub status and the size, never any content, so it needs no sign-in.
   if (path === '/internal/health') {
     const page = await privatePage(token, options.fetch ?? fetch, now)
-    const body = page === null ? { github: 'error', hint: 'See the Vercel runtime logs for [private-docs].' } : { github: 'ok', bytes: page.length }
+    const body = page === null ? { github: 'error', status: lastFailure?.status ?? null, message: lastFailure?.message ?? null } : { github: 'ok', bytes: page.length }
     return new Response(JSON.stringify(body), { status: page === null ? 502 : 200, headers: { ...PRIVATE_HEADERS, 'content-type': 'application/json' } })
   }
 
