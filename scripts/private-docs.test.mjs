@@ -14,6 +14,7 @@ import {
   sameSecret,
   signInPage,
   validSession,
+  withSignOut,
 } from './private-docs.mjs'
 
 const PASSWORD = 'correct-horse-battery-staple' // trufflehog:ignore (test value)
@@ -208,7 +209,16 @@ describe('handlePrivateRequest', () => {
     const { gunzipSync } = await import('node:zlib')
     const bytes = Buffer.from(await res.arrayBuffer())
     assert.ok(bytes.length < big.length / 10)
-    assert.equal(gunzipSync(bytes).toString(), big)
+    assert.equal(gunzipSync(bytes).toString(), withSignOut(big))
+  })
+
+  it('adds a sign-out button to the private page, just before </body>', async () => {
+    const github = fakeGitHub([{ status: 200, body: '<!doctype html><title>Architecture</title><body><p>docs</p></body></html>' }])
+    const res = await run(req('/internal/architecture/', { cookie: sessionCookie() }), { fetch: github.impl })
+    const body = await res.text()
+    assert.match(body, /<p>docs<\/p><a href="\/internal\/logout" class="sv-internal-signout"[^>]*>Sign out<\/a>/)
+    assert.ok(body.indexOf('sv-internal-signout') < body.lastIndexOf('</body>'))
+    assert.equal(withSignOut('no body tag').endsWith('</style>'), true)
   })
 
   it('the sign-in page escapes what it echoes', () => {

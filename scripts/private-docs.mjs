@@ -279,6 +279,29 @@ function redirect(location, extra = {}) {
 // The private page from GitHub
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * A "Sign out" button pinned to the corner of the private page, in the docs' look. The page comes
+ * from the private repo as one self-contained file, so the button is added here as it's served:
+ * the repo stays the plain offline viewer, and only the signed-in web copy gets the button.
+ */
+export const SIGN_OUT_BUTTON = `<a href="/internal/logout" class="sv-internal-signout" aria-label="Sign out of the private docs">Sign out</a>
+<style>
+  .sv-internal-signout { position: fixed; right: 18px; bottom: 18px; z-index: 2147483000; padding: 9px 18px; border: 1.6px solid #15130f; border-radius: 999px; background: #ffe07a; color: #15130f !important; font: 700 14px/1.2 Inter, ui-sans-serif, system-ui, sans-serif; text-decoration: none !important; box-shadow: 3px 3px 0 0 #15130f; transition: transform .12s ease, box-shadow .12s ease; }
+  .sv-internal-signout:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 0 #ff5b1f; }
+  .sv-internal-signout:focus-visible { outline: 2.5px solid #ff5b1f; outline-offset: 3px; }
+  @media print { .sv-internal-signout { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .sv-internal-signout { transition: none; } }
+</style>`
+
+/**
+ * The page with the sign-out button added just before its last `</body>` (or at the end).
+ * @param {string} page
+ */
+export function withSignOut(page) {
+  const at = page.toLowerCase().lastIndexOf('</body>')
+  return at === -1 ? `${page}\n${SIGN_OUT_BUTTON}` : `${page.slice(0, at)}${SIGN_OUT_BUTTON}\n${page.slice(at)}`
+}
+
 /** @type {{ html: string, etag: string | null, at: number, gz?: Buffer } | null} */
 let cached = null
 
@@ -323,7 +346,7 @@ async function privatePage(token, fetchImpl, now) {
     console.error(`[private-docs] GitHub answered ${response.status}: ${detail}`)
     return null
   }
-  cached = { html: await response.text(), etag: response.headers.get('etag'), at: now() }
+  cached = { html: withSignOut(await response.text()), etag: response.headers.get('etag'), at: now() }
   return cached.html
 }
 
