@@ -230,6 +230,36 @@ describe('handlePrivateRequest', () => {
     assert.equal(withSignOut('no body tag').endsWith('</style>'), true)
   })
 
+  it('accepts the password with stray spaces in the setting or the form', async () => {
+    const res = await handlePrivateRequest(req('/internal/login/', { method: 'POST', origin: ORIGIN, body: { password: ` ${PASSWORD} ` } }), { env: { ...env, INTERNAL_DOCS_PASSWORD: `${PASSWORD}\n` }, now: () => NOW })
+    assert.equal(res.status, 303)
+    assert.match(res.headers.get('set-cookie') ?? '', /^sv_internal=v1\./)
+  })
+
+  it('the health check says only whether GitHub answers, never the content', async () => {
+    const ok = await run(req('/internal/health/'), { fetch: fakeGitHub().impl })
+    assert.equal(ok.status, 200)
+    const body = await ok.json()
+    assert.equal(body.github, 'ok')
+    assert.equal(typeof body.bytes, 'number')
+    resetPrivateCache()
+    const bad = await run(req('/internal/health'), { fetch: fakeGitHub([{ status: 401, body: 'Bad credentials' }]).impl })
+    assert.equal(bad.status, 502)
+    assert.doesNotMatch(await bad.text(), /Bad credentials|Architecture/)
+  })
+
+  it('a real browser sign-in goes straight to the page, also when the browser sends Origin: null', async () => {
+    const post = (site) => new Request(`${ORIGIN}/internal/login/`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'null', 'sec-fetch-site': site }, body: new URLSearchParams({ password: PASSWORD, next: '/internal/architecture/' }).toString() })
+    const browser = post('same-origin')
+    const res = await run(browser)
+    assert.equal(res.status, 303)
+    assert.equal(res.headers.get('location'), '/internal/architecture/')
+    const foreign = post('cross-site')
+    assert.equal((await run(foreign)).status, 403)
+    const page = await run(req('/internal/architecture/'))
+    assert.equal(page.headers.get('referrer-policy'), 'same-origin')
+  })
+
   it('the sign-in page escapes what it echoes', () => {
     assert.doesNotMatch(signInPage({ next: '/internal/"><script>x</script>', error: '<b>' }), /<script>x|<b>/)
   })
