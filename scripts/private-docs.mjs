@@ -43,7 +43,9 @@ const CACHE_MS = 5 * 60 * 1000
 const PRIVATE_HEADERS = Object.freeze({
   'cache-control': 'private, no-store, max-age=0',
   'x-robots-tag': 'noindex, nofollow',
-  'referrer-policy': 'no-referrer',
+  // same-origin, not no-referrer: with no-referrer a browser sends `Origin: null` on the sign-in
+  // form, which looked like a cross-site post. Nothing is ever sent to other sites either way.
+  'referrer-policy': 'same-origin',
   'x-content-type-options': 'nosniff',
 })
 
@@ -365,7 +367,10 @@ export function resetPrivateCache() {
  */
 function sameOrigin(request) {
   const origin = request.headers.get('origin')
-  return origin === null || origin === new URL(request.url).origin
+  if (origin === null || origin === new URL(request.url).origin) return true
+  // Some browsers still send `Origin: null` (privacy settings, older pages); their own
+  // Sec-Fetch-Site header then says whether the form was on this site.
+  return origin === 'null' && request.headers.get('sec-fetch-site') === 'same-origin'
 }
 
 /**
@@ -377,7 +382,8 @@ function sameOrigin(request) {
 export async function handlePrivateRequest(request, options = {}) {
   const env = options.env ?? process.env
   const now = options.now ?? Date.now
-  const password = env['INTERNAL_DOCS_PASSWORD'] ?? ''
+  // Trimmed: a value pasted into Vercel often carries a space or line break the person never typed.
+  const password = (env['INTERNAL_DOCS_PASSWORD'] ?? '').trim()
   const token = (env['ARCH_DOCS_TOKEN'] ?? '').trim()
   if (password.length < MIN_PASSWORD_LENGTH || token === '') {
     return message(503, 'not-set-up')
@@ -386,6 +392,14 @@ export async function handlePrivateRequest(request, options = {}) {
   // Vercel adds a trailing slash to every page address (trailingSlash in vercel.json, a 308 that
   // keeps POST), so /internal/login and /internal/login/ must mean the same thing.
   const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : url.pathname
+
+  // A status check for whoever looks after the site: is the private page reachable from GitHub?
+  // It says only "ok" or the GitHub status and the size, never any content, so it needs no sign-in.
+  if (path === '/internal/health') {
+    const page = await privatePage(token, options.fetch ?? fetch, now)
+    const body = page === null ? { github: 'error', hint: 'See the Vercel runtime logs for [private-docs].' } : { github: 'ok', bytes: page.length }
+    return new Response(JSON.stringify(body), { status: page === null ? 502 : 200, headers: { ...PRIVATE_HEADERS, 'content-type': 'application/json' } })
+  }
 
   if (path === '/internal/logout') {
     return redirect('/internal/login/', { 'set-cookie': `${SESSION_COOKIE}=; Path=/internal; Max-Age=0; HttpOnly; Secure; SameSite=Lax` })
@@ -400,7 +414,8 @@ export async function handlePrivateRequest(request, options = {}) {
       } catch {
         return html(400, { next: HOME, error: 'That sign-in did not arrive in one piece. Please try again.' })
       }
-      const guess = form.get('password')
+      const raw = form.get('password')
+      const guess = typeof raw === 'string' ? raw.trim() : raw
       const next = safeNext(form.get('next'))
       if (typeof guess !== 'string' || guess.length === 0 || guess.length > 1024 || !sameSecret(guess, password)) {
         return html(401, { next, error: "That password didn't match. Check it and try again." })
