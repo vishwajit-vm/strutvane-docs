@@ -112,6 +112,20 @@ The same site also deploys on Vercel, at the root of its own domain (`/docs/0.4.
 - Try the Vercel build locally (PowerShell): `$env:DOCS_SITE='https://example.com'; node scripts/vercel-build.mjs; $env:DOCS_BASE='/'; npm run check:links`.
 - `vercel.json` and the wrapper are repo-owned (`REPO_OWNED` in `scripts/sync-from-hub.mjs`), so a hub sync keeps them.
 
+
+## Private docs (password-protected, Vercel only)
+
+`https://strutvane-docs.vercel.app/internal/architecture/` shows the architecture docs (HLD and LLD for every package) to people who have the password. The pages live in a **private** repository, `vishwajit-vm/strutvane-architecture`, and are fetched at request time by `middleware.js` (logic and reasons in [`scripts/private-docs.mjs`](scripts/private-docs.mjs)), so nothing private is in this public repo, in the build output or on GitHub Pages.
+
+One-time setup in Vercel (Project → Settings → Environment Variables, Production and Preview):
+
+| Name | Value |
+|---|---|
+| `INTERNAL_DOCS_PASSWORD` | the password to share (at least 16 characters; any user name works in the browser prompt) |
+| `ARCH_DOCS_TOKEN` | a GitHub fine-grained token with **read-only Contents** access to `vishwajit-vm/strutvane-architecture` only |
+
+Then redeploy. Without both values `/internal/` answers 503 (closed), never the page. To change who has access, change the password and redeploy.
+
 ## License
 
 - **Code** (site code, scripts, components): [MIT](LICENSE)

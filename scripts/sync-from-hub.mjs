@@ -83,6 +83,11 @@ export const REPO_OWNED = Object.freeze([
   'vercel.json',
   'scripts/vercel-build.mjs',
   'scripts/vercel-build.test.mjs',
+  // The password-protected private docs at /internal/ (Vercel only): the middleware, its logic and
+  // its test. The private pages themselves live in a private repo, never here.
+  'middleware.js',
+  'scripts/private-docs.mjs',
+  'scripts/private-docs.test.mjs',
 ])
 
 /**
