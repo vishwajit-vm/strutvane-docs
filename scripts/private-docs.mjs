@@ -222,7 +222,7 @@ export function signInPage({ next, error }) {
     <h1>Architecture docs</h1>
     <p class="lead">The HLD and LLD for every Strutvane package. Enter the password you were given to read them.</p>
     ${message}
-    <form method="post" action="/internal/login" autocomplete="on">
+    <form method="post" action="/internal/login/" autocomplete="on">
       <input type="hidden" name="next" value="${escapeHtml(next)}">
       <label for="password">Password</label>
       <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
@@ -256,7 +256,7 @@ export function messagePage(kind) {
     <p class="lead">${escapeHtml(m.text)}</p>
     <div class="actions">${kind === 'not-set-up' ? '' : retry}<a class="btn ghost" href="/">Back to the public docs</a></div>
   </div>
-  <p class="foot">${kind === 'not-set-up' ? '' : '<a href="/internal/logout">Sign out</a>'}</p>`,
+  <p class="foot">${kind === 'not-set-up' ? '' : '<a href="/internal/logout/">Sign out</a>'}</p>`,
   })
 }
 
@@ -284,7 +284,7 @@ function redirect(location, extra = {}) {
  * from the private repo as one self-contained file, so the button is added here as it's served:
  * the repo stays the plain offline viewer, and only the signed-in web copy gets the button.
  */
-export const SIGN_OUT_BUTTON = `<a href="/internal/logout" class="sv-internal-signout" aria-label="Sign out of the private docs">Sign out</a>
+export const SIGN_OUT_BUTTON = `<a href="/internal/logout/" class="sv-internal-signout" aria-label="Sign out of the private docs">Sign out</a>
 <style>
   .sv-internal-signout { position: fixed; right: 18px; bottom: 18px; z-index: 2147483000; padding: 9px 18px; border: 1.6px solid #15130f; border-radius: 999px; background: #ffe07a; color: #15130f !important; font: 700 14px/1.2 Inter, ui-sans-serif, system-ui, sans-serif; text-decoration: none !important; box-shadow: 3px 3px 0 0 #15130f; transition: transform .12s ease, box-shadow .12s ease; }
   .sv-internal-signout:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 0 #ff5b1f; }
@@ -383,10 +383,12 @@ export async function handlePrivateRequest(request, options = {}) {
     return message(503, 'not-set-up')
   }
   const url = new URL(request.url)
-  const path = url.pathname
+  // Vercel adds a trailing slash to every page address (trailingSlash in vercel.json, a 308 that
+  // keeps POST), so /internal/login and /internal/login/ must mean the same thing.
+  const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : url.pathname
 
   if (path === '/internal/logout') {
-    return redirect('/internal/login', { 'set-cookie': `${SESSION_COOKIE}=; Path=/internal; Max-Age=0; HttpOnly; Secure; SameSite=Lax` })
+    return redirect('/internal/login/', { 'set-cookie': `${SESSION_COOKIE}=; Path=/internal; Max-Age=0; HttpOnly; Secure; SameSite=Lax` })
   }
 
   if (path === '/internal/login') {
@@ -412,11 +414,11 @@ export async function handlePrivateRequest(request, options = {}) {
 
   if (!validSession(cookieValue(request.headers.get('cookie'), SESSION_COOKIE), password, now())) {
     // Show the sign-in page right here (401), so the address stays the one that was asked for.
-    return html(401, { next: safeNext(path === '/internal' ? HOME : path) })
+    return html(401, { next: safeNext(path === '/internal' ? HOME : url.pathname) })
   }
 
-  if (path === '/internal' || path === '/internal/' || path === '/internal/architecture') return redirect(HOME)
-  if (path !== HOME && path !== '/internal/architecture/index.html') return message(404, 'not-found')
+  if (path === '/internal') return redirect(HOME)
+  if (path !== '/internal/architecture' && path !== '/internal/architecture/index.html') return message(404, 'not-found')
   const page = await privatePage(token, options.fetch ?? fetch, now)
   if (page === null) return message(502, 'unavailable')
   const headers = { ...PRIVATE_HEADERS, 'content-type': 'text/html; charset=utf-8', vary: 'accept-encoding' }
