@@ -8,9 +8,10 @@
  * its replacement.
  */
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, it } from 'node:test'
+import { after, describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { versions } from '../docs.sources.ts'
 import { resolveContentDir } from '../scripts/lib/content-source.ts'
@@ -81,6 +82,76 @@ describe('package pages', () => {
     assert.equal(banner('billing'), 'Proposed: planned for a later release (phase 6)')
     assert.equal(banner('design-glass'), 'Shelved')
     assert.equal(banner('core'), 'Retired: use @strutvane/framework/core instead')
+  })
+})
+
+// The writer itself, on a throwaway folder. Each file is read, written or deleted with ONE call
+// that reports "not there" (ENOENT) instead of an `existsSync` check before it, because the file
+// could change in between (CodeQL `js/file-system-race`, strutvane-docs#27).
+describe('writePackagePages on a throwaway folder', () => {
+  const [first, second] = data.packages
+  assert.ok(first && second, 'at least two packages in the data')
+  const sample = { ...data, packages: [first, second] }
+  const scratch = mkdtempSync(join(tmpdir(), 'docs-package-pages-'))
+  after(() => rmSync(scratch, { recursive: true, force: true }))
+  let n = 0
+  /** A fresh content folder with an empty `packages/` in it. */
+  const freshDir = (): string => {
+    n += 1
+    const dir = join(scratch, `content-${n}`)
+    mkdirSync(join(dir, 'packages'), { recursive: true })
+    return dir
+  }
+  const page = (dir: string, id: string, ext: 'md' | 'mdx'): string => join(dir, 'packages', `${id}.${ext}`)
+
+  it('writes a missing page', () => {
+    const dir = freshDir()
+    const result = writePackagePages(sample, dir, { check: false })
+    assert.deepEqual(result, { written: [`packages/${first.id}.mdx`, `packages/${second.id}.mdx`], unchanged: [], replaced: [] })
+    assert.equal(readFileSync(page(dir, first.id, 'mdx'), 'utf8'), packagePageSource(first))
+  })
+
+  it('leaves a page in step untouched, CRLF line endings included', () => {
+    const dir = freshDir()
+    writeFileSync(page(dir, first.id, 'mdx'), packagePageSource(first).replace(/\n/g, '\r\n'))
+    writeFileSync(page(dir, second.id, 'mdx'), packagePageSource(second))
+    const result = writePackagePages(sample, dir, { check: false })
+    assert.deepEqual(result, { written: [], unchanged: [`packages/${first.id}.mdx`, `packages/${second.id}.mdx`], replaced: [] })
+    assert.ok(readFileSync(page(dir, first.id, 'mdx'), 'utf8').includes('\r\n'), 'not rewritten')
+  })
+
+  it('rewrites a page that is out of step', () => {
+    const dir = freshDir()
+    writeFileSync(page(dir, first.id, 'mdx'), 'hand-edited\n')
+    const result = writePackagePages(sample, dir, { check: false })
+    assert.ok(result.written.includes(`packages/${first.id}.mdx`))
+    assert.equal(readFileSync(page(dir, first.id, 'mdx'), 'utf8'), packagePageSource(first))
+  })
+
+  it('replaces a hand-written .md stub: deletes it and writes the .mdx page', () => {
+    const dir = freshDir()
+    writeFileSync(page(dir, first.id, 'md'), '# stub\n')
+    const result = writePackagePages(sample, dir, { check: false })
+    assert.deepEqual(result.replaced, [`packages/${first.id}.md`])
+    assert.equal(existsSync(page(dir, first.id, 'md')), false)
+    assert.equal(readFileSync(page(dir, first.id, 'mdx'), 'utf8'), packagePageSource(first))
+  })
+
+  it('check mode reports the same, but writes and deletes nothing', () => {
+    const dir = freshDir()
+    writeFileSync(page(dir, first.id, 'md'), '# stub\n')
+    const result = writePackagePages(sample, dir, { check: true })
+    assert.deepEqual(result, { written: [`packages/${first.id}.mdx`, `packages/${second.id}.mdx`], unchanged: [], replaced: [`packages/${first.id}.md`] })
+    assert.equal(readFileSync(page(dir, first.id, 'md'), 'utf8'), '# stub\n')
+    assert.equal(existsSync(page(dir, first.id, 'mdx')), false)
+    assert.equal(existsSync(page(dir, second.id, 'mdx')), false)
+  })
+
+  it('passes a real failure through instead of treating it as "no page"', () => {
+    // A folder where the page should be: reading it fails with EISDIR (not ENOENT), which must surface.
+    const dir = freshDir()
+    mkdirSync(page(dir, first.id, 'mdx'))
+    assert.throws(() => writePackagePages(sample, dir, { check: true }), (error: unknown) => error instanceof Error && 'code' in error && error.code !== 'ENOENT')
   })
 })
 

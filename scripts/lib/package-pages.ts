@@ -8,6 +8,7 @@
  */
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { isErrorCode } from './errors.ts'
 import type { PackageEntry, PackagesData } from './packages-data.ts'
 
 /**
@@ -59,11 +60,11 @@ export function writePackagePages(data: PackagesData, contentDir: string, option
     const target = join(contentDir, 'packages', `${entry.id}.mdx`)
     const stub = join(contentDir, 'packages', `${entry.id}.md`)
     const source = packagePageSource(entry)
-    if (existsSync(stub)) {
-      replaced.push(`packages/${entry.id}.md`)
-      if (!options.check) unlinkSync(stub)
-    }
-    if (existsSync(target) && readFileSync(target, 'utf8').replace(/\r\n/g, '\n') === source) {
+    // Each file is touched with ONE call whose failure says whether it was there (ENOENT), never
+    // an `existsSync` check followed by a separate read, write or delete: the file could change in
+    // between (CodeQL `js/file-system-race`, strutvane-docs#27). The check mode only looks.
+    if (options.check ? existsSync(stub) : removeIfPresent(stub)) replaced.push(`packages/${entry.id}.md`)
+    if (readIfPresent(target)?.replace(/\r\n/g, '\n') === source) {
       unchanged.push(`packages/${entry.id}.mdx`)
       continue
     }
@@ -71,4 +72,25 @@ export function writePackagePages(data: PackagesData, contentDir: string, option
     if (!options.check) writeFileSync(target, source)
   }
   return { written, unchanged, replaced }
+}
+
+/** Reads a text file, or returns `undefined` when there is none (any other failure is thrown). */
+function readIfPresent(file: string): string | undefined {
+  try {
+    return readFileSync(file, 'utf8')
+  } catch (error) {
+    if (isErrorCode(error, 'ENOENT')) return undefined
+    throw error
+  }
+}
+
+/** Deletes a file and says whether it was there (any failure but "not there" is thrown). */
+function removeIfPresent(file: string): boolean {
+  try {
+    unlinkSync(file)
+    return true
+  } catch (error) {
+    if (isErrorCode(error, 'ENOENT')) return false
+    throw error
+  }
 }

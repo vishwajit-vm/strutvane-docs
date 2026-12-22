@@ -52,3 +52,15 @@ export function describeError(error: unknown): string {
   }
   return `\n✘ Unexpected error: ${String(error)}\n`
 }
+
+/**
+ * Whether `error` is a Node.js system error with this `code` (for example `ENOENT`).
+ *
+ * @example
+ * ```ts
+ * try { readFileSync(file, 'utf8') } catch (error) { if (!isErrorCode(error, 'ENOENT')) throw error }
+ * ```
+ */
+export function isErrorCode(error: unknown, code: string): boolean {
+  return error instanceof Error && 'code' in error && error.code === code
+}

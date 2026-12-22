@@ -75,10 +75,11 @@ export const REPO_OWNED = Object.freeze([
   // Synced from strutvane-tooling (its manifest, profile `site`).
   '.gitattributes',
   '.editorconfig',
-  // The import itself, its tests and the v1 redirects (old v1 URLs → their 0.1.x pages).
+  // The import itself and the v1 redirects (old v1 URLs → their 0.1.x pages), each with its tests.
   'scripts/sync-from-hub.mjs',
   'scripts/sync-from-hub.test.mjs',
   'scripts/v1-redirects.mjs',
+  'scripts/v1-redirects.test.mjs',
   // The Vercel deploy (README "Deploy on Vercel"): config, build wrapper and its test.
   'vercel.json',
   'scripts/vercel-build.mjs',

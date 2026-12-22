@@ -1,20 +1,20 @@
-# NEXT.md: branch `fix/sync-keeps-repo-files` (strutvane-docs)
+# NEXT.md: branch `fix/fs-race-27` (strutvane-docs)
 
-Updated 2026-12-20. Fixes strutvane-docs#25 (the sync deleted this file on every run).
+Updated 2026-12-23. Fixes strutvane-docs#27: the three open CodeQL `js/file-system-race` alerts (a file is checked, then used, so it may change in between).
 
 ## Done
 
-- `scripts/sync-from-hub.mjs`: `REPO_OWNED` is the one list of files the import never writes or deletes. It now names the repo memory (`NEXT.md`, `RELEASE-READINESS.md`, `CLAUDE.md`) and the new test file, and each group says why it is there. `hub-snapshot.json` is handled on its own: the sync rewrites it, but never deletes it and refuses it from the hub.
-- If the hub ever ships a file at a repo-owned path (or in `.claude/` / `.github/`), the sync stops with an error that names the file and says how to fix it. Before, it skipped the file without a word. Names are compared the way Windows and macOS compare them (case, trailing dots and spaces), so `next.md` can't land on `NEXT.md`. The hub's `.gitignore` is still checked and never copied; its `README.md` is still imported as `DESIGN.md`.
-- `--dry-run`: prints what a sync would remove and lists every repo-owned file as kept; writes nothing (so it works on a dirty tree too). A real sync also prints the kept list.
-- The script only runs when executed (same guard as `vercel-build.mjs`), so the tests can import the list.
-- `scripts/sync-from-hub.test.mjs` (repo-owned, CI runs `node --test "scripts/*.test.mjs"`): builds a throwaway hub and docs repo and runs the real script. It checks that a sync leaves every repo-owned file byte-identical while still importing and pruning pages, that a dry run reports each one as kept and changes no byte, that every repo-owned path (and case/trailing-dot spellings) shipped by the hub is refused with nothing written, and `isRepoOwned` itself.
-- README and CLAUDE.md describe the list, `--dry-run` and the refusal.
-- CodeQL `js/file-system-race` (PR #26): the test's tree reader took the entry type from a `stat` before reading; it now uses the directory listing's own types. `pruneEmptyFolders` in the script checked "exists and empty" and then removed the folder; it now just tries `rmdir` (which only removes empty folders) and stops on ENOTEMPTY/EEXIST/ENOENT. New tests: the emptied folder goes, a folder still holding a file stays.
+- `scripts/v1-redirects.mjs` (repo-owned): each redirect page is created with the `wx` flag (create, fail if anything exists there) and `EEXIST` becomes the old "Refusing to overwrite … a real page lives there" error. The separate `existsSync` check before the write is gone. The work is in an exported `writeV1Redirects({ dist, base })` and the script only runs when executed (same guard as `vercel-build.mjs`), so the tests can import it.
+- `scripts/v1-redirects.test.mjs` (new, repo-owned, added to `REPO_OWNED`): every old URL gets a redirect to its 0.1.x page; a real page or a folder at an old URL is refused and left byte-identical; a destination that wasn't built stops the run and is named; a second run fails closed instead of rewriting.
+- From the hub (`spikes/15-versioned-docs-site`, hub branch `fix/docs-fs-race`), imported with `npm run sync`:
+  - `scripts/lib/write-new.ts` (new): the build's `writeNew`, moved out of `scripts/build.ts` and made one step with `wx`;
+  - `scripts/lib/package-pages.ts`: the page is read with one call that reports ENOENT, and the old `.md` stub is deleted the same way (check mode still only looks);
+  - `scripts/lib/errors.ts`: `isErrorCode`;
+  - tests: `test/write-new.test.ts` (new) and a throwaway-folder suite in `test/package-pages.test.ts`.
 
 ## Next
 
-- Coordinator: review, gate, merge. After the merge, a real `npm run sync -- --dry-run` against the hub should list `NEXT.md` under "Kept".
+- Coordinator: review, gate, merge the hub PR first (so `hub-snapshot.json` names a commit on hub `main`), then this one. CodeQL re-scans on GitHub; the PR's CodeQL check shows whether the three alerts are closed.
 
 ## How to verify
 
