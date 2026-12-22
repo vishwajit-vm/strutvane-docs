@@ -325,7 +325,7 @@ export async function signInWithPasskey(): Promise<void> {
 
 **What you'll see:** the browser shows its passkey prompt, then `{ status: 'signed-in' }`. A passkey counts as **two factors** (the device plus your fingerprint, face or PIN), so a user with two-factor on isn't asked for a code.
 
-The `mode` is `passwordless` for signing in, `second-factor` for answering a two-factor challenge with a passkey, and `confirm` for [confirming your password](#confirming-the-password) when you have no password. Signed-in users manage their passkeys at `/user/passkeys` (add, list, rename, remove; several per user).
+The `mode` is `passwordless` for signing in, `second-factor` for answering a two-factor challenge with a passkey, and `confirm` for [confirming your password](#confirming-the-password) when you have no password. Signed-in users manage their passkeys at `/user/passkeys` (add, list, rename, remove; several per user). Removing the passkey that is your **last way to sign in** (no password, no other passkey) is refused with 409 `last_sign_in_method`, so nobody locks themselves out by accident: add a password or another passkey first.
 
 :::note
 `@simplewebauthn/browser` is the browser half of the library the engine uses on the server (`@simplewebauthn/server` 14.1.0, MIT). The generated sign-in screen will do this for you; the code above shows what happens.
