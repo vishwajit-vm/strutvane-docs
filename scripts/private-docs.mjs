@@ -18,7 +18,7 @@
 // serves `index.html` (the offline HLD/LLD viewer: one self-contained file). Anything else under
 // `/internal/` is 404.
 
-import { createHash, timingSafeEqual } from 'node:crypto'
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 
 /** The private repository that holds the architecture docs (`index.html` at its root). */
 export const PRIVATE_REPO = 'vishwajit-vm/strutvane-architecture'
@@ -37,16 +37,32 @@ const PRIVATE_HEADERS = Object.freeze({
   'x-content-type-options': 'nosniff',
 })
 
+/** A random salt for this process: derived keys are never stored, so it never needs to persist. */
+const SALT = randomBytes(16)
+
+/** The configured password's derived key, computed once per process (scrypt is slow on purpose). */
+const derivedCache = new Map()
+
+/** @param {string} value */
+function derive(value) {
+  return scryptSync(value, SALT, 32)
+}
+
 /**
- * Compares two strings in constant time, so the response time says nothing about how much of a
- * guess was right. Both sides are hashed first, which makes their lengths equal.
- * @param {string} a
- * @param {string} b
+ * Compares a guess with the password in constant time. Both go through scrypt first: that makes
+ * them the same length for `timingSafeEqual`, and makes every guess slow, which blunts guessing.
+ * The configured side is derived once and kept in memory.
+ * @param {string} guess
+ * @param {string} password
  */
-export function sameSecret(a, b) {
-  const left = createHash('sha256').update(a, 'utf8').digest()
-  const right = createHash('sha256').update(b, 'utf8').digest()
-  return timingSafeEqual(left, right)
+export function sameSecret(guess, password) {
+  let expected = derivedCache.get(password)
+  if (expected === undefined) {
+    expected = derive(password)
+    derivedCache.clear()
+    derivedCache.set(password, expected)
+  }
+  return timingSafeEqual(derive(guess), expected)
 }
 
 /**
