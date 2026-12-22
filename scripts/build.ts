@@ -13,29 +13,20 @@
  * In the real site (the strutvane-docs repo), step 3 runs inside each branch's own checkout (that branch's site code and
  * content), receiving the manifest through `DOCS_MANIFEST`; steps 1, 2 and 4 run on `main`.
  */
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { siteTitle, supportTable, versions } from '../docs.sources.ts'
 import { createManifest } from './lib/build-settings.ts'
 import { runAstro, runMain } from './lib/cli.ts'
 import { materializeGitSource } from './lib/content-source.ts'
-import { DocsBuildError } from './lib/errors.ts'
 import { notFoundRescueScript, planRedirects, redirectHtml } from './lib/redirects.ts'
 import type { SiteManifest } from './lib/site-context.ts'
+import { writeNew } from './lib/write-new.ts'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const buildDir = join(root, '.build')
 const distDir = join(root, 'dist')
-
-/** Writes a file, creating its folder, and refuses to overwrite one (fail closed). */
-function writeNew(file: string, content: string): void {
-  if (existsSync(file)) {
-    throw new DocsBuildError(`Refusing to overwrite ${file} with a redirect.`, 'A real page already lives at that URL. Rename the page, or drop the redirect in scripts/lib/redirects.ts.')
-  }
-  mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, content)
-}
 
 /** Step 4: merge the per-version builds into `dist/`. */
 function assemble(manifest: SiteManifest): number {
