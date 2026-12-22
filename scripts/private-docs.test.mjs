@@ -169,6 +169,48 @@ describe('handlePrivateRequest', () => {
     }
   })
 
+  it('every message is a themed page (never plain text) that says nothing internal', async () => {
+    const cases = [
+      [await handlePrivateRequest(req('/internal/architecture/'), { env: {}, now: () => NOW }), 503, /Not open yet/],
+      [await run(req('/internal/other/', { cookie: sessionCookie() })), 404, /Nothing here/],
+      [await run(req('/internal/login', { method: 'POST', origin: 'https://evil.example', body: { password: PASSWORD } })), 403, /Sign in from the sign-in page/],
+      [await run(req('/internal/architecture/', { cookie: sessionCookie() }), { fetch: fakeGitHub([{ status: 401, body: 'Bad credentials' }]).impl }), 502, /couldn&#39;t load the docs/],
+    ]
+    for (const [res, status, text] of cases) {
+      assert.equal(res.status, status)
+      assert.match(res.headers.get('content-type') ?? '', /^text\/html/)
+      const body = await res.text()
+      assert.match(body, /<main>/)
+      assert.match(body, text)
+      assert.doesNotMatch(body, /Bad credentials|GitHub|ARCH_DOCS_TOKEN/)
+      resetPrivateCache()
+    }
+  })
+
+  it('trims a pasted token (a stray space or line break would break the request)', async () => {
+    const github = fakeGitHub()
+    const res = await handlePrivateRequest(req('/internal/architecture/', { cookie: sessionCookie() }), {
+      env: { ...env, ARCH_DOCS_TOKEN: `  ${TOKEN}\n` },
+      now: () => NOW,
+      fetch: github.impl,
+    })
+    assert.equal(res.status, 200)
+    assert.equal(github.calls[0].headers.authorization, `Bearer ${TOKEN}`)
+  })
+
+  it('sends the page gzipped when the browser accepts it', async () => {
+    const big = `<!doctype html><title>Architecture</title>${'x'.repeat(50_000)}`
+    const r = req('/internal/architecture/', { cookie: sessionCookie() })
+    const withGzip = new Request(r, { headers: { cookie: r.headers.get('cookie') ?? '', 'accept-encoding': 'gzip, deflate, br' } })
+    const res = await run(withGzip, { fetch: fakeGitHub([{ status: 200, body: big }]).impl })
+    assert.equal(res.status, 200)
+    assert.equal(res.headers.get('content-encoding'), 'gzip')
+    const { gunzipSync } = await import('node:zlib')
+    const bytes = Buffer.from(await res.arrayBuffer())
+    assert.ok(bytes.length < big.length / 10)
+    assert.equal(gunzipSync(bytes).toString(), big)
+  })
+
   it('the sign-in page escapes what it echoes', () => {
     assert.doesNotMatch(signInPage({ next: '/internal/"><script>x</script>', error: '<b>' }), /<script>x|<b>/)
   })

@@ -19,6 +19,7 @@
 //   only, so a leaked token can read nothing else.
 
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
+import { gzipSync } from 'node:zlib'
 
 /** The private repository that holds the architecture docs (`index.html` at its root). */
 export const PRIVATE_REPO = 'vishwajit-vm/strutvane-architecture'
@@ -152,19 +153,18 @@ function escapeHtml(text) {
 }
 
 /**
- * The sign-in page, in the docs' own look (paper and ink, a hard shadow, the butter button,
- * light and dark). Self-contained: no script, no request to the public site.
- * @param {{ next: string, error?: string }} options
+ * The page shell every answer from the private area uses: the docs' own look (paper and ink, a
+ * hard shadow, the butter button, light and dark). Self-contained: no script.
+ * @param {{ title: string, body: string }} options
  */
-export function signInPage({ next, error }) {
-  const message = error === undefined ? '' : `<p class="error" role="alert">${escapeHtml(error)}</p>`
+function pageShell({ title, body }) {
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Private docs · Strutvane</title>
+<title>${escapeHtml(title)} · Strutvane</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -191,13 +191,33 @@ export function signInPage({ next, error }) {
   .error { margin: 0 0 16px; padding: 10px 14px; border: 1.4px solid var(--line); border-radius: 12px; background: var(--rose); color:#4b1726; font-weight:600; font-size:.92rem; }
   .foot { margin: 18px 4px 0; font-size:.88rem; color: var(--muted); }
   .foot a { color: inherit; }
+  .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top: 6px; }
+  .btn { display:inline-block; padding: 10px 18px; border: 1.6px solid var(--line); border-radius: 999px; background: var(--butter); color: #15130f; font-weight:700; text-decoration:none; box-shadow: 3px 3px 0 0 var(--line); transition: transform .12s ease, box-shadow .12s ease; }
+  .btn:hover { transform: translate(-1px,-1px); box-shadow: 5px 5px 0 0 var(--orange); }
+  .btn.ghost { background: transparent; color: inherit; }
+  .pill.rose { background: var(--rose); }
+  .pill.sky { background: #bde3ff; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
 <main>
   <a class="brand" href="/"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 20 20 4"/><path d="M9 4h11v11"/></svg>Strutvane</a>
-  <div class="card">
+${body}
+</main>
+</body>
+</html>`
+}
+
+/**
+ * The sign-in page.
+ * @param {{ next: string, error?: string }} options
+ */
+export function signInPage({ next, error }) {
+  const message = error === undefined ? '' : `<p class="error" role="alert">${escapeHtml(error)}</p>`
+  return pageShell({
+    title: 'Private docs',
+    body: `  <div class="card">
     <span class="pill">Private</span>
     <h1>Architecture docs</h1>
     <p class="lead">The HLD and LLD for every Strutvane package. Enter the password you were given to read them.</p>
@@ -209,15 +229,40 @@ export function signInPage({ next, error }) {
       <button type="submit">Sign in</button>
     </form>
   </div>
-  <p class="foot">You stay signed in on this browser for 12 hours. <a href="/">Back to the public docs</a></p>
-</main>
-</body>
-</html>`
+  <p class="foot">You stay signed in on this browser for 12 hours. <a href="/">Back to the public docs</a></p>`,
+  })
 }
 
-/** @param {number} status @param {string} text */
-function plain(status, text) {
-  return new Response(`${text}\n`, { status, headers: { ...PRIVATE_HEADERS, 'content-type': 'text/plain; charset=utf-8' } })
+/** What each message page says. Friendly words; no internal detail ever reaches the visitor. */
+const MESSAGES = Object.freeze({
+  'not-set-up': { pill: 'Private', tone: '', title: 'Not open yet', text: "The private docs aren't switched on for this site yet. If you look after the site, add the two settings described in the docs repository's README, then redeploy." },
+  'unavailable': { pill: 'Try again soon', tone: 'rose', title: "We couldn't load the docs", text: "You're signed in, but the architecture docs didn't arrive this time. This is usually brief: wait a minute, then try again." },
+  'not-found': { pill: 'Not found', tone: 'sky', title: 'Nothing here', text: "There's no private page at this address. The architecture docs are one click away." },
+  'cross-site': { pill: 'Blocked', tone: 'rose', title: 'Sign in from the sign-in page', text: 'That sign-in came from another site, so it was refused to keep your account safe. Open the sign-in page and try again.' },
+})
+
+/**
+ * A themed message page (instead of plain text) for every non-content answer.
+ * @param {keyof typeof MESSAGES} kind
+ */
+export function messagePage(kind) {
+  const m = MESSAGES[kind]
+  const retry = kind === 'unavailable' ? '<a class="btn" href="/internal/architecture/">Try again</a>' : '<a class="btn" href="/internal/architecture/">Open the architecture docs</a>'
+  return pageShell({
+    title: m.title,
+    body: `  <div class="card">
+    <span class="pill ${m.tone}">${escapeHtml(m.pill)}</span>
+    <h1>${escapeHtml(m.title)}</h1>
+    <p class="lead">${escapeHtml(m.text)}</p>
+    <div class="actions">${kind === 'not-set-up' ? '' : retry}<a class="btn ghost" href="/">Back to the public docs</a></div>
+  </div>
+  <p class="foot">${kind === 'not-set-up' ? '' : '<a href="/internal/logout">Sign out</a>'}</p>`,
+  })
+}
+
+/** @param {number} status @param {keyof typeof MESSAGES} kind */
+function message(status, kind) {
+  return new Response(messagePage(kind), { status, headers: { ...PRIVATE_HEADERS, 'content-type': 'text/html; charset=utf-8' } })
 }
 
 /** @param {number} status @param {{ next: string, error?: string }} options */
@@ -234,8 +279,15 @@ function redirect(location, extra = {}) {
 // The private page from GitHub
 // ---------------------------------------------------------------------------------------------
 
-/** @type {{ html: string, etag: string | null, at: number } | null} */
+/** @type {{ html: string, etag: string | null, at: number, gz?: Buffer } | null} */
 let cached = null
+
+/** The cached page, gzipped once per fetch. */
+function gzipped() {
+  if (cached === null) return null
+  if (cached.gz === undefined) cached = { ...cached, gz: gzipSync(cached.html, { level: 6 }) }
+  return cached.gz
+}
 
 /**
  * Reads `index.html` from the private repo, reusing the copy in memory for a few minutes and
@@ -258,14 +310,19 @@ async function privatePage(token, fetchImpl, now) {
   let response
   try {
     response = await fetchImpl(`https://api.github.com/repos/${PRIVATE_REPO}/contents/index.html?ref=main`, { headers })
-  } catch {
+  } catch (error) {
+    console.error(`[private-docs] GitHub fetch failed: ${error instanceof Error ? error.message : String(error)}`)
     return cached?.html ?? null
   }
   if (response.status === 304 && cached !== null) {
     cached = { ...cached, at: now() }
     return cached.html
   }
-  if (!response.ok) return null
+  if (!response.ok) {
+    const detail = (await response.text().catch(() => '')).slice(0, 200)
+    console.error(`[private-docs] GitHub answered ${response.status}: ${detail}`)
+    return null
+  }
   cached = { html: await response.text(), etag: response.headers.get('etag'), at: now() }
   return cached.html
 }
@@ -298,9 +355,9 @@ export async function handlePrivateRequest(request, options = {}) {
   const env = options.env ?? process.env
   const now = options.now ?? Date.now
   const password = env['INTERNAL_DOCS_PASSWORD'] ?? ''
-  const token = env['ARCH_DOCS_TOKEN'] ?? ''
+  const token = (env['ARCH_DOCS_TOKEN'] ?? '').trim()
   if (password.length < MIN_PASSWORD_LENGTH || token === '') {
-    return plain(503, 'The private docs are not set up on this deployment.')
+    return message(503, 'not-set-up')
   }
   const url = new URL(request.url)
   const path = url.pathname
@@ -311,7 +368,7 @@ export async function handlePrivateRequest(request, options = {}) {
 
   if (path === '/internal/login') {
     if (request.method === 'POST') {
-      if (!sameOrigin(request)) return plain(403, 'Sign in from the sign-in page.')
+      if (!sameOrigin(request)) return message(403, 'cross-site')
       let form
       try {
         form = await request.formData()
@@ -336,8 +393,11 @@ export async function handlePrivateRequest(request, options = {}) {
   }
 
   if (path === '/internal' || path === '/internal/' || path === '/internal/architecture') return redirect(HOME)
-  if (path !== HOME && path !== '/internal/architecture/index.html') return plain(404, 'There is no private page here.')
+  if (path !== HOME && path !== '/internal/architecture/index.html') return message(404, 'not-found')
   const page = await privatePage(token, options.fetch ?? fetch, now)
-  if (page === null) return plain(502, 'The private docs could not be loaded from GitHub. Try again in a minute.')
-  return new Response(page, { status: 200, headers: { ...PRIVATE_HEADERS, 'content-type': 'text/html; charset=utf-8' } })
+  if (page === null) return message(502, 'unavailable')
+  const headers = { ...PRIVATE_HEADERS, 'content-type': 'text/html; charset=utf-8', vary: 'accept-encoding' }
+  const gz = /\bgzip\b/.test(request.headers.get('accept-encoding') ?? '') ? gzipped() : null
+  if (gz !== null) return new Response(gz, { status: 200, headers: { ...headers, 'content-encoding': 'gzip' } })
+  return new Response(page, { status: 200, headers })
 }
