@@ -160,6 +160,17 @@ These patch releases fixed the 0.5 line. Inside a line nothing breaks, so `npm u
 - `migrate` warns about pure pivot tables without a unique index on their two keys.
 - The deprecation warnings for renamed and uppercase error codes no longer name a removal version.
 
+### auth 0.5.6
+
+- **MySQL and MariaDB:** removing a passkey or changing a team member's role no longer fails with a server error when the database picks it as a deadlock victim. The whole check runs again (up to four tries, with a short random pause), deciding from the rows as the other writer left them, so a team never loses its last owner and an account never loses its last way in. A lock wait timeout still fails at once, as before.
+- **If you call these checks inside your own transaction**, a deadlock rolls back your whole transaction, so auth can't retry for you: stop writing in that transaction and retry all of it. Open transactions with `db.transaction()`, never a raw `BEGIN`.
+
+### auth 0.5.5
+
+- **You can't remove your last way to sign in.** Removing a passkey that is the account's only way in (no password, no other passkey) is refused with 409 `last_sign_in_method` ("Add another way to sign in before removing this one"), and nothing is removed. With email links on, every account keeps a way in, so the guard doesn't apply. The check and the removal happen together under one lock, so two removals at once can't both slip through.
+- **For operators:** `auth.system.removePasskey({ userId, passkeyId, allowLastSignInMethod? })` keeps a way in by default; only `allowLastSignInMethod: true` removes the last one (for a lost or stolen device), and then answers `'ok-last'` so you know to give the person a way back with `node strut auth:user:password`.
+- **Sessions from a newer auth keep working** after a rollback: a sign-in method this version doesn't know reads as `'unknown'` instead of failing. If your code switches over `SessionMethod`, add a case for `'unknown'`.
+
 ### auth 0.5.4
 
 - **The role map reaches generated resources inside a team**: with `generatedResources: 'role-map'`, a team role's `'*'` and `'*.view'`, and `{ own: true }` grants, now apply to resources without a policy file, because auth reads their tenant and owner columns from the framework. Without the opt-in, nothing new opens.
@@ -177,6 +188,13 @@ These patch releases fixed the 0.5 line. Inside a line nothing breaks, so `npm u
 
 - **0.5.1:** sign-in works on MySQL and MariaDB (accounts, sessions and tokens are kept there, not in memory), a `DB_PASSWORD` kept only in `.env` is read, and once a database is configured auth never falls back to memory. Admins of resources without their own auth policy can filter and sort again.
 - **0.5.2:** `tenant:create` and `tenant:member:add` are hidden, and refused, in apps with teams off.
+
+### create-strutvane 0.5.5
+
+- **Clearer setup errors.** When the database login connects but lacks rights, setup shows the framework's own report with the exact `GRANT` statements to run (one per line) and the command that continues setup. A failed `migrate` is named by its real cause (an invalid `.env`, a refused migration, an unreachable server, a refused login) instead of a guess.
+- **API tokens:** in apps with API tokens on, the "Ready" box shows how to make one: `node strut auth:token:create <admin> --name "CI"` (add `--team` in a teams app).
+- **Paths you can paste:** every printed `cd` works as is in PowerShell and Git Bash, including folder names with spaces.
+- New apps start on `@strutvane/framework` `^0.5.7` and `@strutvane/auth` `^0.5.4`, and `.env.example` documents `APP_REQUIRE_HTTPS` (commented out): set it to make production refuse to start without an `https` `APP_URL`.
 
 ### create-strutvane 0.5.3 and 0.5.4
 
