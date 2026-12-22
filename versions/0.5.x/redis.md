@@ -198,6 +198,8 @@ What users and you see when Redis is unreachable:
 | `lock.block()` runs out of time | 503 `lock_timeout` |
 | Redis comes back | The connection recovers by itself |
 
+Since redis 0.2.2, a `redis_unavailable` or `lock_timeout` problem carries its friendly detail as well as its title (for `redis_unavailable`: "The server is busy. Please try again in a moment."): the provider adds the package's English message catalog to the app at boot. The cause (host, port, the server's reply) stays in the log.
+
 The connection also has a `health()` check (`RedisConnectionToken`), for readiness probes. Errors are logged with the reason, never the password.
 
 ## Testing
