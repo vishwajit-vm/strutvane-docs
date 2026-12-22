@@ -184,8 +184,21 @@ function pageShell({ title, body }) {
   h1 { margin: 0 0 8px; font: 800 2rem/1.1 'Bricolage Grotesque', Inter, sans-serif; letter-spacing:-.03em; }
   p.lead { margin: 0 0 22px; color: var(--muted); }
   label { display:block; margin-bottom: 6px; font-weight:600; font-size:.92rem; }
-  input[type=password] { width:100%; padding: 12px 14px; border: 1.6px solid var(--line); border-radius: 12px; background: transparent; color: inherit; font: inherit; outline: none; transition: box-shadow .15s ease; }
-  input[type=password]:focus-visible { box-shadow: 3px 3px 0 0 var(--orange); }
+  .field { position: relative; }
+  .field input { width:100%; padding: 12px 52px 12px 14px; border: 1.6px solid var(--line); border-radius: 12px; background: transparent; color: inherit; font: inherit; outline: none; transition: box-shadow .15s ease; }
+  .field input:focus-visible { box-shadow: 3px 3px 0 0 var(--orange); }
+  .eye { position:absolute; top:50%; right:7px; width:38px; height:38px; margin:0; padding:0; display:grid; place-items:center; transform: translateY(-50%); border: 1.4px solid transparent; border-radius: 10px; background: transparent; color: inherit; box-shadow: none; cursor:pointer; transition: background-color .15s ease, border-color .15s ease, transform .15s ease; }
+  .eye:hover { background: var(--butter); border-color: var(--line); color:#15130f; transform: translateY(-50%) scale(1.06); box-shadow:none; }
+  .eye:active { transform: translateY(-50%) scale(.94); }
+  .eye:focus-visible { outline: 2.5px solid var(--orange); outline-offset: 2px; }
+  .eye svg { overflow: visible; }
+  .eye .lid { transition: transform .28s cubic-bezier(.2,.8,.2,1); transform-origin: 12px 12px; }
+  .eye .pupil { transition: transform .28s cubic-bezier(.2,1.4,.3,1), opacity .2s ease; transform-origin: 12px 12px; }
+  .eye .slash { stroke-dasharray: 30; stroke-dashoffset: 0; transition: stroke-dashoffset .32s cubic-bezier(.2,.8,.2,1); }
+  .eye[aria-pressed="true"] .slash { stroke-dashoffset: 30; }
+  .eye[aria-pressed="false"] .lid { transform: scaleY(.82); }
+  .eye[aria-pressed="false"] .pupil { transform: scale(.6); opacity: .55; }
+  .eye[aria-pressed="true"] .pupil { transform: scale(1); opacity: 1; }
   button { margin-top: 16px; width:100%; padding: 12px 16px; border: 1.6px solid var(--line); border-radius: 999px; background: var(--butter); color: #15130f; font: 700 1rem/1.2 Inter, sans-serif; cursor:pointer; box-shadow: 3px 3px 0 0 var(--line); transition: transform .12s ease, box-shadow .12s ease; }
   button:hover { transform: translate(-1px,-1px); box-shadow: 5px 5px 0 0 var(--orange); }
   button:active { transform: translate(2px,2px); box-shadow: 0 0 0 0 var(--line); }
@@ -227,7 +240,33 @@ export function signInPage({ next, error }) {
     <form method="post" action="/internal/login/" autocomplete="on">
       <input type="hidden" name="next" value="${escapeHtml(next)}">
       <label for="password">Password</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+      <div class="field">
+        <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+        <button type="button" class="eye" aria-controls="password" aria-pressed="false" aria-label="Show password" title="Show password" hidden>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="lid" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle class="pupil" cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg>
+        </button>
+      </div>
+      <script>
+        (() => {
+          const input = document.getElementById('password')
+          const eye = document.querySelector('.eye')
+          if (!input || !eye) return
+          eye.hidden = false
+          eye.addEventListener('click', () => {
+            const show = input.type === 'password'
+            input.type = show ? 'text' : 'password'
+            eye.setAttribute('aria-pressed', String(show))
+            const label = show ? 'Hide password' : 'Show password'
+            eye.setAttribute('aria-label', label)
+            eye.title = label
+            input.focus({ preventScroll: true })
+            const end = input.value.length
+            try { input.setSelectionRange(end, end) } catch {}
+          })
+          // Never submit the password as visible text left on screen: hide it again on submit.
+          input.form?.addEventListener('submit', () => { input.type = 'password' })
+        })()
+      </script>
       <button type="submit">Sign in</button>
     </form>
   </div>

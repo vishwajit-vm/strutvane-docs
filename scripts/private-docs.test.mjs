@@ -260,6 +260,12 @@ describe('handlePrivateRequest', () => {
     assert.equal(page.headers.get('referrer-policy'), 'same-origin')
   })
 
+  it('the sign-in page has an accessible show/hide password button', () => {
+    const page = signInPage({ next: '/internal/architecture/' })
+    assert.match(page, /<button type="button" class="eye" aria-controls="password" aria-pressed="false" aria-label="Show password"/)
+    assert.match(page, /input\.type = show \? 'text' : 'password'/)
+  })
+
   it('the sign-in page escapes what it echoes', () => {
     assert.doesNotMatch(signInPage({ next: '/internal/"><script>x</script>', error: '<b>' }), /<script>x|<b>/)
   })
