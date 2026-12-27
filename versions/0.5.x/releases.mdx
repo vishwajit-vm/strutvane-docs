@@ -195,6 +195,24 @@ These patch releases fixed the 0.5 line. Inside a line nothing breaks, so `npm u
 - **0.5.1:** sign-in works on MySQL and MariaDB (accounts, sessions and tokens are kept there, not in memory), a `DB_PASSWORD` kept only in `.env` is read, and once a database is configured auth never falls back to memory. Admins of resources without their own auth policy can filter and sort again.
 - **0.5.2:** `tenant:create` and `tenant:member:add` are hidden, and refused, in apps with teams off.
 
+### ui 0.5.2 (pending release)
+
+Staged and waiting for approval; npm still serves 0.5.1 (checked on 2026-12-27). Everything below is backwards compatible. Two changes show in every design without any work: the page background follows the theme, and enum values are badges. The other hooks change nothing on screen until a design styles them. The details, with an example for each, are in [For design authors: new hooks in ui 0.5.2](../designs/#for-design-authors-new-hooks-in-ui-052).
+
+- **The page follows the theme.** The scrollbar and the overscroll area turn dark in dark mode: ui sets `color-scheme` and the background on `<html>`, at zero specificity, so your own `html { background }` still wins. Admin embedded in a page of your own? Pass `documentTheme={false}` to `<DesignProvider>` (or to `designStylesheet()`), and `<html>` is left alone. See [My page background changed](../designs/#my-page-background-changed-after-the-ui-update).
+- **List columns know their type.** Every list header and cell carries `data-sv-type` (the field type); numeric columns also carry `data-sv-align="end"`, so a design can right-align them with tabular figures. `columnHints()` in `@strutvane/ui/core` gives your own tables the same attributes.
+- **Enum values are badges** (the design's `Badge` with tone `neutral`), in lists and on record pages; record fields carry `data-sv-type` too.
+- **Long cell values can be cut off.** Each list cell's content sits in `<span data-sv-part="cell-value">`, so a design can truncate it; a cut-off value shows its full text as a tooltip when the pointer rests on it.
+- **An optional `Tooltip` slot.** Designs can theme tooltips; without the slot, a neutral bubble is used. The Back button now shows its tooltip on keyboard focus too, and Escape closes it.
+- **Sticky table header.** The list's scroll box carries `data-sv-viewport="table"` and its header `data-sv-part="table-head"`, so a design can keep the header in view. Above 100 rows, the list scrolls the box only when the design bounds its height; otherwise the page scrolls, as before.
+- **A close button in the mobile menu.** `closeNav` is a labelled "Close" button for the drawer that returns focus to the menu button.
+- **Styleable selects.** In browsers with customizable selects, every single-choice select gets `<button><selectedcontent></selectedcontent></button>`, so a design can style the closed select.
+- **Fix:** the design kit's token check skips `@media`, `@supports`, `@layer` and other at-rules (and nested rules), so a print-only token no longer leaks into the contrast check.
+
+### ui 0.5.1
+
+- **Stricter checks for design values.** Design tokens and the public overrides (`--brand-hue`, `--font-sans`, `--radius`, `--density`) are refused when they have unbalanced brackets or quotes, `@` (such as `@import`), a comment closer, control characters or newlines, or `url(` and similar functions. A refused override is dropped from the stylesheet, as before; a design with such a value fails `defineDesign`.
+
 ### redis 0.2.2
 
 - **Redis problems carry their friendly text.** The provider adds the package's English message catalog to the app at boot, so a `redis_unavailable` or `lock_timeout` problem has its catalog detail as well as its title (for `redis_unavailable`: "The server is busy. Please try again in a moment."). The cause (host, port, the server's reply) still goes only to the log. See [Redis](../redis/#health-and-failures).

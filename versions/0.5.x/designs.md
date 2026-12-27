@@ -172,6 +172,8 @@ The installer's "Default appearance?" question sets the starting mode: **follow 
 npm create strutvane@latest my-app -- --appearance dark --yes
 ```
 
+From `@strutvane/ui` 0.5.2 *(pending release)*, the whole browser page follows the mode too: the scrollbar and the area you see when you scroll past the edge turn dark in dark mode. You don't have to do anything. If the admin sits inside a page of your own, see [My page background changed](#my-page-background-changed-after-the-ui-update).
+
 ## Switching to another design
 
 ```bash
@@ -219,6 +221,138 @@ Every design is built with `defineDesign()` from `@strutvane/ui/design` and must
 - there's no sideways scrolling on a 375-pixel-wide phone screen.
 
 Crisp and Vivid both pass it. Community designs are named `strutvane-design-<name>`; first-party ones `@strutvane/design-<name>`.
+
+The full contract, with every slot, token and hook, is [`docs/design-contract.md`](https://github.com/vishwajit-vm/strutvane-ui/blob/main/docs/design-contract.md) in the ui repository.
+
+## For design authors: new hooks in ui 0.5.2
+
+:::note[Pending release]
+`@strutvane/ui` 0.5.2 is staged and waiting for approval; npm still serves 0.5.1 (checked on 2026-12-27). The hooks below arrive with 0.5.2. Every one is backwards compatible, and your design keeps compiling. Two changes show in every design, Crisp and Vivid 0.5.0 included, without any work from you: the page background follows the theme, and enum values use the design's existing `Badge`. The other hooks change nothing on screen until a design styles them.
+:::
+
+A design can't change the markup that ui renders; it styles what's there. So when a design needs a handle on something, ui adds a **hook**: an attribute, a wrapper element or an optional slot. These came from the review of a new design and help every design. In the examples, `acme` is your design's `name`, so `[data-sv-design="acme"]` scopes each rule to it.
+
+### The page follows the theme
+
+The stylesheet ui generates now sets `color-scheme` and the `bg` token as the page background on `<html>`, and `<DesignProvider>` keeps `data-sv-theme` on `<html>` in step with the theme on screen. So the page scrollbar and the overscroll area match the theme without a rule of yours outside the root.
+
+```css
+/* What ui writes for you, with your design's dark `bg` colour filled in: */
+:where(:root[data-sv-theme="dark"]) { color-scheme: dark; background-color: #0b0d12; }
+```
+
+The rule has zero specificity, so an app's own `html { background: … }` always wins. Only the outermost `<DesignProvider>` touches `<html>`; a nested one (such as a preview of another design) never does.
+
+**For apps that embed the admin** in a page of their own: wrap the app in a `<DesignProvider>` with `documentTheme={false}`, and ui leaves `<html>` and its background alone (the `:root` rule isn't written at all). `<StrutvaneApp>` then uses that provider, so move `design` from the app to the provider:
+
+```tsx title="resources/ui/main.tsx (excerpt)"
+import { DesignProvider } from '@strutvane/ui/design'
+
+<DesignProvider design={design} documentTheme={false}>
+  <StrutvaneApp apiUrl={apiUrl} appName="My App" routes={routes} />
+</DesignProvider>
+```
+
+If you serve the CSS as a file instead, use `designStylesheet(design, { documentTheme: false })`.
+
+### List columns know their type: `data-sv-type` and `data-sv-align`
+
+Every list header (`th`) and cell (`td`) carries `data-sv-type`, the field's type (`integer`, `decimal`, `money`, `date`, `enum`, …). Numeric columns (`integer`, `bigInteger`, `float`, `decimal`, `money`, `percent`) also carry `data-sv-align="end"`. Right-align those and use tabular figures, so digits line up like in a spreadsheet:
+
+```css
+[data-sv-design="acme"] [data-sv-align="end"] { text-align: end; font-variant-numeric: tabular-nums; }
+[data-sv-design="acme"] td[data-sv-type="date"] { color: var(--sv-fg-muted); }
+```
+
+Why ui decides what counts as numeric: every design must agree, or one design would right-align money and another wouldn't. On a record's page, each field (`[data-sv-part="details"] > div`) carries `data-sv-type` too. For a table on a page of your own, `columnHints(type)` from `@strutvane/ui/core` returns the same attributes: `<td {...columnHints('money')}>`.
+
+### Enum values are badges
+
+An `enum` value (such as a status) now renders through your `Badge` skin with tone `neutral`, in lists and on record pages, so a status column reads as a set of labels. Your `Badge` already handles it; to style enum badges differently from other badges, target the column:
+
+```css
+[data-sv-design="acme"] td[data-sv-type="enum"] .acme-badge { font-weight: 500; }
+```
+
+An empty value shows the usual empty marker, never an empty badge.
+
+### Long values: the `cell-value` span
+
+Each list cell's content sits in `<span data-sv-part="cell-value">`. Cells don't wrap, so a very long value makes a very wide column. To cut it off with an ellipsis, style the span (a `max-width` on a `td` is ignored in table layout):
+
+```css
+[data-sv-design="acme"] [data-sv-part="cell-value"] {
+  display: block; max-width: 24rem; overflow: hidden; text-overflow: ellipsis;
+}
+```
+
+The full value stays in the page: screen readers read all of it, the record page shows all of it, and when the pointer rests on a cut-off value, ui sets its `title` to the full text.
+
+### Tooltips: the optional `Tooltip` slot
+
+`skins.Tooltip` lets your design theme tooltips (the Back button uses one now, instead of a native `title`). It's optional: without it, ui uses the plain bubble, with neutral token-coloured fallback CSS that every generated stylesheet includes. Your slot renders only the bubble, and only while `open`:
+
+```tsx title="src/components.tsx (excerpt)"
+export function Tooltip({ open, tooltipProps, children }: TooltipProps) {
+  return open ? <span className="acme-tooltip" {...tooltipProps}>{children}</span> : null
+}
+```
+
+ui places it inside `[data-sv-part="tooltip-anchor"]`, so make that `position: relative` and position the bubble against it. ui handles the rest: it opens on keyboard focus and after a short hover, stays open while the pointer is over the control or the bubble, and closes on Escape, blur or pointer leave. The bubble is `aria-hidden`, because the control's name already says the same text. If your bubble fades in, respect `prefers-reduced-motion`.
+
+### A sticky table header
+
+The list's scroll box carries `data-sv-viewport="table"` and its `<thead>` carries `data-sv-part="table-head"`. Because the box scrolls sideways for wide tables, a sticky header sticks to the box, not to the page. So bound the box's height and make the header sticky inside it:
+
+```css
+@media (min-width: 48rem) {
+  [data-sv-design="acme"] [data-sv-viewport="table"] { max-height: calc(100dvh - 16rem); overflow: auto; }
+  [data-sv-design="acme"] [data-sv-part="table-head"] th {
+    position: sticky; top: 0; z-index: 1; background: var(--sv-surface-subtle);
+  }
+}
+```
+
+Bound the height only where there's room: on a phone, a scroll box inside the page makes the page hard to scroll. The plain design does exactly this.
+
+**Long lists:** above 100 rows, the list draws only the rows you can see (a virtualizer). It scrolls the box only when your design bounds the box's height as above; otherwise the box grows with the rows and the page scrolls instead. Both work.
+
+### The drawer close button: `closeNav`
+
+On narrow screens, the sidebar is a drawer. The `Shell` slot now also gets `closeNav`: a ready-made close button, labelled "Close" (its accessible name is "Close menu"), given only while the drawer is open. It returns focus to the menu button. Place it inside the drawer, before the sidebar, and hide it where the sidebar isn't a drawer:
+
+```tsx title="src/components.tsx (excerpt)"
+<div className="acme-nav">
+  {props.closeNav ?? null}
+  {props.sidebar}
+</div>
+```
+
+```css
+[data-sv-design="acme"] [data-sv-part="drawer-close"] { min-width: 44px; min-height: 44px; }
+```
+
+Keep it at least 44 × 44 px, so it's easy to tap.
+
+### Selects: `<selectedcontent>`
+
+In browsers that support customizable selects, every single-choice `Select` gets `<button data-sv-part="select-button"><selectedcontent></selectedcontent></button>` as its first child, so your design can style the closed select. For example, end a long choice with an ellipsis:
+
+```css
+[data-sv-design="acme"] [data-sv-part="select-button"] { min-width: 0; }
+[data-sv-design="acme"] selectedcontent { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+```
+
+In other browsers, nothing is added. It's never added during server rendering or hydration, so the markup always matches.
+
+### A fix in the token check
+
+`customPropertiesFor`, which the conformance kit uses to read your tokens for the contrast check, now really skips at-rules (`@media`, `@supports`, `@layer`, nested ones, and statement at-rules such as `@import …;`) and rules nested inside other rules. It also honours CSS escapes and unclosed strings. So a token you set only for print or for narrow screens no longer leaks into the contrast check:
+
+```ts
+customPropertiesFor('.a{--x:1} @media print{.a{--x:2}}', (s) => s === '.a')
+// Map { '--x' => '1' }  (before 0.5.2, the print value could win)
+```
 
 ## Common mistakes
 
@@ -286,6 +420,22 @@ npm install @strutvane/design-crisp@^0.5.0
   --brand-hue: 270;
 }
 ```
+
+### My page background changed after the UI update
+
+*Applies from `@strutvane/ui` 0.5.2 (pending release).*
+
+**Why:** from 0.5.2, the admin sets the page's background and `color-scheme` to match its theme, so the scrollbar and the overscroll area follow dark mode. That's what you want when the admin is the whole page, but not when it sits inside a page of your own.
+
+**Fix:** either set your own `html { background: … }` (it always wins, because ui's rule has zero specificity), or tell the admin to leave the page alone:
+
+```tsx title="resources/ui/main.tsx (excerpt)"
+<DesignProvider design={design} documentTheme={false}>
+  <StrutvaneApp apiUrl={apiUrl} appName="My App" routes={routes} />
+</DesignProvider>
+```
+
+See [The page follows the theme](#the-page-follows-the-theme) for the import.
 
 ## Next steps
 
