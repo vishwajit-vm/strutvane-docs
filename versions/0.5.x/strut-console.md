@@ -97,11 +97,11 @@ Scripts and CI can rely on these; a code never changes meaning once released:
 | Code | Means |
 |---|---|
 | `0` | Success |
-| `1` | Something failed (an unexpected error, a failed child process) |
+| `1` | Something failed (an unexpected error, a failed migration or seeder, a failed child process) |
 | `2` | Invalid usage: an unknown command or flag, a bad or missing argument |
-| `3` | Validation failed: config, `.env`, a doctor check, missing tables |
+| `3` | Validation failed: config, `.env`, a doctor check, missing tables, a model used in a way the message names (`invalid_model_options`) |
 | `4` | Conflict: a file exists and is yours |
-| `5` | A database error (connection, migration failure) |
+| `5` | The database refused or couldn't be reached: `database_unreachable`, `database_login_failed`, `database_permission_denied` |
 | `6` | Something is pending (for example migrations not run yet) |
 | `7` | A package doesn't match this framework version |
 | `130` | Stopped with <kbd>Ctrl</kbd>+<kbd>C</kbd> |

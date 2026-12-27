@@ -579,6 +579,26 @@ MySQL refused the role "my_app" on database "my_app": CREATE command denied to u
 
 On PostgreSQL, when the app's own role was refused, the hint leads with `DB_MIGRATION_USERNAME`, and only ever offers the app's role `GRANT CONNECT ON DATABASE …`: the role the app runs as must own nothing, so row-level security keeps applying to it. When the migration role was refused, it prints the `GRANT USAGE, CREATE ON SCHEMA …` (PostgreSQL 15 and later give a new role no `CREATE` there) or `ALTER TABLE … OWNER TO …` that role needs.
 
+**For tools and scripts:** since framework 0.5.8, `--json` lists the statements too. `data.grants` holds one complete statement per entry (`[]` when there is nothing safe to write; the hint then says what to do in words), and `data.grantsFor` is `runtime` (the app's own account, `DB_USERNAME`) or `migration` (the owner account of `DB_MIGRATION_*`). Show them one per line, **with the hint**, never alone: the hint says who runs them.
+
+### `migrate` says "database_unreachable" or "database_login_failed"
+
+Since framework 0.5.8, `migrate`, `migrate:*` and `db:seed` name these two failures instead of "Unexpected error … report the bug", and exit with code `5`. For a refused login on MySQL, something like this:
+
+```text
+The MySQL server at 127.0.0.1:3306 refused the login for user "my_app": ER_ACCESS_DENIED_ERROR (errno 1045)
+→ Check the user name and password in DB_USERNAME / DB_PASSWORD in .env (the account must exist on the server and be allowed to sign in from this machine), then run the command again.
+```
+
+**Why:**
+
+- `database_unreachable`: the server didn't answer (a refused or reset connection, an unknown host, a timeout, a PostgreSQL server that is still starting). On SQLite it means the file can't be opened (its folder is missing, the path is a folder, no permission), isn't a SQLite database, or can't be written. A SQLite file that doesn't exist yet, in a folder that does, isn't an error: SQLite creates it.
+- `database_login_failed`: the server refused the login (PostgreSQL `28P01` and `28000`; MySQL and MariaDB errno 1045 and 1698). SQLite never reports it.
+
+The message names the engine, where the command connected (host and port, socket or file) and the user; the hint names the `.env` keys to check. Neither prints a password, `DB_URL` or connection string. For a refused login only the driver's error code is shown, never its text.
+
+**Fix:** start the database server, or correct the keys the hint names (see [Connection errors at a glance](#connection-errors-at-a-glance)), then run the command again. With `--json`, `data` is `{ code, engine, where, keys }` (plus `user` for a refused login), so a script can tell the two apart. A database that doesn't exist yet is still reported as an unexpected error (exit code `1`) in 0.5.8: create it as in [Creating the databases by hand](#creating-the-databases-by-hand).
+
 ### "APP_ENV is testing, but DB_TEST_DATABASE is not set"
 
 ```text

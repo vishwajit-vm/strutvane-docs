@@ -112,6 +112,12 @@ These are **Not yet available**: taking aggregate columns, groups or buckets fro
 
 These patch releases fixed the 0.5 line. Inside a line nothing breaks, so `npm update` picks them up.
 
+### framework 0.5.8
+
+- **Database commands say what went wrong.** In `migrate`, `migrate:*` and `db:seed`, a server that doesn't answer (a refused or reset connection, an unknown host, a timeout, a PostgreSQL server that is still starting) is `database_unreachable`, and a refused login is `database_login_failed`, instead of "Unexpected error … report the bug". On SQLite, a file that can't be opened, isn't a SQLite database or can't be written is `database_unreachable`. The message names the engine, where it connected and the user; the hint names the `.env` keys to check. No password, `DB_URL` or connection string is printed. See [Database](../database/#migrate-says-database_unreachable-or-database_login_failed).
+- **`--json` carries the GRANTs to run.** `database_permission_denied`'s `data` gains `grants`, the hint's statements with one complete statement per entry (`[]` when there is nothing safe to write), and `grantsFor` (`runtime` or `migration`), whose rights they are. Tools can show them one per line, next to the hint.
+- **Exit codes fit the failure.** An unreachable database and a refused login now exit with `5` instead of `1`, and an ORM usage error that reaches a command (such as `invalid_model_options`) exits with `3` and its own code and message instead of `internal_error`. No exit code changes meaning, and a script that treats any non-zero exit as a failure is unaffected. See [Exit codes](../strut-console/#exit-codes).
+
 ### framework 0.5.7
 
 - **`APP_URL` in production.** With `APP_ENV=production` and an `APP_URL` that isn't `https://`, `node strut start` logs one error line naming the fix; `security:check` and `doctor` (`app-url-https`) fail with the same text. The app still starts in 0.5; `APP_REQUIRE_HTTPS=true` makes it refuse now, as 0.6 will. See [Deployment](../deployment/#step-2-production-settings).
@@ -188,6 +194,10 @@ These patch releases fixed the 0.5 line. Inside a line nothing breaks, so `npm u
 
 - **0.5.1:** sign-in works on MySQL and MariaDB (accounts, sessions and tokens are kept there, not in memory), a `DB_PASSWORD` kept only in `.env` is read, and once a database is configured auth never falls back to memory. Admins of resources without their own auth policy can filter and sort again.
 - **0.5.2:** `tenant:create` and `tenant:member:add` are hidden, and refused, in apps with teams off.
+
+### redis 0.2.2
+
+- **Redis problems carry their friendly text.** The provider adds the package's English message catalog to the app at boot, so a `redis_unavailable` or `lock_timeout` problem has its catalog detail as well as its title (for `redis_unavailable`: "The server is busy. Please try again in a moment."). The cause (host, port, the server's reply) still goes only to the log. See [Redis](../redis/#health-and-failures).
 
 ### create-strutvane 0.5.5
 
