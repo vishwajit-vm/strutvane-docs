@@ -1,0 +1,96 @@
+---
+/**
+ * A themed single-choice dropdown (a listbox) that replaces a native `<select>` list.
+ *
+ * Why: an open native `<select>` is drawn by the operating system (a grey box with a bright blue
+ * highlight) and ignores the site's theme. This draws the same list in the site's look
+ * (src/styles/dropdown.css) with the shared keyboard behaviour (src/lib/dropdown.ts), so it
+ * matches the version switcher.
+ *
+ * A hidden native `<select>` stays inside as the single source of the value: picking an option
+ * sets `select.value` and fires a bubbling `change` event, so owner code keeps listening to a
+ * plain select (`select.addEventListener('change', …)`). Code that sets `select.value` itself
+ * calls `syncSelectMenu(root)` afterwards.
+ *
+ * ```astro
+ * <SelectMenu label="Filter by status" options={[{ value: '', label: 'Every status', selected: true }]} select={{ 'data-filter': 'status' }} />
+ * ```
+ *
+ * Accessibility: a button (`aria-haspopup="listbox"`, `aria-expanded`, `aria-controls`, and an
+ * accessible name that includes the current choice) over a `role="listbox"` of `role="option"`
+ * items with `aria-selected`. Icons are decorative; every option has its words.
+ */
+import { Icon } from '@astrojs/starlight/components'
+import type { StarlightIcon } from '@astrojs/starlight/types'
+import { nextDropdownId } from '../lib/dropdown-ids.ts'
+
+interface Option {
+  readonly value: string
+  readonly label: string
+  readonly selected?: boolean
+  /** A Starlight icon shown before the label, in the list and in the button. */
+  readonly icon?: StarlightIcon
+}
+
+interface Props {
+  /** Accessible name of the control and its list, e.g. "Select theme". */
+  label: string
+  options: readonly Option[]
+  /** Extra attributes for the hidden native select (owner code finds it by them). */
+  select?: Record<string, string>
+  /** Which edge of the button the open list lines up with. Default `end`. */
+  align?: 'start' | 'end'
+}
+
+const { label, options, select = {}, align = 'end' } = Astro.props
+const selected = options.find((option) => option.selected === true) ?? options[0]
+const menuId = `${nextDropdownId(Astro.locals)}-menu`
+---
+
+<div class:list={['docs-dd', 'docs-select-menu', { 'docs-dd--start': align === 'start' }]} data-dd data-select-menu data-dd-label={label}>
+  <select hidden tabindex="-1" aria-hidden="true" {...select}>
+    {options.map((option) => (
+      <option value={option.value} selected={option === selected}>{option.label}</option>
+    ))}
+  </select>
+  <button type="button" class="docs-dd__button" data-dd-button aria-haspopup="listbox" aria-expanded="false" aria-controls={menuId} aria-label={`${label}: ${selected?.label ?? ''}`}>
+    {options.map((option) => (
+      <span class="docs-dd__current" data-dd-current data-value={option.value} hidden={option !== selected}>
+        {option.icon !== undefined && <Icon name={option.icon} class="docs-dd__icon" />}
+        <span>{option.label}</span>
+      </span>
+    ))}
+    <svg class="docs-dd__chevron" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
+  </button>
+  <ul class="docs-dd__menu" id={menuId} role="listbox" aria-label={label} data-dd-menu>
+    {options.map((option, index) => (
+      <li role="option" class="docs-dd__item" data-dd-item data-value={option.value} aria-selected={String(option === selected)} tabindex="-1" style={`--i: ${index}`}>
+        {option.icon !== undefined && <Icon name={option.icon} class="docs-dd__icon" />}
+        <span>{option.label}</span>
+        <svg class="docs-dd__check" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+      </li>
+    ))}
+  </ul>
+</div>
+
+<script>
+  import { syncSelectMenu, wireDropdown } from '../lib/dropdown.ts'
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-select-menu]')) {
+    const select = root.querySelector<HTMLSelectElement>('select')
+    if (select === null) continue
+    wireDropdown(root, {
+      onChoose: (item) => {
+        const value = item.dataset['value'] ?? ''
+        if (select.value !== value) {
+          select.value = value
+          select.dispatchEvent(new Event('change', { bubbles: true }))
+        }
+        syncSelectMenu(root)
+      },
+    })
+    // Owner code may also change the value (for example the theme from another tab's picker).
+    select.addEventListener('change', () => syncSelectMenu(root))
+    syncSelectMenu(root)
+  }
+</script>

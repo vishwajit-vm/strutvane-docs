@@ -422,14 +422,8 @@ h1#_top {
   border-style: dashed;
 }
 
-/* Catalogue: filter selects as pills, package cards as outlined cards with a hard shadow. */
-:root:root .docs-catalogue-filters select {
-  border: var(--docs-outline) solid var(--docs-line);
-  border-radius: 999px;
-  padding-inline: 0.75rem;
-  background-color: var(--docs-surface-raised);
-  box-shadow: 2px 2px 0 0 var(--docs-shadow);
-}
+/* Catalogue: package cards as outlined cards with a hard shadow (the filters are themed
+   dropdowns, styled in dropdown.css). */
 :root:root .docs-package {
   border: var(--docs-outline) solid var(--docs-line);
   border-radius: var(--docs-radius-sm);
