@@ -10,8 +10,8 @@ description: "Let people discuss any record: install @strutvane/comments, choose
 `view()` decides who reads a thread, `comment()` decides who writes, and nothing is allowed until a policy says so.
 :::
 
-:::caution[Not on npm yet]
-`@strutvane/comments` 0.1 is built and tested, but it isn't published yet. This page describes 0.1 as it is in its repository; the commands below work once it's on npm. It needs `@strutvane/framework` ^0.5.0.
+:::note[Which version you get]
+`@strutvane/comments` 0.1.0 is on npm (first released on 2026-12-28). It needs `@strutvane/framework` ^0.5.0, so it works in every 0.5 app. This page describes 0.1.
 :::
 
 ## The smallest example

@@ -70,7 +70,7 @@ Use `@strutvane/design-vivid` instead of `design-crisp` if that's your design. T
 npm install
 ```
 
-**What you'll see:** npm installs the newest 0.5 releases (framework 0.5.7, auth 0.5.4, ui and the designs 0.5.0 on 2026-12-20). With auth 0.5.3 or later, also run `node strut auth:migration` before `migrate`: it adds the columns that bind API tokens to a team ([Release Notes](../releases/#auth-053)). auth 0.5.4 needs framework 0.5.6 or newer, so keep the two on the newest 0.5 release together. If only some of the packages moved, npm stops with a peer dependency error instead; see [Common mistakes](#npm-says-a-peer-dependency-doesnt-match).
+**What you'll see:** npm installs the newest 0.5 releases (framework 0.5.8, auth 0.5.7, ui 0.5.2 and the designs 0.5.0 on 2026-12-28). With auth 0.5.3 or later, also run `node strut auth:migration` before `migrate`: it adds the columns that bind API tokens to a team ([Release Notes](../releases/#auth-053)) and, from auth 0.5.7, the columns that let a password change or a sign-out everywhere end older sessions and tokens ([Release Notes](../releases/#auth-057)). auth 0.5.4 needs framework 0.5.6 or newer, so keep the two on the newest 0.5 release together. If only some of the packages moved, npm stops with a peer dependency error instead; see [Common mistakes](#npm-says-a-peer-dependency-doesnt-match).
 
 ### Run `node strut migrate` after installing
 

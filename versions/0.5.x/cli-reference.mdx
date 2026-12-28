@@ -203,6 +203,8 @@ The forwarder in `strut.js` is the only thing that needs Node.js on your compute
 | [`auth:user:password <email>`](#authuserpassword) | Set a new password for an account | 0.2 |
 | [`auth:user:create --email <email>`](#authusercreate) | Create an account that can sign in (`--role`, `--verified`) | 0.3 |
 | [`auth:token:create`, `auth:token:list`, `auth:token:revoke`](#authtokencreate-authtokenlist-and-authtokenrevoke) | Create, list and revoke an account's API tokens; `--team` binds a token to one team | 0.5 (auth 0.5.3) |
+| [`auth:recover`](../authentication/#getting-back-in-with-authrecover) | Get an account back in from the server's terminal: list admins or a team's owners, reset a password, create an admin, reset two-factor and passkeys, sign out everywhere. Confirms first and writes an audit record | 0.5 (auth 0.5.7) |
+| [`auth:kit [kit]`](../authentication/#auth-kits-pick-what-you-need-switch-later) | Show the app's auth kit, or switch to `api`, `headless`, `basic` or `full` (`--pretend`, `--confirm`, `--reset-custom`) | 0.5 (auth 0.5.7) |
 | [`tokens:prune`](#tokensprune-and-authclear-resets) | Delete expired personal access tokens | Not yet available |
 | [`auth:clear-resets`](#tokensprune-and-authclear-resets) | Delete expired reset tokens, email links and invitations | Not yet available |
 
@@ -227,7 +229,7 @@ The forwarder in `strut.js` is the only thing that needs Node.js on your compute
 | `upgrade` | Bump Strutvane packages and three-way merge owned files | 0.5 |
 | `db:backup`, `db:restore`, `db:wipe` | Dump the local database, restore it, or drop all tables | 0.5 |
 | `db:pull`, `db:studio` | Read an existing database into model files; open a local database explorer | 0.5 |
-| `auth:migration`, `install:auth` | Copy the auth migrations; install sign-in into an app | 0.5 (`@strutvane/auth`) |
+| `auth:migration`, `install:auth` | Copy the auth migrations; install sign-in into an app (`install:auth --kit <kit>` writes a new `config/auth.ts` for that kit, since auth 0.5.7) | 0.5 (`@strutvane/auth`) |
 | `tenant:create`, `tenant:member:add` | Create a tenant owned by an account; give an account a role in a tenant. Hidden from `node strut list`, and refused with exit code 3, in an app with teams off (auth 0.5.2) | 0.5 (`@strutvane/auth`) |
 | `registry:build`, `registry:watch` | Compile the app's conventions into `.strutvane/registry.gen.ts` | 0.5 |
 
