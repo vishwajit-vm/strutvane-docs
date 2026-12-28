@@ -11,7 +11,7 @@ Nothing is sent, and no endpoint opens, until you configure it.
 :::
 
 :::note[What 0.1 has]
-`@strutvane/observability` 0.1.2 is on npm and works with `@strutvane/framework` 0.4 and 0.5, so `node strut add observability` (or `npm install @strutvane/observability`, then `node strut install:observability`) works in a 0.5 app. It has no runtime dependencies of its own.
+`@strutvane/observability` 0.1.3 is on npm and works with `@strutvane/framework` 0.4 and 0.5, so `node strut add observability` (or `npm install @strutvane/observability`, then `node strut install:observability`) works in a 0.5 app. It has no runtime dependencies of its own.
 :::
 
 ## The smallest example

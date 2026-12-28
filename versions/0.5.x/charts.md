@@ -14,7 +14,7 @@ Your page reads them as JSON from `/api/_charts/metrics/<name>`; the chart widge
 
 ## The package: named metrics
 
-`@strutvane/charts` 0.1.2 is on npm (0.1 first released on 2026-12-13) and works with framework 0.4 and 0.5. It's the **server side**: you name **metrics** in your app (the model, what to count or add up, and the groupings allowed), and one endpoint computes them. Add it with:
+`@strutvane/charts` 0.1.3 is on npm (0.1 first released on 2026-12-13) and works with framework 0.4 and 0.5. It's the **server side**: you name **metrics** in your app (the model, what to count or add up, and the groupings allowed), and one endpoint computes them. Add it with:
 
 ```bash
 node strut add charts
