@@ -13,13 +13,15 @@
  *
  * Each card has the anchor `#pkg-<id>`, so "What's new" and other pages can link to one package.
  * Without JavaScript every card is shown; the filters only hide cards. Status is always written
- * in words, never shown by colour alone.
+ * in words, never shown by colour alone. The filters are themed dropdowns (SelectMenu) over
+ * hidden native selects, so the script below still reads plain `select.value`.
  */
 import context from 'virtual:strutvane-docs/context'
 import { pagePath } from '../../scripts/lib/paths.ts'
 import { guidePath } from '../../scripts/lib/site-context.ts'
 import { displayName, PACKAGE_STATUS_LABELS, PACKAGE_STATUSES, packageGroups, packageSlug, phaseText } from '../../scripts/lib/packages-data.ts'
 import { packagesData } from '../lib/packages.ts'
+import SelectMenu from './SelectMenu.astro'
 
 const groups = packageGroups(packagesData)
 const total = packagesData.packages.length
@@ -29,20 +31,24 @@ const usedStatuses = PACKAGE_STATUSES.filter((status) => packagesData.packages.s
 
 <div class="docs-catalogue" data-catalogue>
   <div class="docs-catalogue-filters not-content" role="group" aria-label="Filter packages">
-    <label>
-      Status
-      <select data-filter="status">
-        <option value="">Every status</option>
-        {usedStatuses.map((status) => <option value={status}>{PACKAGE_STATUS_LABELS[status]}</option>)}
-      </select>
-    </label>
-    <label>
-      Group
-      <select data-filter="group">
-        <option value="">Every group</option>
-        {groups.map((group) => <option value={group.category.id}>{group.category.label}</option>)}
-      </select>
-    </label>
+    <div class="docs-catalogue-filter">
+      <span aria-hidden="true">Status</span>
+      <SelectMenu
+        label="Filter by status"
+        align="start"
+        select={{ 'data-filter': 'status' }}
+        options={[{ value: '', label: 'Every status', selected: true }, ...usedStatuses.map((status) => ({ value: status, label: PACKAGE_STATUS_LABELS[status] }))]}
+      />
+    </div>
+    <div class="docs-catalogue-filter">
+      <span aria-hidden="true">Group</span>
+      <SelectMenu
+        label="Filter by group"
+        align="start"
+        select={{ 'data-filter': 'group' }}
+        options={[{ value: '', label: 'Every group', selected: true }, ...groups.map((group) => ({ value: group.category.id, label: group.category.label }))]}
+      />
+    </div>
     <p class="docs-catalogue-count" aria-live="polite" data-count>Showing {total} of {total}</p>
   </div>
 
@@ -106,19 +112,12 @@ const usedStatuses = PACKAGE_STATUSES.filter((status) => packagesData.packages.s
     margin-block: 1rem;
     font-size: var(--sl-text-sm);
   }
-  .docs-catalogue-filters label {
+  .docs-catalogue-filter {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+    min-width: 11rem;
     color: var(--sl-color-gray-2);
-  }
-  .docs-catalogue-filters select {
-    padding: 0.35rem 0.5rem;
-    border: 1px solid var(--sl-color-gray-5);
-    border-radius: 0.4rem;
-    background-color: var(--sl-color-bg);
-    color: var(--sl-color-white);
-    font: inherit;
   }
   .docs-catalogue-count {
     margin: 0;

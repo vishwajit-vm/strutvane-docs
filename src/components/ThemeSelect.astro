@@ -1,0 +1,95 @@
+---
+/**
+ * The light/dark/auto picker, replacing Starlight's ThemeSelect (wired in astro.config.ts under
+ * `components.ThemeSelect`, so it shows in the top bar and in the phone menu).
+ *
+ * Why: Starlight's picker is a native `<select>`, whose open list the operating system draws as a
+ * grey box with a bright blue highlight. This one is a themed SelectMenu that looks and moves like
+ * the version switcher.
+ *
+ * Behaviour is Starlight's, unchanged:
+ * - the choice is stored in `localStorage['starlight-theme']`: '' for auto, 'light' or 'dark';
+ * - it sets `document.documentElement.dataset.theme`;
+ * - on Auto it follows `prefers-color-scheme`, live;
+ * - no flash on load: Starlight's ThemeProvider still sets the theme before the first paint, and
+ *   the inline script below shows the stored choice in the button before it is painted.
+ * Storage errors (private windows, blocked storage) fall back to Auto instead of throwing.
+ */
+import SelectMenu from './SelectMenu.astro'
+
+const t = Astro.locals.t
+---
+
+<div class="docs-theme-select" data-theme-select>
+  <SelectMenu
+    label={t('themeSelect.accessibleLabel')}
+    options={[
+      { value: 'dark', label: t('themeSelect.dark'), icon: 'moon' },
+      { value: 'light', label: t('themeSelect.light'), icon: 'sun' },
+      { value: 'auto', label: t('themeSelect.auto'), icon: 'laptop', selected: true },
+    ]}
+  />
+</div>
+
+{/* Inline so the button shows the stored choice before the first paint (no flash of "Auto"). */}
+<script is:inline>
+  (() => {
+    let theme = 'auto'
+    try {
+      theme = localStorage.getItem('starlight-theme') || 'auto'
+    } catch {}
+    if (theme !== 'light' && theme !== 'dark') theme = 'auto'
+    for (const current of document.querySelectorAll('[data-theme-select] [data-dd-current]')) {
+      current.hidden = current.dataset.value !== theme
+    }
+  })()
+</script>
+
+<script>
+  import { syncSelectMenu } from '../lib/dropdown.ts'
+
+  type Theme = 'auto' | 'dark' | 'light'
+
+  /** Starlight's key, so a choice made before this override keeps working. */
+  const storageKey = 'starlight-theme'
+
+  const parseTheme = (theme: unknown): Theme => (theme === 'dark' || theme === 'light' ? theme : 'auto')
+
+  const loadTheme = (): Theme => {
+    try {
+      return parseTheme(localStorage.getItem(storageKey))
+    } catch {
+      return 'auto'
+    }
+  }
+
+  const storeTheme = (theme: Theme): void => {
+    try {
+      localStorage.setItem(storageKey, theme === 'auto' ? '' : theme)
+    } catch {
+      // Storage blocked: the choice lasts for this page only, which is the best we can do.
+    }
+  }
+
+  const preferredScheme = (): 'dark' | 'light' => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+
+  /** Updates every picker on the page, the document theme and storage. */
+  const onThemeChange = (theme: Theme): void => {
+    for (const root of document.querySelectorAll<HTMLElement>('[data-theme-select] [data-select-menu]')) {
+      const select = root.querySelector<HTMLSelectElement>('select')
+      if (select !== null) select.value = theme
+      syncSelectMenu(root)
+    }
+    document.documentElement.dataset['theme'] = theme === 'auto' ? preferredScheme() : theme
+    storeTheme(theme)
+  }
+
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+    if (loadTheme() === 'auto') onThemeChange('auto')
+  })
+
+  onThemeChange(loadTheme())
+  for (const select of document.querySelectorAll<HTMLSelectElement>('[data-theme-select] select')) {
+    select.addEventListener('change', () => onThemeChange(parseTheme(select.value)))
+  }
+</script>

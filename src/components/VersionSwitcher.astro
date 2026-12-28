@@ -57,33 +57,35 @@ const current = parts(selected?.label ?? now)
   </select>
   <noscript><a href={releases.url}>All versions</a></noscript>
 
-  <div class="docs-vs" data-docs-version-menu hidden>
-    <button type="button" class="docs-vs__button" aria-expanded="false" aria-controls={menuId} aria-label={`Documentation version: ${selected?.label ?? now}. Change version`}>
+  <div class="docs-dd docs-vs" data-dd data-docs-version-menu hidden>
+    <button type="button" class="docs-dd__button" data-dd-button aria-expanded="false" aria-controls={menuId} aria-label={`Documentation version: ${selected?.label ?? now}. Change version`}>
       <span class="docs-vs__version">{current.version}</span>
       {current.status !== '' && <span class:list={['docs-vs__pill', `docs-vs__pill--${current.tone}`]}>{current.status}</span>}
-      <svg class="docs-vs__chevron" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
+      <svg class="docs-dd__chevron" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
     </button>
-    <ul class="docs-vs__menu" id={menuId} role="list">
+    <ul class="docs-dd__menu" id={menuId} role="list" data-dd-menu>
       {options.map((option, index) => {
         const p = parts(option.label)
         return (
           <li style={`--i: ${index}`}>
-            <a href={option.url} class="docs-vs__item" data-same-page={String(option.samePage)} aria-current={option.selected ? 'page' : undefined} aria-label={option.label}>
+            <a href={option.url} class="docs-dd__item" data-dd-item data-same-page={String(option.samePage)} aria-current={option.selected ? 'page' : undefined} aria-label={option.label}>
               <span class="docs-vs__version">{p.version}</span>
               {p.status !== '' && <span class:list={['docs-vs__pill', `docs-vs__pill--${p.tone}`]}>{p.status}</span>}
-              {option.selected && <svg class="docs-vs__check" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>}
+              {option.selected && <svg class="docs-dd__check" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>}
             </a>
           </li>
         )
       })}
       <li class="docs-vs__footer" style={`--i: ${options.length}`}>
-        <a href={releases.url} class="docs-vs__all">All versions and support dates</a>
+        <a href={releases.url} class="docs-vs__all" data-dd-item>All versions and support dates</a>
       </li>
     </ul>
   </div>
 </div>
 
 <script>
+  import { wireDropdown } from '../lib/dropdown.ts'
+
   // Native select (no-JS layer): navigate when a version is picked. Keep the #section only when
   // the same page exists in the other version; on a fallback page that heading wouldn't be there.
   for (const select of document.querySelectorAll<HTMLSelectElement>('[data-docs-version-switcher]')) {
@@ -95,67 +97,21 @@ const current = parts(selected?.label ?? now)
     })
   }
 
-  // Themed menu: shown instead of the select once this script runs.
+  // Themed menu: shown instead of the select once this script runs. Opening, closing and the
+  // keyboard come from the shared dropdown behaviour, so it matches the theme picker and filters.
   for (const root of document.querySelectorAll<HTMLElement>('[data-docs-version-menu]')) {
-    const button = root.querySelector<HTMLButtonElement>('.docs-vs__button')
-    const menu = root.querySelector<HTMLElement>('.docs-vs__menu')
-    if (button === null || menu === null) continue
-    const items = [...menu.querySelectorAll<HTMLAnchorElement>('a')]
     root.hidden = false
     root.parentElement?.classList.add('docs-version-switcher--enhanced')
-
-    const isOpen = (): boolean => button.getAttribute('aria-expanded') === 'true'
-    const setOpen = (open: boolean, focus: 'first' | 'current' | 'button' | 'none' = 'none'): void => {
-      button.setAttribute('aria-expanded', String(open))
-      root.toggleAttribute('data-open', open)
-      if (open) {
-        const target = focus === 'first' ? items[0] : (items.find((item) => item.getAttribute('aria-current') === 'page') ?? items[0])
-        if (focus !== 'none') target?.focus({ preventScroll: true })
-      } else if (focus === 'button') {
-        button.focus()
-      }
-    }
-
-    button.addEventListener('click', () => setOpen(!isOpen(), 'none'))
-    button.addEventListener('keydown', (event) => {
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault()
-        setOpen(true, 'current')
-      }
-    })
-    menu.addEventListener('keydown', (event) => {
-      const index = items.indexOf(document.activeElement as HTMLAnchorElement)
-      const move = (to: number): void => {
-        event.preventDefault()
-        items[(to + items.length) % items.length]?.focus()
-      }
-      if (event.key === 'ArrowDown') move(index + 1)
-      else if (event.key === 'ArrowUp') move(index - 1)
-      else if (event.key === 'Home') move(0)
-      else if (event.key === 'End') move(items.length - 1)
-      else if (event.key === 'Escape') {
-        event.preventDefault()
-        setOpen(false, 'button')
-      }
-    })
+    wireDropdown(root)
     // Keep the #section when the same page exists in the other version.
-    for (const item of items) {
+    for (const item of root.querySelectorAll<HTMLAnchorElement>('a[data-same-page="true"]')) {
       item.addEventListener('click', (event) => {
-        if (item.dataset['samePage'] === 'true' && window.location.hash !== '') {
+        if (window.location.hash !== '') {
           event.preventDefault()
           window.location.href = item.href + window.location.hash
         }
       })
     }
-    document.addEventListener('click', (event) => {
-      if (isOpen() && !root.contains(event.target as Node)) setOpen(false)
-    })
-    root.addEventListener('focusout', (event) => {
-      if (isOpen() && !root.contains(event.relatedTarget as Node | null)) setOpen(false)
-    })
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && isOpen()) setOpen(false, 'button')
-    })
   }
 </script>
 
@@ -212,53 +168,7 @@ const current = parts(selected?.label ?? now)
     border-block-end: 1px solid var(--sl-color-hairline);
   }
 
-  /* ---- The themed menu ---- */
-  .docs-vs {
-    position: relative;
-  }
-  .docs-vs[hidden] {
-    display: none;
-  }
-  .docs-vs__button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    width: 100%;
-    padding: 0.38rem 0.7rem 0.38rem 0.85rem;
-    border: var(--docs-outline, 1.6px) solid var(--docs-line);
-    border-radius: 999px;
-    background: var(--docs-surface-raised);
-    color: var(--sl-color-white);
-    font: inherit;
-    font-size: var(--sl-text-sm);
-    font-weight: 650;
-    line-height: 1.2;
-    cursor: pointer;
-    box-shadow: 2px 2px 0 0 var(--docs-shadow);
-    transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
-  }
-  .docs-vs__button:hover {
-    transform: translate(-1px, -1px);
-    box-shadow: 4px 4px 0 0 var(--docs-shadow-pop);
-  }
-  .docs-vs[data-open] .docs-vs__button {
-    transform: translate(1px, 1px);
-    box-shadow: 0 0 0 0 var(--docs-shadow);
-  }
-  .docs-vs__button:focus-visible,
-  .docs-vs__item:focus-visible,
-  .docs-vs__all:focus-visible {
-    outline: 2.5px solid var(--docs-focus);
-    outline-offset: 2px;
-  }
-  .docs-vs__chevron {
-    margin-inline-start: auto;
-    flex: none;
-    transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .docs-vs[data-open] .docs-vs__chevron {
-    transform: rotate(180deg);
-  }
+  /* ---- The themed menu: shared look in src/styles/dropdown.css; version-only parts here ---- */
   .docs-vs__version {
     font-family: var(--docs-font-display, inherit);
     font-weight: 800;
@@ -289,80 +199,6 @@ const current = parts(selected?.label ?? now)
     background: var(--pf-sky, #bde3ff);
   }
 
-  .docs-vs__menu {
-    position: absolute;
-    inset-block-start: calc(100% + 0.5rem);
-    inset-inline-end: 0;
-    z-index: 50;
-    min-width: max(100%, 15.5rem);
-    margin: 0;
-    padding: 0.4rem;
-    list-style: none;
-    border: var(--docs-outline, 1.6px) solid var(--docs-line);
-    border-radius: 14px;
-    background: var(--docs-surface-raised);
-    box-shadow: 5px 5px 0 0 var(--docs-shadow);
-    transform-origin: top right;
-    /* Closed: invisible and not clickable; visibility flips only after the fade-out. */
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(-8px) scale(0.96);
-    transition:
-      opacity 160ms ease,
-      transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      visibility 0s linear 200ms;
-  }
-  .docs-vs[data-open] .docs-vs__menu {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0) scale(1);
-    transition:
-      opacity 160ms ease,
-      transform 240ms cubic-bezier(0.2, 1.2, 0.3, 1),
-      visibility 0s;
-  }
-  .docs-vs__menu li {
-    margin: 0;
-    opacity: 0;
-    transform: translateY(-4px);
-    transition: opacity 160ms ease, transform 200ms ease;
-  }
-  .docs-vs[data-open] .docs-vs__menu li {
-    opacity: 1;
-    transform: none;
-    transition-delay: calc(var(--i, 0) * 35ms + 40ms);
-  }
-  .docs-vs__item {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 0.5rem 0.65rem;
-    border: 1.2px solid transparent;
-    border-radius: 10px;
-    color: var(--sl-color-white);
-    font-size: var(--sl-text-sm);
-    text-decoration: none;
-    transition: background-color 120ms ease, border-color 120ms ease, transform 120ms ease;
-  }
-  .docs-vs__item:hover,
-  .docs-vs__item:focus-visible {
-    background: var(--pf-butter, #ffe07a);
-    border-color: var(--docs-line);
-    color: #15130f;
-    transform: translateX(2px);
-  }
-  .docs-vs__item[aria-current='page'] {
-    border-color: var(--docs-line);
-    background: var(--docs-surface);
-  }
-  .docs-vs__item[aria-current='page']:hover,
-  .docs-vs__item[aria-current='page']:focus-visible {
-    background: var(--pf-butter, #ffe07a);
-  }
-  .docs-vs__check {
-    margin-inline-start: auto;
-    flex: none;
-  }
   .docs-vs__footer {
     margin-block-start: 0.3rem !important;
     padding-block-start: 0.35rem;
@@ -380,26 +216,20 @@ const current = parts(selected?.label ?? now)
   .docs-vs__all:hover {
     color: var(--sl-color-white);
   }
+  .docs-vs__all:focus-visible {
+    outline: 2.5px solid var(--docs-focus);
+    outline-offset: 2px;
+  }
 
   /* In the phone drawer the menu opens in the flow, full width, so it never runs off screen. */
-  .docs-version-switcher--drawer .docs-vs__menu {
+  .docs-version-switcher--drawer .docs-dd__menu {
     position: static;
     margin-block-start: 0.5rem;
     min-width: 0;
     display: none;
     transform-origin: top center;
   }
-  .docs-version-switcher--drawer .docs-vs[data-open] .docs-vs__menu {
+  .docs-version-switcher--drawer .docs-dd[data-open] .docs-dd__menu {
     display: block;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .docs-vs__button,
-    .docs-vs__chevron,
-    .docs-vs__menu,
-    .docs-vs__menu li,
-    .docs-vs__item {
-      transition: none !important;
-    }
   }
 </style>

@@ -124,4 +124,39 @@ describe('built site', { skip }, () => {
     assert.match(html('docs/0.5.x/installation'), new RegExp(`data-copy-markdown="${base}docs/0\\.5\\.x/installation\\.md"`))
     assert.ok(existsSync(join(dist, '.nojekyll')))
   })
+
+  it('the theme picker is a themed listbox, not a native select, in the top bar and the phone menu', () => {
+    const page = html('docs/0.5.x/introduction')
+    const pickers = [...page.matchAll(/<div class="docs-theme-select" data-theme-select>([\s\S]*?)<\/ul>/g)].map((m) => m[1] ?? '')
+    assert.equal(pickers.length, 2, 'one picker in the top bar, one in the phone menu')
+    const ids = new Set<string>()
+    for (const picker of pickers) {
+      assert.match(picker, /aria-haspopup="listbox"/)
+      assert.match(picker, /aria-expanded="false"/)
+      const controls = /aria-controls="([^"]+)"/.exec(picker)?.[1] ?? ''
+      assert.match(picker, new RegExp(`<ul class="docs-dd__menu" id="${controls}" role="listbox"`))
+      ids.add(controls)
+      const options = [...picker.matchAll(/role="option"[^>]*data-value="([^"]+)"/g)].map((m) => m[1])
+      assert.deepEqual(options, ['dark', 'light', 'auto'])
+    }
+    assert.equal(ids.size, 2, 'each picker controls its own list (unique ids)')
+    // Starlight's native picker is gone; its theme script (no flash on load) is still there.
+    assert.doesNotMatch(page, /<starlight-theme-select/)
+    assert.match(page, /localStorage\.getItem\('starlight-theme'\)/)
+  })
+
+  it('the version switcher uses the shared dropdown look and behaviour', () => {
+    const page = html('docs/0.5.x/introduction')
+    assert.match(page, /class="docs-dd docs-vs[^"]*" data-dd data-docs-version-menu/)
+    assert.match(page, /class="docs-dd__menu" id="docs-version-select-menu" role="list" data-dd-menu/)
+  })
+
+  it('the catalogue filters are themed listboxes over hidden native selects', () => {
+    const page = html('docs/0.5.x/packages/catalogue')
+    for (const filter of ['status', 'group']) {
+      assert.match(page, new RegExp(`<select hidden tabindex="-1" aria-hidden="true" data-filter="${filter}"`))
+    }
+    assert.match(page, /aria-label="Filter by status: Every status"/)
+    assert.equal([...page.matchAll(/role="listbox" aria-label="Filter by (status|group)"/g)].length, 2)
+  })
 })

@@ -1,0 +1,253 @@
+/*
+ * One look for every dropdown on the site: the version switcher, the theme picker and the
+ * package-catalogue filters, plus Starlight's phone "On this page" menu. Behaviour lives in
+ * src/lib/dropdown.ts; markup in SelectMenu.astro and VersionSwitcher.astro.
+ *
+ * Why custom lists instead of native `<select>`: an open `<select>` is drawn by the operating
+ * system (a grey box with a bright blue highlight), so it can't wear the cream/ink theme, the ink
+ * outline, the hard shadow or the butter highlight, and it can't animate.
+ *
+ * The closed control is a pill like the search button; the open list is an outlined card with a
+ * hard offset shadow that drops in with a small spring, its rows following one by one.
+ */
+
+.docs-dd {
+  position: relative;
+  /* Each dropdown can widen its list; the version list needs room for status pills. */
+  --docs-dd-min: 15.5rem;
+}
+.docs-dd[hidden] {
+  display: none;
+}
+
+/* ---- the closed control ---- */
+.docs-dd__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.38rem 0.7rem 0.38rem 0.85rem;
+  border: var(--docs-outline, 1.6px) solid var(--docs-line);
+  border-radius: 999px;
+  background: var(--docs-surface-raised);
+  color: var(--sl-color-white);
+  font: inherit;
+  font-size: var(--sl-text-sm);
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 0 var(--docs-shadow);
+  transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+.docs-dd__button:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 0 var(--docs-shadow-pop);
+}
+.docs-dd[data-open] .docs-dd__button {
+  transform: translate(1px, 1px);
+  box-shadow: 0 0 0 0 var(--docs-shadow);
+}
+.docs-dd__button:focus-visible,
+.docs-dd__item:focus-visible {
+  outline: 2.5px solid var(--docs-focus);
+  outline-offset: 2px;
+}
+.docs-dd__current {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.docs-dd__current[hidden] {
+  display: none;
+}
+.docs-dd__chevron {
+  margin-inline-start: auto;
+  flex: none;
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.docs-dd[data-open] .docs-dd__chevron {
+  transform: rotate(180deg);
+}
+.docs-dd__icon {
+  flex: none;
+  font-size: 1rem;
+}
+
+/* ---- the open list ---- */
+.docs-dd__menu {
+  position: absolute;
+  inset-block-start: calc(100% + 0.5rem);
+  inset-inline-end: 0;
+  z-index: 50;
+  min-width: max(100%, var(--docs-dd-min));
+  margin: 0;
+  padding: 0.4rem;
+  list-style: none;
+  border: var(--docs-outline, 1.6px) solid var(--docs-line);
+  border-radius: 14px;
+  background: var(--docs-surface-raised);
+  box-shadow: 5px 5px 0 0 var(--docs-shadow);
+  transform-origin: top right;
+  /* Closed: invisible and not clickable; visibility flips only after the fade-out. */
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px) scale(0.96);
+  transition:
+    opacity 160ms ease,
+    transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s linear 200ms;
+}
+.docs-dd[data-open] .docs-dd__menu {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 160ms ease,
+    transform 240ms cubic-bezier(0.2, 1.2, 0.3, 1),
+    visibility 0s;
+}
+/* Lists that start under the left edge of their button (catalogue filters). */
+.docs-dd--start .docs-dd__menu {
+  inset-inline: 0 auto;
+  transform-origin: top left;
+}
+.docs-dd__menu > li {
+  margin: 0;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 160ms ease, transform 200ms ease;
+}
+.docs-dd[data-open] .docs-dd__menu > li {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(var(--i, 0) * 35ms + 40ms);
+}
+
+/* A row: a link (navigation menu) or the option itself (listbox). */
+.docs-dd__item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.65rem;
+  border: 1.2px solid transparent;
+  border-radius: 10px;
+  color: var(--sl-color-white);
+  font-size: var(--sl-text-sm);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, transform 120ms ease;
+}
+.docs-dd__item:hover,
+.docs-dd__item:focus-visible {
+  background: var(--pf-butter, #ffe07a);
+  border-color: var(--docs-line);
+  color: #15130f;
+  transform: translateX(2px);
+}
+/* The current choice: outlined, with a check mark. */
+.docs-dd__item:is([aria-selected='true'], [aria-current='page']) {
+  border-color: var(--docs-line);
+  background: var(--docs-surface);
+  font-weight: 650;
+}
+.docs-dd__item:is([aria-selected='true'], [aria-current='page']):is(:hover, :focus-visible) {
+  background: var(--pf-butter, #ffe07a);
+}
+.docs-dd__check {
+  margin-inline-start: auto;
+  flex: none;
+}
+.docs-dd__item:not([aria-selected='true'], [aria-current='page']) .docs-dd__check {
+  visibility: hidden;
+}
+
+/* ---- the theme picker ---- */
+.docs-theme-select .docs-dd {
+  --docs-dd-min: 9.5rem;
+}
+/* In the phone menu the picker sits at the bottom of the drawer, so its list opens upwards. */
+.mobile-preferences .docs-dd__menu {
+  inset-block: auto calc(100% + 0.5rem);
+  transform-origin: bottom right;
+  transform: translateY(8px) scale(0.96);
+}
+
+/* ---- "On this page" on phones: Starlight's <details> menu, dressed to match ----
+ * Starlight's behaviour (closes on a link, a click outside or Escape) is kept; only the look
+ * changes: the toggle becomes the same pill, the open panel the same outlined card that drops in. */
+#starlight__mobile-toc .toggle {
+  border: var(--docs-outline, 1.6px) solid var(--docs-line);
+  border-radius: 999px;
+  background: var(--docs-surface-raised);
+  color: var(--sl-color-white);
+  font-weight: 650;
+  box-shadow: 2px 2px 0 0 var(--docs-shadow);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+#starlight__mobile-toc .toggle:hover {
+  border-color: var(--docs-line);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 0 var(--docs-shadow-pop);
+}
+#starlight__mobile-toc[open] .toggle {
+  border-color: var(--docs-line);
+  transform: translate(1px, 1px);
+  box-shadow: 0 0 0 0 var(--docs-shadow);
+}
+#starlight__mobile-toc .caret {
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+#starlight__mobile-toc .dropdown {
+  border: 0;
+  border-block-end: var(--docs-outline, 1.6px) solid var(--docs-line);
+  background: var(--docs-surface-raised);
+  box-shadow: 0 5px 0 0 var(--docs-shadow);
+}
+#starlight__mobile-toc[open] .dropdown {
+  animation: docs-dd-drop 240ms cubic-bezier(0.2, 1.2, 0.3, 1);
+}
+#starlight__mobile-toc .dropdown a:is(:hover, :focus-visible) {
+  background: var(--pf-butter, #ffe07a);
+  color: #15130f;
+}
+@keyframes docs-dd-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---- native selects that stay native (no-JavaScript fallbacks) ----
+ * Browsers draw the open list themselves, but most honour `color-scheme` (dark or light list),
+ * `accent-color` and the option colours, so the fallback at least matches the page. */
+select {
+  color-scheme: dark;
+  accent-color: var(--pf-orange);
+}
+:root[data-theme='light'] select {
+  color-scheme: light;
+}
+select option {
+  background-color: var(--docs-surface-raised);
+  color: var(--sl-color-white);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .docs-dd__button,
+  .docs-dd__chevron,
+  .docs-dd__menu,
+  .docs-dd__menu > li,
+  .docs-dd__item,
+  #starlight__mobile-toc .toggle,
+  #starlight__mobile-toc .caret {
+    transition: none !important;
+  }
+  #starlight__mobile-toc[open] .dropdown {
+    animation: none;
+  }
+}
