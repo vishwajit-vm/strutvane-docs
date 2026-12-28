@@ -172,7 +172,7 @@ The installer's "Default appearance?" question sets the starting mode: **follow 
 npm create strutvane@latest my-app -- --appearance dark --yes
 ```
 
-From `@strutvane/ui` 0.5.2 *(pending release)*, the whole browser page follows the mode too: the scrollbar and the area you see when you scroll past the edge turn dark in dark mode. You don't have to do anything. If the admin sits inside a page of your own, see [My page background changed](#my-page-background-changed-after-the-ui-update).
+From `@strutvane/ui` 0.5.2, the whole browser page follows the mode too: the scrollbar and the area you see when you scroll past the edge turn dark in dark mode. You don't have to do anything. If the admin sits inside a page of your own, see [My page background changed](#my-page-background-changed-after-the-ui-update).
 
 ## Switching to another design
 
@@ -226,8 +226,8 @@ The full contract, with every slot, token and hook, is [`docs/design-contract.md
 
 ## For design authors: new hooks in ui 0.5.2
 
-:::note[Pending release]
-`@strutvane/ui` 0.5.2 is staged and waiting for approval; npm still serves 0.5.1 (checked on 2026-12-27). The hooks below arrive with 0.5.2. Every one is backwards compatible, and your design keeps compiling. Two changes show in every design, Crisp and Vivid 0.5.0 included, without any work from you: the page background follows the theme, and enum values use the design's existing `Badge`. The other hooks change nothing on screen until a design styles them.
+:::note[Since ui 0.5.2]
+`@strutvane/ui` 0.5.2 was released on 2026-12-28; update with `npm install @strutvane/ui@^0.5.2`. Every hook below is backwards compatible, and your design keeps compiling. Two changes show in every design, Crisp and Vivid 0.5.0 included, without any work from you: the page background follows the theme, and enum values use the design's existing `Badge`. The other hooks change nothing on screen until a design styles them.
 :::
 
 A design can't change the markup that ui renders; it styles what's there. So when a design needs a handle on something, ui adds a **hook**: an attribute, a wrapper element or an optional slot. These came from the review of a new design and help every design. In the examples, `acme` is your design's `name`, so `[data-sv-design="acme"]` scopes each rule to it.
@@ -423,7 +423,7 @@ npm install @strutvane/design-crisp@^0.5.0
 
 ### My page background changed after the UI update
 
-*Applies from `@strutvane/ui` 0.5.2 (pending release).*
+*Applies from `@strutvane/ui` 0.5.2 (released 2026-12-28).*
 
 **Why:** from 0.5.2, the admin sets the page's background and `color-scheme` to match its theme, so the scrollbar and the overscroll area follow dark mode. That's what you want when the admin is the whole page, but not when it sits inside a page of your own.
 

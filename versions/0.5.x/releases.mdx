@@ -30,7 +30,7 @@ This table is generated from the project's one support table (`versions.json`) e
 
 0.5 is the **admin and numbers** release, released on 2026-12-13. The admin learns to manage many-to-many links and to show pages that add-ons bring, and the query builder learns to add up and group numbers in the database. If your app is on 0.4, read the [upgrade guide](../upgrade/) first. For most apps it's a version bump plus one `node strut migrate`.
 
-On npm today, all **available**: [`@strutvane/framework`](../packages/catalogue/#pkg-framework) 0.5.7, [`@strutvane/auth`](../packages/catalogue/#pkg-auth) 0.5.4, [`@strutvane/ui`](../packages/catalogue/#pkg-ui) 0.5.0, the designs [`@strutvane/design-crisp`](../packages/catalogue/#pkg-design-crisp) and [`@strutvane/design-vivid`](../packages/catalogue/#pkg-design-vivid) 0.5.0, and the installer [`create-strutvane`](../packages/catalogue/#pkg-create-strutvane) 0.5.4 (checked on 2026-12-20). A new app gets all of them:
+On npm today, all **available**: [`@strutvane/framework`](../packages/catalogue/#pkg-framework) 0.5.8, [`@strutvane/auth`](../packages/catalogue/#pkg-auth) 0.5.6, [`@strutvane/ui`](../packages/catalogue/#pkg-ui) 0.5.2, the designs [`@strutvane/design-crisp`](../packages/catalogue/#pkg-design-crisp) and [`@strutvane/design-vivid`](../packages/catalogue/#pkg-design-vivid) 0.5.0, and the installer [`create-strutvane`](../packages/catalogue/#pkg-create-strutvane) 0.5.7 (checked on 2026-12-28). A new app gets all of them:
 
 ```bash
 npm create strutvane@latest my-app
@@ -195,9 +195,9 @@ These patch releases fixed the 0.5 line. Inside a line nothing breaks, so `npm u
 - **0.5.1:** sign-in works on MySQL and MariaDB (accounts, sessions and tokens are kept there, not in memory), a `DB_PASSWORD` kept only in `.env` is read, and once a database is configured auth never falls back to memory. Admins of resources without their own auth policy can filter and sort again.
 - **0.5.2:** `tenant:create` and `tenant:member:add` are hidden, and refused, in apps with teams off.
 
-### ui 0.5.2 (pending release)
+### ui 0.5.2
 
-Staged and waiting for approval; npm still serves 0.5.1 (checked on 2026-12-27). Everything below is backwards compatible. Two changes show in every design without any work: the page background follows the theme, and enum values are badges. The other hooks change nothing on screen until a design styles them. The details, with an example for each, are in [For design authors: new hooks in ui 0.5.2](../designs/#for-design-authors-new-hooks-in-ui-052).
+Released on 2026-12-28. Everything below is backwards compatible. Two changes show in every design without any work: the page background follows the theme, and enum values are badges. The other hooks change nothing on screen until a design styles them. The details, with an example for each, are in [For design authors: new hooks in ui 0.5.2](../designs/#for-design-authors-new-hooks-in-ui-052).
 
 - **The page follows the theme.** The scrollbar and the overscroll area turn dark in dark mode: ui sets `color-scheme` and the background on `<html>`, at zero specificity, so your own `html { background }` still wins. Admin embedded in a page of your own? Pass `documentTheme={false}` to `<DesignProvider>` (or to `designStylesheet()`), and `<html>` is left alone. See [My page background changed](../designs/#my-page-background-changed-after-the-ui-update).
 - **List columns know their type.** Every list header and cell carries `data-sv-type` (the field type); numeric columns also carry `data-sv-align="end"`, so a design can right-align them with tabular figures. `columnHints()` in `@strutvane/ui/core` gives your own tables the same attributes.
