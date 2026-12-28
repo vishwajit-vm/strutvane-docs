@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" role="img" aria-label="Strutvane">
+  <!-- The Strutvane logo (hub linkedin/company-page/logo-A.svg): an orange S drawn as an arrow
+       on an ink-black rounded square. Light-theme version: the ink tile stands out on cream. -->
+  <rect width="100" height="100" rx="24" fill="#15130f"/>
+  <g transform="translate(-5 2)">
+    <path d="M62 29 H36 V50 H64 V71 H30" fill="none" stroke="#ff5b1f" stroke-width="12" stroke-linejoin="miter" stroke-miterlimit="10" stroke-linecap="square"/>
+    <polygon points="58,18 80,29 58,40" fill="#ff5b1f"/>
+  </g>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" role="img" aria-label="Strutvane">
+  <!-- The Strutvane logo (hub linkedin/company-page/logo-A.svg), dark-theme version: on the ink
+       page (#15130f) the ink tile would vanish, so it gets a slightly lighter fill and a cream
+       outline, like the GitHub org's hero-dark.svg. The outline is drawn inside the 100 x 100 box
+       and is thick enough (about 1px at header size) to stay visible. -->
+  <rect x="2" y="2" width="96" height="96" rx="22" fill="#221f1a" stroke="#fffdf8" stroke-width="4"/>
+  <g transform="translate(-5 2)">
+    <path d="M62 29 H36 V50 H64 V71 H30" fill="none" stroke="#ff5b1f" stroke-width="12" stroke-linejoin="miter" stroke-miterlimit="10" stroke-linecap="square"/>
+    <polygon points="58,18 80,29 58,40" fill="#ff5b1f"/>
+  </g>
+</svg>

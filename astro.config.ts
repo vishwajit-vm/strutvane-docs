@@ -53,7 +53,9 @@ export default defineConfig({
     starlight({
       title: siteTitle,
       description: 'The friendly guide to Strutvane, the TypeScript framework for business web apps.',
-      logo: { src: './src/assets/logo.svg', alt: 'Strutvane logo' },
+      // The real Strutvane logo (orange S-arrow on an ink tile), one file per theme so the tile
+      // keeps its edge on the dark page. `replacesTitle` stays off: the wordmark shows beside it.
+      logo: { light: './src/assets/logo-light.svg', dark: './src/assets/logo-dark.svg', alt: 'Strutvane logo' },
       favicon: '/favicon.svg',
       // Applies the visitor's saved sidebar state (src/components/SidebarToggle.astro) before the first
       // paint, so a collapsed sidebar never flashes open. Inline and tiny on purpose; storage errors
