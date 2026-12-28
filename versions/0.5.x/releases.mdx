@@ -30,7 +30,7 @@ This table is generated from the project's one support table (`versions.json`) e
 
 0.5 is the **admin and numbers** release, released on 2026-12-13. The admin learns to manage many-to-many links and to show pages that add-ons bring, and the query builder learns to add up and group numbers in the database. If your app is on 0.4, read the [upgrade guide](../upgrade/) first. For most apps it's a version bump plus one `node strut migrate`.
 
-On npm today, all **available**: [`@strutvane/framework`](../packages/catalogue/#pkg-framework) 0.5.8, [`@strutvane/auth`](../packages/catalogue/#pkg-auth) 0.5.6, [`@strutvane/ui`](../packages/catalogue/#pkg-ui) 0.5.2, the designs [`@strutvane/design-crisp`](../packages/catalogue/#pkg-design-crisp) and [`@strutvane/design-vivid`](../packages/catalogue/#pkg-design-vivid) 0.5.0, and the installer [`create-strutvane`](../packages/catalogue/#pkg-create-strutvane) 0.5.7 (checked on 2026-12-28). A new app gets all of them:
+On npm today, all **available**: [`@strutvane/framework`](../packages/catalogue/#pkg-framework) 0.5.8, [`@strutvane/auth`](../packages/catalogue/#pkg-auth) 0.5.7, [`@strutvane/ui`](../packages/catalogue/#pkg-ui) 0.5.2, the designs [`@strutvane/design-crisp`](../packages/catalogue/#pkg-design-crisp) and [`@strutvane/design-vivid`](../packages/catalogue/#pkg-design-vivid) 0.5.0, and the installer [`create-strutvane`](../packages/catalogue/#pkg-create-strutvane) 0.5.7 (checked on 2026-12-28). A new app gets all of them:
 
 ```bash
 npm create strutvane@latest my-app
@@ -83,6 +83,8 @@ const rows = await Invoice.query().aggregate({
 - [Import and export](../packages/catalogue/#pkg-import-export) (`@strutvane/import-export`): CSV and Excel import and export, as a library for now.
 - [Log viewer](../packages/catalogue/#pkg-log-viewer) (`@strutvane/log-viewer`): browse, search, tail and download your logs at `/_strutvane/logs`.
 - [Queue dashboard](../packages/catalogue/#pkg-queue-dashboard) (`@strutvane/queue-dashboard`): your queues, jobs, failures, batches and workers at `/_strutvane/queues`, for platform operators.
+
+**Comments, a new add-on.** [Comments](../packages/catalogue/#pkg-comments) (`@strutvane/comments`) was first released at 0.1.0 on 2026-12-28 and needs framework 0.5. It adds threaded comments, @mentions and reactions to any record you list in `config/comments.ts`; your own policies decide who reads, writes and moderates, and everything stays inside each team. There's no admin screen for it yet: you build the screen on its JSON API. Add it with `node strut add comments`. See [Comments](../comments/).
 
 **The inspector and dashboards get admin pages.** [Inspector](../inspector/) 0.2 and [Dashboards](../dashboards/) 0.2 need framework 0.5 and show up in the admin: the inspector as a timeline at `/inspector`, each dashboard at `/dashboards/<name>`. [Observability](../observability/) 0.1.2 works with 0.5 too.
 
@@ -165,6 +167,17 @@ These patch releases fixed the 0.5 line. Inside a line nothing breaks, so `npm u
 - PostgreSQL connections stop a statement whose client went away (`DB_CLIENT_CHECK_INTERVAL_MS`), and the new `DB_RELEASE_CEILING_MS` caps how long a cancelled statement may hold a connection.
 - `migrate` warns about pure pivot tables without a unique index on their two keys.
 - The deprecation warnings for renamed and uppercase error codes no longer name a removal version.
+
+### auth 0.5.7
+
+Released on 2026-12-28. Like every auth since 0.5.4, it needs framework 0.5.6 or newer.
+
+- **Auth kits.** Pick one of four presets of the sign-in switches, `api`, `headless`, `basic` or `full` (the default), and switch later with `node strut auth:kit <kit>`. Switching up writes the switches and copies missing migrations; switching down counts what it affects first, refuses when teams exist or an account would lose its only way in, and needs `--confirm` (or the kit name typed in a terminal). `--pretend` shows the plan without changing anything. `node strut install:auth --kit <kit>` writes a new `config/auth.ts` for a kit, and `@strutvane/auth/kits` has the table as data. See [Auth kits](../authentication/#auth-kits-pick-what-you-need-switch-later).
+- **`GET /api/auth/features`** answers which features are on (the same booleans for every caller), so `@strutvane/ui` can pick its screens.
+- **Two new switches:** `browserSessions` (the sessions routes; on by default, so existing apps keep them) and `screens` (read by ui only). `passkeys` no longer needs a `passkeys` block: without one the relying party comes from `APP_URL`.
+- **Get back in with `node strut auth:recover`.** From the server's terminal: list the platform admins (or a team's owners with `--team`), reset a password, create an admin, remove an account's two-factor and passkeys so it enrolls again, or sign it out everywhere. It names the database and `APP_ENV`, shows the plan and asks to confirm, never takes a password as a flag, and writes an audit record to `storage/logs/auth_audit.log`. See [Getting back in with `auth:recover`](../authentication/#getting-back-in-with-authrecover).
+- **Revocation reaches every request.** Changing or resetting a password, resetting the second factor and signing out everywhere now stop sessions and API tokens issued before, on their next request. This needs a new migration: run `node strut auth:migration`, then `node strut migrate` (without it, revocation works as before).
+- **Admin commands mail the owner.** `auth:recover` and `auth:user:password` boot the app for its mailer and event bus, so the owner gets the usual mail and your listeners see the revocation events. Commands that open the app's database refuse to run as root unless `--allow-root`.
 
 ### auth 0.5.6
 

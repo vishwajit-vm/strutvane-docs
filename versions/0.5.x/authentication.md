@@ -8,11 +8,11 @@ description: "Sign people in with a password, an emailed link or a passkey; add 
 This page covers every sign-in method, two-factor, passkeys, sessions, API tokens, teams, impersonation and the switches that turn each feature on or off.
 
 :::note[What's in 0.5]
-`@strutvane/auth` 0.5 is released and part of every new app that has sign-in. It goes with `@strutvane/framework` 0.5 (move both, plus `@strutvane/ui` and your design, to `^0.5.0` together), and it has no API changes since 0.4. Since 0.5.1 it keeps accounts and sessions in MySQL and MariaDB too, and it never falls back to memory once a database is configured. A front end on another origin now needs to be listed in both `auth.trustedOrigins` and [`csrf.origins`](../csrf/#app-wide-settings-in-configsessionts-smallest). Its routes live **under your API prefix**: with the default `/api`, sign-in is `POST /api/auth/login`, the current user is `GET /api/auth/user`, and so on (an app that versions its API, say `/api/v1`, gets `/api/v1/auth/*`). `node strut auth:user:create` makes an account that can sign in ([below](#creating-accounts-from-the-command-line)), and common passwords are refused by default ([Passwords](../passwords/#breached-and-common-passwords)).
+`@strutvane/auth` 0.5 is released and part of every new app that has sign-in. It goes with `@strutvane/framework` 0.5 (move both, plus `@strutvane/ui` and your design, to `^0.5.0` together), and it has no API changes since 0.4. Since 0.5.1 it keeps accounts and sessions in MySQL and MariaDB too, and it never falls back to memory once a database is configured. A front end on another origin now needs to be listed in both `auth.trustedOrigins` and [`csrf.origins`](../csrf/#app-wide-settings-in-configsessionts-smallest). Its routes live **under your API prefix**: with the default `/api`, sign-in is `POST /api/auth/login`, the current user is `GET /api/auth/user`, and so on (an app that versions its API, say `/api/v1`, gets `/api/v1/auth/*`). `node strut auth:user:create` makes an account that can sign in ([below](#creating-accounts-from-the-command-line)), and common passwords are refused by default ([Passwords](../passwords/#breached-and-common-passwords)). Since 0.5.7 you can pick an [auth kit](#auth-kits-pick-what-you-need-switch-later) and switch it later with `node strut auth:kit`, and `node strut auth:recover` gets an account back in from the server's terminal ([below](#getting-back-in-with-authrecover)). After updating to 0.5.7, run `node strut auth:migration`, then `node strut migrate`, so revocation reaches every request ([Release Notes](../releases/#auth-057)).
 :::
 
 :::tip[In short]
-Sign-in comes ready in every new app, and each feature (two-factor, passkeys, email links, API tokens, teams) is one switch in `config/auth.ts`. Anything switched off isn't there at all. Use `node strut auth:user:create` to add an account, and `node strut auth:user:password` to set a forgotten password.
+Sign-in comes ready in every new app, and each feature (two-factor, passkeys, email links, API tokens, teams) is one switch in `config/auth.ts`. Anything switched off isn't there at all. Use `node strut auth:user:create` to add an account, `node strut auth:user:password` to set a forgotten password, and `node strut auth:recover` when nobody can sign in at all.
 :::
 
 A few choices that make it fit business apps:
@@ -113,6 +113,54 @@ The installer asks about sign-in in its **Sign-in** and **Teams** groups (see [I
 **Enterprise SSO** (question 8) and the **OAuth 2.1 server** (question 9) need `@strutvane/sso` and `@strutvane/oauth-server`. See [sso](../packages/sso/) and [oauth-server](../packages/oauth-server/).
 :::
 
+## Auth kits: pick what you need, switch later
+
+Since `@strutvane/auth` 0.5.7, an **auth kit** is a named preset of the switches in `config/auth.ts`. There are four, from the smallest to the largest:
+
+- **`api`**: API tokens and password sign-in, no screens.
+- **`headless`**: every sign-in feature as endpoints, no screens; your own front end draws them.
+- **`basic`**: sign-in, password reset and email verification, with screens.
+- **`full`** (the default): everything in `basic`, plus two-factor, passkeys, API tokens and the browser-sessions page.
+
+A kit is a starting point, not a mode: auth only ever reads the switches, so you can still change any of them by hand afterwards.
+
+| Switch | `api` | `headless` | `basic` | `full` (default) |
+|---|---|---|---|---|
+| `password` | on | sign-in method | sign-in method | sign-in method |
+| `emailLink` | off | sign-in method | sign-in method | sign-in method |
+| `registration` | off | asked (off) | asked (off) | asked (off) |
+| `emailVerification` | off | on | on | on |
+| `passwordConfirmation` | on | on | on | on |
+| `twoFactor` | off | on | off | on |
+| `passkeys` | off | on | off | on |
+| `apiTokens` | on | on | off | on |
+| `browserSessions` | off | on | off | on |
+| `teams` | off | asked (off) | off | asked (off) |
+| `impersonation` | off | off | off | off |
+| `screens` | off | off | on | on |
+
+"Asked" switches stay off unless you say yes, so public sign-up and teams are never opened by default. "Sign-in method" means password, email links or both (password by default). Teams also follow `config/tenancy.ts`: with tenancy on, teams are on whatever the kit says.
+
+```bash
+node strut install:auth --kit api     # a new config/auth.ts with the api kit (default: full)
+node strut auth:kit                   # which kit, which switches, what overrides them
+node strut auth:kit full              # switch up: writes the switches, copies missing migrations
+node strut auth:kit basic --pretend   # switch down: the plan and what it affects, nothing changed
+node strut auth:kit basic --confirm   # switch down outside a terminal (in one, you type the kit name)
+```
+
+**What changes in your files:** only the `features` object of `config/auth.ts`, value by value, with a comment naming the kit; every other line stays. If the file can't be edited safely (a spread, an expression), it's left alone and the block to paste is printed instead. Switches you changed by hand are kept, and listed, unless you pass `--reset-custom`. Running the same switch twice changes nothing.
+
+**Switching down fails closed.** The command counts what would be affected first, and refuses, changing nothing, when teams exist and teams would turn off, or when any account would be left with no way to sign in. Two-factor secrets and passkeys are kept, unused, so switching back restores them. API tokens are revoked when API tokens turn off, because a token left in place would work again the day they turn back on.
+
+**How the UI knows:** `GET /api/auth/features` answers which features are on, with the same booleans for every caller. `@strutvane/ui` reads it to pick its screens; `screens: false` means your app brings its own.
+
+The kit table is also data, in `@strutvane/auth/kits` (`AUTH_KITS`, `kitFeatures`, `planKitSwitch`, `kitsMatching`), for tools that need it.
+
+:::note[The installer]
+`create-strutvane` still writes the switches straight from your answers to the questions above; it doesn't name a kit. Use `node strut auth:kit` in the new app to see which kit matches, or to switch.
+:::
+
 ## Feature switches
 
 Every switch lives in **`config/auth.ts`**, one switch per feature. The installer writes your answers into this file, and you change them there. There are **no `AUTH_*` keys** in `.env`, and there's no `AUTH_SECRET`: your `APP_KEY` is the one root secret (see [Secrets and `APP_KEY`](#secrets-and-app_key)).
@@ -131,6 +179,8 @@ The feature names are the same everywhere: in the installer, in `config/auth.ts`
 | `apiTokens` | off | **on** | personal access tokens |
 | `teams` | off | off | teams, invitations, switching |
 | `impersonation` | off | off | users with the `impersonate` ability can sign in as another user |
+| `browserSessions` | on | on | the sessions page: `/user/sessions` and `/user/other-sessions` (since 0.5.7; on unless set to `false`, so older apps keep it) |
+| `screens` | on | on | not an engine switch: tells `@strutvane/ui`, through `GET /api/auth/features`, whether to show the sign-in screens (since 0.5.7; the `api` and `headless` kits turn it off) |
 
 There are two sets of defaults, on purpose:
 
@@ -160,11 +210,7 @@ export default defineAuthConfig({
 })
 ```
 
-**What you'll see:** the app starts with exactly those routes. If you turn on `passkeys` without the `passkeys` block, start-up stops with:
-
-```text
-TypeError: auth config: features.passkeys needs a `passkeys: { rpId, rpName, origins }` block
-```
+**What you'll see:** the app starts with exactly those routes. Since 0.5.7 the `passkeys` block is optional: without it, passkeys use your `APP_URL` (its host and origin) as the site they belong to. Add the block when people open the app at another address.
 
 **A switched-off feature doesn't exist.** It has no routes, and its paths answer with the **same 404, byte for byte**, as a path that was never there. Its services refuse too, with `not_found`, so calling one from your own controller can't bring it back. Why: a `403` would tell an attacker the feature exists.
 
@@ -676,6 +722,35 @@ The password follows the same rules as sign-up: at least 12 characters by defaul
 ```text
 No role given, so grace@my-app.test can sign in but every action is denied until a policy or a role allows it. Give one with --role (this app has: admin, member).
 ```
+
+## Getting back in with `auth:recover`
+
+When nobody can sign in (the only admin lost their password and their authenticator app, or an account may be compromised), `node strut auth:recover` (since `@strutvane/auth` 0.5.7) fixes it from the server's terminal. It's meant for whoever holds the server's terminal, and it's guided and audited, so nobody has to write SQL against the auth tables by hand.
+
+In a terminal, without flags, it lists the platform admins and asks what to do. With flags it does one job:
+
+```bash
+node strut auth:recover                                                      # guided
+node strut auth:recover --list                                               # the platform admins
+node strut auth:recover --list --team acme                                   # a team's owners
+node strut auth:recover --email ada@example.com --reset-password             # new password, asked twice, hidden
+node strut auth:recover --email ada@example.com --reset-2fa --sign-out --yes # remove 2FA, recovery codes, passkeys
+node strut auth:recover --create-admin --email ops@example.com --password-stdin --yes < secret.txt
+```
+
+- **Admins** are the accounts with the global role `admin`. A team's owners (team role `owner`) are listed with `--team <slug|id>`, in an app with teams on.
+- **Passwords** come from the hidden prompt, `--password-env <VAR>` or the first line of piped input (`--password-stdin`), never from a flag. They follow the same rules as sign-up. A new admin gets the global role `admin` and a confirmed email; an existing account is never promoted.
+- **`--reset-2fa`** removes the authenticator app, recovery codes and every passkey, and signs out every session and API token, so the account enrolls again. It's refused when the account would be left with no way in (no password, email links off), unless the same run sets a password. **`--sign-out`** ends every session and revokes every API token, keeping every factor.
+- **Before anything changes**, it names the database and `APP_ENV`, shows the plan and asks you to confirm. Outside a terminal a change needs `--yes`.
+- **The owner is told.** A run that changes something boots the app for its mailer and event bus, so the owner gets the usual mail and your listeners see the revocation events. When the app has no mailer, the change still happens and the command says nobody was mailed.
+- **Every change is audited** in `storage/logs/auth_audit.log` and the app's log: the actions, the account's id, counts, and the operating-system user and host; never an email or a secret.
+- **Not as root.** Like every auth command that opens the app's database, it refuses to run as root, because the files it creates would belong to root. Run it as the app's user (`sudo -u <app-user> node strut auth:recover`), or pass `--allow-root` when the app itself runs as root.
+
+Exit codes: `1` done but the audit record couldn't be written, `2` usage, `3` refused (unknown account, refused password, no way in, cancelled), `4` the email already has an account, `5` database unreachable, `130` cancelled with Ctrl+C.
+
+:::note[Sessions end on their next request]
+Since 0.5.7, a password change or reset, a second-factor reset and a sign-out everywhere stop the account's older sessions and API tokens on their next request. That needs the migration auth 0.5.7 adds: run `node strut auth:migration`, then `node strut migrate`. Without it, revocation works as it did before.
+:::
 
 ## Rate limits and lockouts
 
