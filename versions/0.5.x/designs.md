@@ -192,6 +192,82 @@ Your screens don't change, because they only use `@strutvane/ui` components, and
 
 With Docker, type the command on your computer as usual: it runs inside the app container, like every `node strut` command. See [Docker](../docker/).
 
+## Strata, a third design (not on npm yet)
+
+**Strata** (`@strutvane/design-strata`) is a third first-party design. Its feel is bold, clear and clean: a warm cream background, paper "sheets" with 2 px ink outlines and hard offset shadows, pill-shaped controls, Bricolage Grotesque headings with Inter for text, one orange accent and six pastel colours for categories. It has a light and a dark theme, and it passes the same [design contract](#the-design-contract) as Crisp and Vivid.
+
+:::caution[Not on npm yet]
+`@strutvane/design-strata` 0.5.0 is built and tested, but it isn't published yet. Crisp stays the default. In 0.5, the installer's `--design` and `node strut design:use` know only `crisp` and `vivid`, so once Strata is on npm you switch to it by hand (below). It needs `@strutvane/ui` 0.5.2 or later and React 19.2.
+:::
+
+### Switching an app to Strata by hand
+
+Once it's published, a few small steps move an existing full app to Strata. First install it, next to a recent enough ui:
+
+```bash
+npm install @strutvane/design-strata @strutvane/ui@^0.5.2
+```
+
+Then point the two files that name the design at it. In `resources/ui/main.tsx`, change the import and the export it picks:
+
+```tsx title="resources/ui/main.tsx (excerpt)"
+import * as designs from '@strutvane/design-strata'
+
+const design = designs['strata']
+```
+
+And in `config/ui.ts`, set `design: 'strata'`, so the file still says which design the app uses:
+
+```ts title="config/ui.ts (excerpt)"
+export default {
+  design: 'strata',
+  appearance: 'system',
+  languages: ['en'],
+}
+```
+
+If your app's `strutvane.json` records `"design": "crisp"`, change that to `"strata"` too, so the record matches.
+
+**What you'll see:** after a restart of `node strut dev`, the admin draws in Strata. Your screens and your `theme.css` don't change. You can then remove the old design with `npm uninstall @strutvane/design-crisp`.
+
+### Strata's defaults for the four tokens
+
+Strata reads the same four public override tokens as every design, so the `theme.css` you already have keeps working:
+
+| Token | Strata's default | What it changes in Strata |
+|---|---|---|
+| `--brand-hue` | `38` (orange) | The whole accent family: primary buttons, links, the brand mark, highlights and the first chart colour |
+| `--font-sans` | Inter Variable, then system fonts | Body text only: headings stay in Bricolage Grotesque |
+| `--radius` | `22px` | Corners of cards and controls; pills stay round |
+| `--density` | `1` | Control height, row height and spacing |
+
+Every hue keeps readable (WCAG AA) contrast; Strata's tests check all 24 hues in 15° steps. The primary button rests on a slightly deeper orange than its hover colour, because the brightest orange is too light against the card at some hues.
+
+### Strata's options
+
+`createStrata()` builds the same design with three options. Use it in `main.tsx` instead of the ready-made `strata` export:
+
+```tsx title="resources/ui/main.tsx (excerpt)"
+import { createStrata } from '@strutvane/design-strata'
+
+const design = createStrata({ flourish: 'blocks', tilt: false })
+```
+
+| Option | Default | What it does |
+|---|---|---|
+| `icons` | none | Extra [Tabler](https://tabler.io/icons) icons by name, added to the roughly 100 built in |
+| `flourish` | `'none'` | `'blocks'` shows six lettered blocks beside the sign-in card on screens at least 1024 px wide. They're decorative and loaded after the form; never on data screens |
+| `tilt` | `true` | Home-page link cards lean slightly toward a mouse or pen. Never on touch screens, under reduced motion, or on tables and forms |
+
+Why it refuses bad options instead of ignoring them: a typo would otherwise quietly draw something you didn't ask for. Every problem is listed in one error:
+
+```text
+Strata options are invalid:
+- unknown option "flourishes": use icons, flourish, tilt
+```
+
+Strata's fonts can be served from your own site with `import '@strutvane/design-strata/fonts.css'`. Under a strict Content Security Policy without a nonce, import `@strutvane/design-strata/strata.css` as a file instead of letting the design inject its styles.
+
 ## Upgrading a design
 
 A design moves together with `@strutvane/ui`: Crisp and Vivid 0.5 need `@strutvane/ui` 0.5. When you upgrade, move them all together:
@@ -399,6 +475,19 @@ These choices do not work together:
 ```bash
 npm create strutvane@latest my-app -- --stack full --design vivid --yes
 ```
+
+### `node strut design:use strata` says there's no such design
+
+Something like this:
+
+```text
+There is no design called "strata".
+Choose one of: crisp, vivid.
+```
+
+**Why:** in 0.5, `design:use` knows only the two designs the installer offers. Strata isn't on that list yet.
+
+**Fix:** once Strata is on npm, switch by hand as shown in [Switching an app to Strata by hand](#switching-an-app-to-strata-by-hand).
 
 ### `npm install` fails after upgrading the UI
 

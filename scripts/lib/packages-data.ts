@@ -281,7 +281,7 @@ export interface PackageMenuGroup {
 
 /**
  * The Packages part of the menu, grouped by status in the order readers look for things:
- * Overview, Core, Designs, released Add-ons, Next up, Planned for 1.0, one "Later" group per phase,
+ * Overview, Core, Designs, released Add-ons, In development, Next up, Planned for 1.0, one "Later" group per phase,
  * Retired.
  * Empty groups are left out, and every entry lands in exactly one group.
  *
@@ -298,14 +298,21 @@ export function packageMenuGroups(data: PackagesData): PackageMenuGroup[] {
   const core = data.packages.filter((entry) => entry.kind !== 'design' && active(entry) && entry.phase === 1)
   // Released add-ons come right after the designs, so what you can install today is listed first.
   const addOns = data.packages.filter((entry) => entry.kind !== 'design' && entry.status === 'available' && entry.phase !== 1).sort(byPhaseThenTitle)
+  // Built but not yet on npm (in development or preview): its own group, so a package with a full
+  // guide isn't listed among the proposals.
+  const building = (entry: PackageEntry): boolean => entry.status === 'in-development' || entry.status === 'preview'
+  const inDevelopment = data.packages.filter((entry) => entry.kind !== 'design' && building(entry) && entry.phase !== 1).sort(byPhaseThenTitle)
   const planned = (phase: number): PackageEntry[] =>
-    data.packages.filter((entry) => entry.kind !== 'design' && active(entry) && entry.status !== 'available' && entry.phase === phase).sort(byPhaseThenTitle)
+    data.packages
+      .filter((entry) => entry.kind !== 'design' && active(entry) && entry.status !== 'available' && !building(entry) && entry.phase === phase)
+      .sort(byPhaseThenTitle)
   const later = [4, 5, 6, 7, 8].map((phase) => ({ label: `Later (proposed): phase ${phase}`, items: planned(phase).map(item) }))
   const groups: PackageMenuGroup[] = [
     { label: 'Overview', items: [{ slug: 'packages/catalogue', label: 'Package Catalogue' }] },
     { label: 'Core', items: core.map(item) },
     { label: 'Designs', items: designs.sort((a, b) => Number(a.status === 'shelved') - Number(b.status === 'shelved')).map(item) },
     { label: 'Add-ons', items: addOns.map(item) },
+    { label: 'In development', items: inDevelopment.map(item) },
     { label: 'Next up (proposed)', items: planned(2).map(item) },
     { label: 'Planned for 1.0 (proposed)', items: planned(3).map(item) },
     ...later,

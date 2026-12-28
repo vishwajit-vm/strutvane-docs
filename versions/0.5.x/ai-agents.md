@@ -111,17 +111,17 @@ In local development, the error page has a **Copy as Markdown for AI** button. I
 
 ## The agent-tools package
 
-:::caution[Not yet available]
-`@strutvane/agent-tools` isn't published yet. Until it is, the installer writes only the `AGENTS.md` above. The details below are from the package catalogue and may change.
+:::caution[Not on npm yet]
+`@strutvane/agent-tools` 0.1 is built and tested, but it isn't published yet. Until it is, the installer writes only the `AGENTS.md` above.
 :::
 
-When it arrives, it will add:
+Once it's on npm, `node strut add agent-tools` adds:
 
-- **managed blocks** in `AGENTS.md`, kept up to date with the packages you install, without touching your own lines;
-- **skills** contributed by every installed package (how to add a policy, a migration, a queue job…);
-- a **local MCP dev server** (MCP, the Model Context Protocol, is how agents call tools), so an agent can list routes, read the schema, search these docs offline, and query the database read-only.
+- a **generated block** in `AGENTS.md`, built from your app's files (packages, folders, models, env key names, rules). `node strut agents:sync` refreshes it, and `--check` fails in CI when it's stale. Your own lines outside the block are never touched;
+- `CLAUDE.md` with `@AGENTS.md`, when you have none;
+- a `strutvane` entry in `.mcp.json` for a **local, read-only MCP server** (MCP, the Model Context Protocol, is how agents call tools). It runs `node strut agents:mcp` over stdio, so an agent can read your routes, models, migration status, config key names and recent log lines, and search the docs your installed packages ship, offline.
 
-It's a development tool: it never runs in production. See [agent-tools](../packages/agent-tools/).
+The server never returns a value from `.env`, has no write tools and no database query tool, and refuses to start unless `APP_ENV` is `local`, `development`, `testing` or `test`. 0.1 writes no skills. The full guide is [Agent Tools](../agent-tools/); see also [agent-tools](../packages/agent-tools/).
 
 ## Keeping agents safe
 

@@ -71,13 +71,14 @@ describe('package pages', () => {
       return statusBanner(entry).text
     }
     assert.equal(banner('auth'), 'Available')
-    // Since 0.5 no entry is in development (the log viewer shipped), so that wording is checked on a copy.
+    // agent-tools is built but not on npm yet; no phase-2 entry is only proposed any more, so that
+    // wording is checked on a copy.
     const auth = byId.get('auth')
     assert.ok(auth)
-    assert.equal(statusBanner({ ...auth, status: 'in-development' }).text, 'In development')
+    assert.equal(banner('agent-tools'), 'In development')
     assert.equal(banner('log-viewer'), 'Available')
     assert.equal(banner('redis'), 'Available')
-    assert.equal(banner('agent-tools'), 'Proposed: planned before 1.0')
+    assert.equal(statusBanner({ ...auth, status: 'planned', phase: 2 }).text, 'Proposed: planned before 1.0')
     assert.equal(banner('files'), 'Proposed: planned for 1.0')
     assert.equal(banner('billing'), 'Proposed: planned for a later release (phase 6)')
     assert.equal(banner('design-glass'), 'Shelved')
