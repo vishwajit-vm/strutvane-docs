@@ -270,13 +270,15 @@ An optional **hash chain** per team is planned: each event would store a SHA-256
 - Don't put personal data in `reason`. Store `ip` and `userAgent` only where your privacy policy allows.
 - Erasing a person (GDPR) removes them from `users`; their audit events keep only an id, which then points nowhere.
 
-## The activity-log package (later)
+## The activity-log package
 
-:::caution[Coming after 1.0]
-`@strutvane/activity-log` is on the roadmap for after 1.0.
+The audit log on this page is the record you build on purpose with `recordAudit()`, for events that matter for security: who signed in, who changed a role, who exported the customer list. **`@strutvane/activity-log`** answers a different one: what changed on a record, field by field, read through your own policies inside each team.
+
+:::caution[Not on npm yet]
+`@strutvane/activity-log` 0.1 is built and tested, but it isn't published yet. 0.1 records changes and serves them as JSON; it has no admin screen of its own.
 :::
 
-`@strutvane/activity-log` will add what end users see: a **History** tab on every record, an activity feed, and an audit explorer. The installer will offer it once it's published.
+See [Activity Log](../activity-log/) for what it records, how to read it and when to use which.
 
 ## With Docker or without Docker
 
