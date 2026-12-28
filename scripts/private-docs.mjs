@@ -179,6 +179,9 @@ function pageShell({ title, body }) {
   main { width: min(440px, 100%); }
   .brand { display:flex; align-items:center; gap:10px; margin: 0 0 18px; font: 800 1.35rem/1 'Bricolage Grotesque', Inter, sans-serif; letter-spacing:-.02em; color: inherit; text-decoration:none; }
   .brand svg { flex:none; }
+  /* The Strutvane logo (orange S-arrow on an ink tile). Its outline uses --line: ink on the light
+     page (invisible against the tile), cream on the dark page so the tile keeps its edge. */
+  .brand-tile { stroke: var(--line); }
   .card { background: var(--card); border: 1.6px solid var(--line); border-radius: 18px; box-shadow: 6px 6px 0 0 var(--line); padding: 28px 26px 24px; }
   .pill { display:inline-block; margin-bottom: 14px; padding: 2px 12px; border: 1.4px solid var(--line); border-radius: 999px; background: var(--butter); color: #15130f; font-size:.78rem; font-weight:700; }
   h1 { margin: 0 0 8px; font: 800 2rem/1.1 'Bricolage Grotesque', Inter, sans-serif; letter-spacing:-.03em; }
@@ -217,7 +220,7 @@ function pageShell({ title, body }) {
 </head>
 <body>
 <main>
-  <a class="brand" href="/"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 20 20 4"/><path d="M9 4h11v11"/></svg>Strutvane</a>
+  <a class="brand" href="/"><svg width="30" height="30" viewBox="0 0 100 100" aria-hidden="true"><rect class="brand-tile" x="2" y="2" width="96" height="96" rx="22" fill="#15130f" stroke-width="4"/><g transform="translate(-5 2)"><path d="M62 29 H36 V50 H64 V71 H30" fill="none" stroke="#ff5b1f" stroke-width="12" stroke-miterlimit="10" stroke-linecap="square"/><polygon points="58,18 80,29 58,40" fill="#ff5b1f"/></g></svg>Strutvane</a>
 ${body}
 </main>
 </body>
