@@ -193,7 +193,7 @@ The forwarder in `strut.js` is the only thing that needs Node.js on your compute
 
 | Command | What it does | Status |
 |---|---|---|
-| [`design:use <name>`](#designuse) | Switch the UI's design package (crisp, vivid) | 0.5 |
+| [`design:use <name>`](#designuse) | Switch the UI's design package (crisp, vivid; strata from framework 0.6.1) | 0.5 |
 | [`design:eject`](#designeject) | Copy the design's source into your app | Not yet available |
 
 **Users and auth**
@@ -1166,6 +1166,8 @@ node strut design:use vivid
 ```
 
 Switches your UI to another design package: it installs the package and updates `config/ui.ts`. Your screens don't change, because they only use `@strutvane/ui` components, and your own `resources/ui/theme.css` is kept.
+
+From framework 0.6.1 (not released yet), it accepts any design the catalogue lists, including `strata`, and switches imports of design files such as `fonts.css` too. It refuses anything that isn't a design before installing or writing anything (`unknown_design`, `design_not_declared`, `design_id_mismatch`, `design_subpath_missing`, `design_catalogue_unavailable`). See [Which designs `design:use` accepts](../designs/#which-designs-designuse-accepts-framework-061-and-later).
 
 ### design:eject
 
