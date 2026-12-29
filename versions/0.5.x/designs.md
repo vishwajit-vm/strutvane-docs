@@ -192,12 +192,55 @@ Your screens don't change, because they only use `@strutvane/ui` components, and
 
 With Docker, type the command on your computer as usual: it runs inside the app container, like every `node strut` command. See [Docker](../docker/).
 
+### Which designs `design:use` accepts (framework 0.6.1 and later)
+
+:::note
+This section describes `@strutvane/framework` 0.6.1, which is not released yet. Up to 0.6.0, `design:use` knows only `crisp` and `vivid`.
+:::
+
+From framework 0.6.1, `design:use` takes its designs from the catalogue instead of a fixed list. A design is a package `@strutvane/design-<name>` whose `package.json` says it is one:
+
+```json title="package.json of a design package (excerpt)"
+{
+  "name": "@strutvane/design-strata",
+  "strutvane": { "kind": "design", "id": "strata" }
+}
+```
+
+So `node strut design:use strata` works, and a new design doesn't need a new framework release.
+
+The list still decides what may be installed. The command checks the package in the npm registry first and refuses anything that isn't a design, before it installs or writes anything.
+
+- **The first-party designs** (`crisp`, `strata`, `vivid`) install even when the registry can't be asked, for example when it's offline. They are also accepted when one of their releases was published without the `strutvane` block (like `@strutvane/design-vivid` 0.5.0).
+- **A design you already have** is checked from its own `package.json` in `node_modules`, so switching back to it works offline.
+- **Switching to the design you already use** is never refused.
+
+**Other imports of the design are switched too.** If `resources/ui/main.tsx` or `config/ui.ts` imports a file from the design, such as:
+
+```tsx title="resources/ui/main.tsx (excerpt)"
+import '@strutvane/design-crisp/fonts.css'
+```
+
+`design:use strata` changes it to `'@strutvane/design-strata/fonts.css'` together with the main design import. The new design must provide that file (in the `exports` of its `package.json`). If it doesn't, the command stops before changing any file and removes the package it just installed. Imports of other packages, such as `@strutvane/ui`, are left alone.
+
+**When it refuses**, it prints a message and a hint that says how to fix it:
+
+| Code | Exit | When | How to fix it |
+|---|---|---|---|
+| `unknown_design` | 2 | The registry has no design by that name, or the name isn't a valid design name. | Check the spelling. The hint lists the catalogue's designs (or the catalogue's address when they can't be listed). |
+| `design_not_declared` | 3 | The package has no `"strutvane": { "kind": "design", ... }` block. | Update the package if a newer version has the block, or ask its author to add it. Or choose another design. |
+| `design_id_mismatch` | 3 | `@strutvane/design-<name>` declares a different `id` than `<name>`. | Ask the package author to fix the `id`, or choose another design. |
+| `design_subpath_missing` | 3 | A file names an import such as `.../fonts.css` that the new design doesn't provide. The message names the file and line. | Remove that import, or change it to a file the new design provides (see `exports` in its `package.json`), then run `design:use` again. |
+| `design_catalogue_unavailable` | 1 | The registry can't be asked (offline, a proxy, npm missing, an unreadable answer) for a design that isn't first-party and isn't installed. | Check the network and the registry settings in `.npmrc`, then run it again. |
+
+`--dry-run` also checks the registry, but installs and writes nothing.
+
 ## Strata, a third design
 
 **Strata** (`@strutvane/design-strata`) is a third first-party design. Its feel is bold, clear and clean: a warm cream background, paper "sheets" with 2 px ink outlines and hard offset shadows, pill-shaped controls, Bricolage Grotesque headings with Inter for text, one orange accent and six pastel colours for categories. It has a light and a dark theme, and it passes the same [design contract](#the-design-contract) as Crisp and Vivid.
 
 :::note
-`@strutvane/design-strata` 0.5.0 is on npm. It needs `@strutvane/ui` 0.5.2 or later (`^0.5.2`) and React 19.2. Crisp stays the default. In 0.5, the installer's `--design` and `node strut design:use` know only `crisp` and `vivid`, so you switch to Strata by hand (below).
+`@strutvane/design-strata` 0.5.0 is on npm. It needs `@strutvane/ui` 0.5.2 or later (`^0.5.2`) and React 19.2. Crisp stays the default. In 0.5, the installer's `--design` knows only `crisp` and `vivid`. `node strut design:use strata` works from framework 0.6.1 (not released yet; see [Which designs `design:use` accepts](#which-designs-designuse-accepts-framework-061-and-later)). With an older framework, switch to Strata by hand (below).
 :::
 
 ### Switching an app to Strata by hand
@@ -492,9 +535,9 @@ There is no design called "strata".
 Choose one of: crisp, vivid.
 ```
 
-**Why:** in 0.5, `design:use` knows only the two designs the installer offers. Strata isn't on that list yet.
+**Why:** up to framework 0.6.0, `design:use` knows only the two designs the installer offers (`crisp` and `vivid`). From framework 0.6.1 it takes its designs from the catalogue, and Strata is one of them.
 
-**Fix:** switch by hand as shown in [Switching an app to Strata by hand](#switching-an-app-to-strata-by-hand).
+**Fix:** move to `@strutvane/framework` 0.6.1 or later once it is released, then run `node strut design:use strata` again. Until then, switch by hand as shown in [Switching an app to Strata by hand](#switching-an-app-to-strata-by-hand).
 
 ### `npm install` fails after upgrading the UI
 
