@@ -11,8 +11,8 @@ Declare every table that holds personal data in `app/providers/privacy-sources.p
 Nothing is guessed: a table is exported or erased only because you declared it.
 :::
 
-:::caution[Not on npm yet]
-`@strutvane/privacy` 0.1 is built and tested, but it isn't published yet. This page describes 0.1 as it is in its repository; the commands below work once it's on npm. It needs `@strutvane/framework` `^0.4.0 || ^0.5.0`.
+:::note
+Version 0.1.0 is on npm. It needs `@strutvane/framework` `^0.4.0 || ^0.5.0`.
 :::
 
 :::note[Not legal advice]
@@ -311,6 +311,8 @@ export class AppServiceProvider extends ServiceProvider {
   }
 }
 ```
+
+The check itself is yours to write: `@strutvane/privacy` ships none, because an add-on never imports another add-on, so it can't read `@strutvane/auth`'s session. Any answer other than a literal `true`, or a check that throws, refuses the request with `privacy_reauth_required`.
 
 With `reauth`, there's no separate confirm step: the check runs when the request is made, before anything is written, and answers `403` when it isn't `true`. An erasure is then scheduled at once (the cooling-off period still applies), and an export goes straight to the queue. An export confirmed this way asks the check again on download, which makes `reauth` the stronger choice when your app has such a check. With `reauth` and nothing bound, the app stops at start-up.
 
@@ -656,6 +658,12 @@ config/privacy.ts: confirmation is 'reauth', but nothing is bound to PrivacyReau
 **Why:** with `reauth`, the package asks your check before anything is confirmed, and failing at start-up is safer than an erasure nobody can confirm.
 
 **Fix:** bind `PrivacyReauthToken` as shown in [Confirming with your own "signed in again" check](#confirming-with-your-own-signed-in-again-check), or go back to `confirmation: 'code'`.
+
+## Links
+
+- npm: [@strutvane/privacy](https://www.npmjs.com/package/@strutvane/privacy)
+- Repository: [vishwajit-vm/strutvane-privacy](https://github.com/vishwajit-vm/strutvane-privacy)
+- Changelog: [CHANGELOG.md](https://github.com/vishwajit-vm/strutvane-privacy/blob/main/CHANGELOG.md)
 
 ## Next steps
 

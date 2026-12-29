@@ -115,21 +115,27 @@
           "label": "Context"
         },
         "events",
+        "feature-flags",
         "storage",
+        "health",
         "http-client",
         "inspector",
         "localization",
         "mail",
+        "mail-templates",
         {
           "slug": "maintenance-mode",
           "label": "Maintenance Mode"
         },
+        "media-library",
         "notifications",
+        "notification-channels",
         "observability",
         {
           "slug": "optimization",
           "label": "Optimization"
         },
+        "pdf",
         {
           "slug": "processes",
           "label": "Processes"
@@ -142,7 +148,8 @@
         "rate-limiting",
         "scheduling",
         "settings",
-        "tags"
+        "tags",
+        "webhooks"
       ]
     },
     {

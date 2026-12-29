@@ -11,8 +11,8 @@ Declare a group with `defineSettings('billing', { scope, fields })`, then read i
 Nobody can see or change a group over HTTP until you grant its permissions, `settings_<group>.view` and `settings_<group>.update`.
 :::
 
-:::caution[Not on npm yet]
-`@strutvane/settings` 0.1 is built and tested, but it isn't published yet. This page describes 0.1 as it is in its repository; the commands below work once it's on npm. It needs `@strutvane/framework` `^0.4.0 || ^0.5.0`.
+:::note
+Version 0.1.0 is on npm. It needs `@strutvane/framework` `^0.4.0 || ^0.5.0`.
 :::
 
 ## The smallest example
@@ -47,6 +47,8 @@ Settings are served under /api/_settings. Run node strut migrate, then grant set
 ```
 
 Running the installer twice changes nothing, and it never overwrites a file you already have.
+
+The table names `settings` and `tenant_settings` are fixed. If your app already declares a table with either name (a migration that creates, alters or renames it, a `Model('settings')`, or a `CREATE TABLE` in `database/migrations/` or `app/models/`), the installer refuses and changes nothing, so it never shares or overwrites your table. A column called `settings` doesn't count. See [The installer refuses: "already declares a settings table"](#the-installer-refuses-already-declares-a-settings-table).
 
 :::note
 `node strut add` installs the package and runs its installer in one step. From framework 0.5 on, `npm install @strutvane/settings` followed by `node strut install:settings` does the same. The installer looks at `config/tenancy.ts` to decide whether to add `tenant_settings`; add `--tenancy` or `--no-tenancy` to decide yourself.
@@ -438,6 +440,33 @@ Those kept files still import `@strutvane/settings`, so delete them (and any cod
 
 ## Common mistakes
 
+### The installer refuses: "already declares a settings table"
+
+Something like this, with your own file name:
+
+```text
+Nothing was installed: your app already declares a "settings" table in database/migrations/2026_01_10_000000_create_settings_table.ts. @strutvane/settings needs its own settings and tenant_settings tables (fixed names) and never shares or overwrites yours. Rename your table first (a migration with schema.rename('settings', 'app_settings'), and the new name in its model), run node strut migrate, then run node strut install:settings again.
+```
+
+**Why:** the package's tables have fixed names. Sharing your table would mix your rows with its rows, and a second `schema.create('settings')` would only fail later, at `node strut migrate`. So the installer checks first and leaves the app exactly as it was.
+
+**Fix:** rename your table in a new migration, use the new name in its model, run `node strut migrate`, then install again:
+
+```ts title="database/migrations/2026_12_29_000000_rename_settings_table.ts"
+import { migration } from '@strutvane/framework/schema'
+
+export default migration({
+  up(schema) {
+    schema.rename('settings', 'app_settings')
+  },
+  down(schema) {
+    schema.rename('app_settings', 'settings')
+  },
+})
+```
+
+If a file in those folders can't be read, the installer refuses too (`could not be read`), because an unchecked file could hold the clash. Make the file readable and run it again.
+
 ### Every settings address answers 404
 
 `GET /api/_settings` answers `{"version":1,"groups":[]}`, and a group's address answers:
@@ -529,6 +558,12 @@ export default migration({
   },
 })
 ```
+
+## Links
+
+- npm: [@strutvane/settings](https://www.npmjs.com/package/@strutvane/settings)
+- Repository: [vishwajit-vm/strutvane-settings](https://github.com/vishwajit-vm/strutvane-settings)
+- Changelog: [CHANGELOG.md](https://github.com/vishwajit-vm/strutvane-settings/blob/main/CHANGELOG.md)
 
 ## Next steps
 

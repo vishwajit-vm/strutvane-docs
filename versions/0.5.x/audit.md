@@ -274,8 +274,8 @@ An optional **hash chain** per team is planned: each event would store a SHA-256
 
 The audit log on this page is the record you build on purpose with `recordAudit()`, for events that matter for security: who signed in, who changed a role, who exported the customer list. **`@strutvane/activity-log`** answers a different one: what changed on a record, field by field, read through your own policies inside each team.
 
-:::caution[Not on npm yet]
-`@strutvane/activity-log` 0.1 is built and tested, but it isn't published yet. 0.1 records changes and serves them as JSON; it has no admin screen of its own.
+:::note
+`@strutvane/activity-log` 0.1.0 is on npm. 0.1 records changes and serves them as JSON; it has no admin screen of its own.
 :::
 
 See [Activity Log](../activity-log/) for what it records, how to read it and when to use which.

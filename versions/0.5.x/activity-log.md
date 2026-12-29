@@ -10,8 +10,8 @@ The **activity log** (`@strutvane/activity-log`) answers "who changed this post,
 `GET /api/activity/posts/1` shows that post's history to anyone your `PostPolicy` lets `view` it.
 :::
 
-:::caution[Not on npm yet]
-`@strutvane/activity-log` 0.1 is built and tested, but it isn't published yet. This page describes 0.1 as it is in its repository; the commands below work once it's on npm. It needs `@strutvane/framework` ^0.4.0 || ^0.5.0.
+:::note
+Version 0.1.0 is on npm. It needs `@strutvane/framework` `^0.4.0 || ^0.5.0`.
 :::
 
 ## The smallest example
@@ -492,6 +492,12 @@ models.posts has an unknown setting "exept"
 ```bash
 node strut migrate
 ```
+
+## Links
+
+- npm: [@strutvane/activity-log](https://www.npmjs.com/package/@strutvane/activity-log)
+- Repository: [vishwajit-vm/strutvane-activity-log](https://github.com/vishwajit-vm/strutvane-activity-log)
+- Changelog: [CHANGELOG.md](https://github.com/vishwajit-vm/strutvane-activity-log/blob/main/CHANGELOG.md)
 
 ## Next steps
 

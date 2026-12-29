@@ -10,8 +10,8 @@ description: "Let other services call your API as themselves: install @strutvane
 The other service posts its id and secret to `/oauth/token` and gets a token. Your route checks it with `verifyAccessToken()` and enforces the scopes itself.
 :::
 
-:::caution[Not on npm yet]
-`@strutvane/oauth-server` 0.1 is built and tested, but it isn't published yet. This page describes 0.1 as it is in its repository; the commands below work once it's on npm. It needs `@strutvane/framework` ^0.5.0.
+:::note
+Version 0.1.0 is on npm. It needs `@strutvane/framework` ^0.5.0.
 :::
 
 ## Which one do I need?
@@ -243,7 +243,7 @@ A client can give up one of its own tokens, for example when it shuts down:
 curl -u "svc_8fK2qL0pX7mN4rT9vB1cZe:svcs_…" -d token=eyJhbGciOiJFUzI1NiIs… http://localhost:3000/oauth/revoke
 ```
 
-**What you'll see:** an empty `200` answer. From then on, `verifyAccessToken()` answers `null` for that token. The answer is the same `200` for another client's token, an unknown one or one already revoked, so the endpoint never reveals whether a token exists, and a client can only revoke its own.
+**What you'll see:** an empty `200` answer. From then on, `verifyAccessToken()` answers `null` for that token, on every server: the revocation list lives in the database, and every check reads it. The answer is the same `200` for another client's token, an unknown one or one already revoked, so the endpoint never reveals whether a token exists, and a client can only revoke its own.
 
 ### Inspecting a token (introspection)
 
@@ -459,7 +459,7 @@ Secrets and signing keys depend on `APP_KEY`. After `node strut key:rotate`, the
 ## What isn't in 0.1
 
 :::caution[Limits of 0.1]
-- **Only the client credentials grant.** Signing in users with authorization code + PKCE, a consent screen, refresh tokens, ID tokens and UserInfo aren't built. The metadata doesn't advertise them, and `/oauth/token` answers `unsupported_grant_type` for any other grant.
+- **Only the client credentials grant.** Signing in users with authorization code + PKCE, a consent screen, refresh tokens, ID tokens and UserInfo aren't built. The metadata doesn't advertise them, and `/oauth/token` answers `unsupported_grant_type` for any other grant. They're planned for 0.2.
 - **No automatic token check on your routes.** The framework doesn't yet apply a token's scopes to a caller's permissions, so the package doesn't turn tokens into callers. Check them with `verifyAccessToken()` and enforce the scopes yourself.
 - **Clients are managed with commands only:** no JSON API and no admin screens.
 - **Client authentication is by secret only** (`client_secret_basic` or `client_secret_post`).
@@ -557,6 +557,12 @@ The requested scope is unknown or not allowed for this client.
 **Why:** the scope isn't in the client's own list, isn't in `config/oauth-server.ts`, or (in an app with teams) the client has no team and the scope isn't marked `platform: true`. When you create such a client, the command names the reason, for example `"posts:read" is not marked platform: true, which a client without a tenant needs`.
 
 **Fix:** ask only for scopes you gave the client with `--scope`, or leave `scope` out to get all of them. In an app with teams, create the client with `--tenant <id>`, or mark the scope `platform: true` if it's meant to work outside every team.
+
+## Links
+
+- npm: [@strutvane/oauth-server](https://www.npmjs.com/package/@strutvane/oauth-server)
+- Repository: [vishwajit-vm/strutvane-oauth-server](https://github.com/vishwajit-vm/strutvane-oauth-server)
+- Changelog: [CHANGELOG.md](https://github.com/vishwajit-vm/strutvane-oauth-server/blob/main/CHANGELOG.md)
 
 ## Next steps
 

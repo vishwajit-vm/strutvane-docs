@@ -11,8 +11,8 @@ description: "Help AI coding assistants understand your app: install @strutvane/
 The server only reads, never shows a value from `.env`, and refuses to start outside development.
 :::
 
-:::caution[Not on npm yet]
-`@strutvane/agent-tools` 0.1 is built and tested, but it isn't published yet. This page describes 0.1 as it is in its repository; the commands below work once it's on npm. It needs `@strutvane/framework` `^0.4.0 || ^0.5.0`.
+:::note
+Version 0.1.0 is on npm. It needs `@strutvane/framework` `^0.4.0 || ^0.5.0`.
 :::
 
 ## The smallest example
@@ -340,6 +340,12 @@ AGENTS.md is a link (symbolic or hard) or not a regular file, so it is not writt
 **Why:** writing through a link would change the file it points to, which may be outside your project.
 
 **Fix:** replace the link with a plain copy of the file, then run `node strut agents:sync` again.
+
+## Links
+
+- npm: [@strutvane/agent-tools](https://www.npmjs.com/package/@strutvane/agent-tools)
+- Repository: [vishwajit-vm/strutvane-agent-tools](https://github.com/vishwajit-vm/strutvane-agent-tools)
+- Changelog: [CHANGELOG.md](https://github.com/vishwajit-vm/strutvane-agent-tools/blob/main/CHANGELOG.md)
 
 ## Next steps
 

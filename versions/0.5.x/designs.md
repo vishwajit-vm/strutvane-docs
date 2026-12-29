@@ -192,17 +192,17 @@ Your screens don't change, because they only use `@strutvane/ui` components, and
 
 With Docker, type the command on your computer as usual: it runs inside the app container, like every `node strut` command. See [Docker](../docker/).
 
-## Strata, a third design (not on npm yet)
+## Strata, a third design
 
 **Strata** (`@strutvane/design-strata`) is a third first-party design. Its feel is bold, clear and clean: a warm cream background, paper "sheets" with 2 px ink outlines and hard offset shadows, pill-shaped controls, Bricolage Grotesque headings with Inter for text, one orange accent and six pastel colours for categories. It has a light and a dark theme, and it passes the same [design contract](#the-design-contract) as Crisp and Vivid.
 
-:::caution[Not on npm yet]
-`@strutvane/design-strata` 0.5.0 is built and tested, but it isn't published yet. Crisp stays the default. In 0.5, the installer's `--design` and `node strut design:use` know only `crisp` and `vivid`, so once Strata is on npm you switch to it by hand (below). It needs `@strutvane/ui` 0.5.2 or later and React 19.2.
+:::note
+`@strutvane/design-strata` 0.5.0 is on npm. It needs `@strutvane/ui` 0.5.2 or later (`^0.5.2`) and React 19.2. Crisp stays the default. In 0.5, the installer's `--design` and `node strut design:use` know only `crisp` and `vivid`, so you switch to Strata by hand (below).
 :::
 
 ### Switching an app to Strata by hand
 
-Once it's published, a few small steps move an existing full app to Strata. First install it, next to a recent enough ui:
+A few small steps move an existing full app to Strata. First install it, next to a recent enough ui:
 
 ```bash
 npm install @strutvane/design-strata @strutvane/ui@^0.5.2
@@ -267,6 +267,13 @@ Strata options are invalid:
 ```
 
 Strata's fonts can be served from your own site with `import '@strutvane/design-strata/fonts.css'`. Under a strict Content Security Policy without a nonce, import `@strutvane/design-strata/strata.css` as a file instead of letting the design inject its styles.
+
+### Strata links
+
+- npm: [@strutvane/design-strata](https://www.npmjs.com/package/@strutvane/design-strata)
+- Repository: [vishwajit-vm/strutvane-design-strata](https://github.com/vishwajit-vm/strutvane-design-strata)
+- Changelog: [CHANGELOG.md](https://github.com/vishwajit-vm/strutvane-design-strata/blob/main/CHANGELOG.md)
+- Package page: [@strutvane/design-strata](../packages/design-strata/)
 
 ## Upgrading a design
 
@@ -487,7 +494,7 @@ Choose one of: crisp, vivid.
 
 **Why:** in 0.5, `design:use` knows only the two designs the installer offers. Strata isn't on that list yet.
 
-**Fix:** once Strata is on npm, switch by hand as shown in [Switching an app to Strata by hand](#switching-an-app-to-strata-by-hand).
+**Fix:** switch by hand as shown in [Switching an app to Strata by hand](#switching-an-app-to-strata-by-hand).
 
 ### `npm install` fails after upgrading the UI
 

@@ -12,7 +12,7 @@ Write with `Storage.disk().put(key, body)` and read with `Storage.disk().get(key
 :::caution[What exists, and when]
 - **In 0.5:** the `local` and `memory` disks, `config/filesystems.ts`, streaming uploads with limits (`parseMultipart`), `UploadedFile`, expiring signed links, public disks served by the app itself, the team-confined disk, and `node strut storage:link`. They come with path-traversal, atomic-write and upload attack tests.
 - **Not yet available:** `Storage.fake()` for tests, and a command that cleans up temporary upload files left behind by a crash.
-- **Coming before 1.0:** S3, Azure Blob and Google Cloud disks, image fields and a virus-scan hook come with `@strutvane/files`. A media library is a separate package, coming after 1.0.
+- **Coming before 1.0:** S3, Azure Blob and Google Cloud disks, image fields and a virus-scan hook come with `@strutvane/files`. A media library is a separate package, [`@strutvane/media-library`](../media-library/), on npm since 0.1.0.
 :::
 
 ## The smallest example

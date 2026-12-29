@@ -17,7 +17,7 @@ import { versions } from '../docs.sources.ts'
 import { resolveContentDir } from '../scripts/lib/content-source.ts'
 import { listContentPages, loadNavigation, PACKAGES_DATA_FILE, toStarlightSidebar } from '../scripts/lib/navigation.ts'
 import { packagePageSource, writePackagePages } from '../scripts/lib/package-pages.ts'
-import { packageMenuGroups, packageSlug, parsePackagesData, statusBanner } from '../scripts/lib/packages-data.ts'
+import { changelogUrl, npmUrl, packageMenuGroups, packageSlug, parsePackagesData, statusBanner } from '../scripts/lib/packages-data.ts'
 import { currentVersion } from '../scripts/lib/versions.ts'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -71,11 +71,12 @@ describe('package pages', () => {
       return statusBanner(entry).text
     }
     assert.equal(banner('auth'), 'Available')
-    // agent-tools is built but not on npm yet; no phase-2 entry is only proposed any more, so that
-    // wording is checked on a copy.
+    // Every built add-on is on npm now (2026-12-29), and no phase-2 entry is only proposed any more,
+    // so the "In development" and phase-2 wordings are checked on copies.
     const auth = byId.get('auth')
     assert.ok(auth)
-    assert.equal(banner('agent-tools'), 'In development')
+    assert.equal(banner('agent-tools'), 'Available')
+    assert.equal(statusBanner({ ...auth, status: 'in-development' }).text, 'In development')
     assert.equal(banner('log-viewer'), 'Available')
     assert.equal(banner('redis'), 'Available')
     assert.equal(statusBanner({ ...auth, status: 'planned', phase: 2 }).text, 'Proposed: planned before 1.0')
@@ -170,6 +171,16 @@ describe('built package pages', { skip: existsSync(join(dist, 'packages', 'auth'
       if (entry.status === 'retired') assert.ok(text.includes(entry.replacement ?? '\u0000'), `${entry.id}: replacement not shown`)
       const markdown = readFileSync(join(dist, `${packageSlug(entry)}.md`), 'utf8')
       assert.ok(markdown.includes(statusBanner(entry).text), `${entry.id}: Markdown export has no banner`)
+    }
+  })
+
+  it('released packages link to npm and their CHANGELOG; unreleased ones link to neither', () => {
+    for (const entry of data.packages) {
+      if (entry.npm === null) continue
+      const html = readFileSync(join(dist, packageSlug(entry), 'index.html'), 'utf8')
+      const released = entry.status === 'available'
+      assert.equal(html.includes(`href="${npmUrl(entry.npm)}"`), released, `${entry.id}: npm link`)
+      if (entry.repo !== null) assert.equal(html.includes(`href="${changelogUrl(entry.repo)}"`), released, `${entry.id}: changelog link`)
     }
   })
 })
