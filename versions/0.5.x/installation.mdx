@@ -348,7 +348,7 @@ Most of the other packages in that list aren't published yet; picking one is ref
 | # | Question | Choices (default **bold**) | Flag | Brings |
 |---|---|---|---|---|
 | 23 | Tests | **Vitest**, none (Vitest + Playwright browser tests come later) | `--testing vitest\|none` | `@strutvane/browser-testing` for Playwright (after 1.0; `--testing vitest-playwright` is refused until then) |
-| 24 | ★ AI coding assistants (`AGENTS.md`, skills, local docs MCP) | **yes**, no | `--agents` / `--no-agents` | `@strutvane/agent-tools` (later) |
+| 24 | ★ AI coding assistants (`AGENTS.md`, skills, local docs MCP) | **yes**, no | `--agents` / `--no-agents` | `@strutvane/agent-tools` (not offered by the installer yet; add it with `node strut add agent-tools`) |
 | 25 | Git: a first commit, plus a GitHub Actions CI workflow | **git yes**, **CI yes** | `--git` / `--no-git`, `--ci-workflow` / `--no-ci-workflow` | |
 | 36 | Editor setup (VS Code settings, recommended extensions, format on save); optional **dev container** | **yes**; dev container **no** | `--editor`, `--dev-container` | |
 
@@ -408,7 +408,7 @@ Every question has a flag. Any question you don't answer with a flag is asked; w
 | Infra | `--cache-store database\|redis` (database) · `--storage local\|s3` (local) · `--mailer later\|smtp\|resend\|postmark\|ses` (later) · `--locale` (en) · `--timezone` (this computer's) · `--currency` (USD) |
 | Features | `--features <ids>\|none` (none) · `--feature-option <id>.<question>=<value>` |
 | Quality and workflow | `--testing vitest\|none` (vitest) · `--agents` (yes) · `--git` (yes) · `--ci-workflow` (yes) · `--editor` (yes) · `--dev-container` (no) |
-| Security, AI, UI, Ops | `--security-profile standard\|strict` (standard) · `--activity-log` (not released yet: refused with its plan) · `--ai` (no) · `--ai-provider anthropic\|openai\|google\|ollama` · `--mcp-server` (no) · `--ui-languages en,...` (en) · `--appearance system\|light\|dark` (system) · `--pwa` (no) · `--live-updates` (no) · `--monitoring none\|otel` (none) · `--deploy later\|node\|docker` (later) |
+| Security, AI, UI, Ops | `--security-profile standard\|strict` (standard) · `--activity-log` (not offered by the installer yet: refused with its plan; add it with `node strut add activity-log`) · `--ai` (no) · `--ai-provider anthropic\|openai\|google\|ollama` · `--mcp-server` (no) · `--ui-languages en,...` (en) · `--appearance system\|light\|dark` (system) · `--pwa` (no) · `--live-updates` (no) · `--monitoring none\|otel` (none) · `--deploy later\|node\|docker` (later) |
 
 Yes/no flags also have a `--no-` form: `--no-git`, `--no-docker`, `--no-agents`.
 

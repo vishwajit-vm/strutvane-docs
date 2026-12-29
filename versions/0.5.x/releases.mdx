@@ -86,6 +86,24 @@ const rows = await Invoice.query().aggregate({
 
 **Comments, a new add-on.** [Comments](../packages/catalogue/#pkg-comments) (`@strutvane/comments`) was first released at 0.1.0 on 2026-12-28 and needs framework 0.5. It adds threaded comments, @mentions and reactions to any record you list in `config/comments.ts`; your own policies decide who reads, writes and moderates, and everything stays inside each team. There's no admin screen for it yet: you build the screen on its JSON API. Add it with `node strut add comments`. See [Comments](../comments/).
 
+**Fourteen more add-ons and a third design.** First released on 2026-12-28 and 2026-12-29, each at 0.1.0 (checked on npm on 2026-12-29). Each guide names the framework releases the add-on needs: some work with 0.4 and 0.5, some need 0.5, and PDF and mail templates need framework 0.5.8 or later. Add one with `node strut add <name>`, or `npm install @strutvane/<name>` followed by `node strut install:<name>`:
+
+- [Agent tools](../packages/catalogue/#pkg-agent-tools) (`@strutvane/agent-tools`): a generated block about your app in `AGENTS.md` and a local, read-only MCP server for AI coding assistants. See [Agent Tools](../agent-tools/).
+- [API explorer](../packages/catalogue/#pkg-api-explorer) (`@strutvane/api-explorer`): a developer page that lists your API and tries it with your own session; off and closed by default. See [API Explorer](../api-explorer/).
+- [Backup](../packages/catalogue/#pkg-backup) (`@strutvane/backup`): encrypted backups of the database and storage, with retention, restore drills and guarded restores. See [Backup](../backup/).
+- [Activity log](../packages/catalogue/#pkg-activity-log) (`@strutvane/activity-log`): who created, changed or deleted which record, with old and new values. See [Activity Log](../activity-log/).
+- [OAuth server](../packages/catalogue/#pkg-oauth-server) (`@strutvane/oauth-server`): other services call your API as themselves, with short-lived signed tokens. See [OAuth Server](../oauth-server/).
+- [Tags](../packages/catalogue/#pkg-tags) (`@strutvane/tags`): typed tags on any record, kept inside each team. See [Tags](../tags/).
+- [Privacy](../packages/catalogue/#pkg-privacy) (`@strutvane/privacy`): personal-data exports, erasures with a cooling-off period, consent records and retention rules. See [Privacy](../privacy/).
+- [Settings](../packages/catalogue/#pkg-settings) (`@strutvane/settings`): typed settings for the app, each team or each user, stored in the database. See [Settings](../settings/).
+- [Media library](../packages/catalogue/#pkg-media-library) (`@strutvane/media-library`): files and images on any record, with collections, thumbnails and signed links. See [Media Library](../media-library/).
+- [Notification channels](../packages/catalogue/#pkg-notification-channels) (`@strutvane/notification-channels`): Slack, Microsoft Teams, SMS and web push, with a preference centre. See [Notification Channels](../notification-channels/).
+- [PDF](../packages/catalogue/#pkg-pdf) (`@strutvane/pdf`): invoices and reports from React templates, with no headless browser. See [PDF](../pdf/).
+- [Webhooks](../packages/catalogue/#pkg-webhooks) (`@strutvane/webhooks`): signed webhooks with retries and a delivery log, and checks for the ones you receive. See [Webhooks](../webhooks/).
+- [Feature flags](../packages/catalogue/#pkg-feature-flags) (`@strutvane/feature-flags`): typed flags per user, team or plan, with percentage rollouts and a kill switch. See [Feature Flags](../feature-flags/).
+- [Mail templates](../packages/catalogue/#pkg-mail-templates) (`@strutvane/mail-templates`): transactional mails each team can reword per language, with preview, publish and rollback. See [Mail Templates](../mail-templates/).
+- [Strata](../packages/catalogue/#pkg-design-strata) (`@strutvane/design-strata`) 0.5.0: a third design for the admin. Crisp stays the default, and you switch to Strata by hand. See [Strata, a third design](../designs/#strata-a-third-design).
+
 **The inspector and dashboards get admin pages.** [Inspector](../inspector/) 0.2 and [Dashboards](../dashboards/) 0.2 need framework 0.5 and show up in the admin: the inspector as a timeline at `/inspector`, each dashboard at `/dashboards/<name>`. [Observability](../observability/) 0.1.2 works with 0.5 too.
 
 ### Changed in 0.5
@@ -262,7 +280,7 @@ Add-ons have their own version numbers. Update one with `npm update @strutvane/<
 - **[Dashboards](../dashboards/) 0.2.1 and 0.2.2:** one widget that doesn't fit its model is switched off instead of stopping the app, and comes back without a restart once it's fixed (0.2.1). `node strut install:dashboards` and `make:dashboard` print the permissions to grant and a line to paste into `config/auth.ts` (0.2.2); see [Granting the permissions](../dashboards/#granting-the-permissions).
 - **[Inspector](../inspector/) 0.2.1:** in Docker mode, `node strut add inspector` and the start-up log say why local mode doesn't open from your browser, and what to do: bind a gate and sign in. See [The page in the admin](../inspector/#the-page-in-the-admin).
 - **[Observability](../observability/) 0.1.3:** traces report the installed package version (it stayed at 0.1.0 before).
-- **[Health checks](../packages/catalogue/#pkg-health) 0.2.1 and [Social login](../packages/catalogue/#pkg-social-login) 0.3.1:** both accept framework 0.5, so `node strut add` works in a 0.5 app. No code changes.
+- **[Health checks](../health/) 0.2.1 and [Social login](../packages/catalogue/#pkg-social-login) 0.3.1:** both accept framework 0.5, so `node strut add` works in a 0.5 app. No code changes.
 - **Social login 0.3.2:** running `node strut add social-login --providers github` after a first install adds GitHub's settings to `config/social-login.ts` while the file is still as the installer wrote it; a file you edited is kept, and the installer prints the block to paste. The start-up warning about a missing account binding now says what to do next.
 - **[`npx strutvane`](../packages/catalogue/#pkg-strutvane) 0.2.1:** finds your project inside a Strutvane Docker container on Windows and macOS.
 

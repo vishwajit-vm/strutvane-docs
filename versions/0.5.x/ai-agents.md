@@ -1,6 +1,6 @@
 ---
 title: "AI Agents"
-description: "Work with AI coding assistants (Claude Code, Cursor, Copilot, Codex) on a Strutvane app: the AGENTS.md the installer writes, docs agents can read (llms.txt, Copy as Markdown), commands with JSON output, errors you can paste, the coming agent-tools package, and how to keep agents safe."
+description: "Work with AI coding assistants (Claude Code, Cursor, Copilot, Codex) on a Strutvane app: the AGENTS.md the installer writes, docs agents can read (llms.txt, Copy as Markdown), commands with JSON output, errors you can paste, the agent-tools package, and how to keep agents safe."
 ---
 
 An **AI coding agent** is an assistant that reads your project and writes or changes code for you: Claude Code, Cursor, GitHub Copilot, OpenAI Codex and others. Agents do their best work when a project is **predictable**: one place for each kind of file, one command per task, clear errors. Strutvane is built that way, and adds a few things made for agents: an `AGENTS.md` playbook, docs in plain Markdown, `--json` output from commands, and an error page you can copy as Markdown.
@@ -111,11 +111,11 @@ In local development, the error page has a **Copy as Markdown for AI** button. I
 
 ## The agent-tools package
 
-:::caution[Not on npm yet]
-`@strutvane/agent-tools` 0.1 is built and tested, but it isn't published yet. Until it is, the installer writes only the `AGENTS.md` above.
+:::note
+`@strutvane/agent-tools` 0.1.0 is on npm. The installer (create-strutvane 0.5.7) doesn't offer it yet and writes only the `AGENTS.md` above, so add it to your app afterwards.
 :::
 
-Once it's on npm, `node strut add agent-tools` adds:
+`node strut add agent-tools` adds:
 
 - a **generated block** in `AGENTS.md`, built from your app's files (packages, folders, models, env key names, rules). `node strut agents:sync` refreshes it, and `--check` fails in CI when it's stale. Your own lines outside the block are never touched;
 - `CLAUDE.md` with `@AGENTS.md`, when you have none;

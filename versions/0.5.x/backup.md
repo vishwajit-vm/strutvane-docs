@@ -10,8 +10,8 @@ description: "Make encrypted backups of your database and files with @strutvane/
 `node strut backup:run` makes a backup and `node strut backup:drill` proves it restores. Both also run on a schedule.
 :::
 
-:::caution[Not on npm yet]
-`@strutvane/backup` 0.1 is built and tested, but it isn't published yet. This page describes 0.1 as it is in its repository; the commands below work once it's on npm. It needs `@strutvane/framework` `^0.4.0 || ^0.5.0`.
+:::note
+Version 0.1.0 is on npm. It needs `@strutvane/framework` `^0.4.0 || ^0.5.0`.
 :::
 
 ## The smallest example
@@ -161,7 +161,7 @@ To make a key yourself:
 node -e "console.log('base64:' + require('node:crypto').randomBytes(32).toString('base64'))"
 ```
 
-"Production" here means every `APP_ENV` except `local`, `development`, `dev`, `testing` and `test`. So `staging` is guarded like production: a guard that fails closed is safer than one a typo can switch off.
+"Production" here means every `APP_ENV` except `local`, `development`, `dev`, `testing` and `test`, and an unset `APP_ENV` counts as production too. So `staging` is guarded like production: a guard that fails closed is safer than one a typo can switch off.
 
 ## The commands
 
@@ -493,7 +493,7 @@ tools: { pg_dump: ['C:/Program Files/PostgreSQL/18/bin/pg_dump.exe'] },
 Restoring is refused in production unless BACKUP_ALLOW_RESTORE=true.
 ```
 
-**Why:** a restore replaces live data for every team, so production needs a deliberate switch on top of `--force` and the typed phrase. Any `APP_ENV` other than `local`, `development`, `dev`, `testing` or `test` counts as production, `staging` included.
+**Why:** a restore replaces live data for every team, so production needs a deliberate switch on top of `--force` and the typed phrase. Any `APP_ENV` other than `local`, `development`, `dev`, `testing` or `test` counts as production, `staging` included, and so does an unset `APP_ENV`.
 
 **Fix:** set `BACKUP_ALLOW_RESTORE=true` in `.env` for the restore, run it, then set it back to `false`:
 
@@ -528,6 +528,12 @@ The archive was made with key <key id>, which is neither BACKUP_KEY nor in BACKU
 ```ini title=".env"
 BACKUP_PREVIOUS_KEYS=base64:<the old key>
 ```
+
+## Links
+
+- npm: [@strutvane/backup](https://www.npmjs.com/package/@strutvane/backup)
+- Repository: [vishwajit-vm/strutvane-backup](https://github.com/vishwajit-vm/strutvane-backup)
+- Changelog: [CHANGELOG.md](https://github.com/vishwajit-vm/strutvane-backup/blob/main/CHANGELOG.md)
 
 ## Next steps
 

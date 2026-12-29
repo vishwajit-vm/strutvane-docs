@@ -10,8 +10,8 @@ The **API explorer** (`@strutvane/api-explorer`) is a page in your app that list
 Open `http://localhost:3000/_strutvane/api-explorer` on your own computer. Every call it sends can do exactly what you can do, no more.
 :::
 
-:::caution[Not on npm yet]
-`@strutvane/api-explorer` 0.1 is built and tested, but it isn't published yet. This page describes 0.1 as it is in its repository; the commands below work once it's on npm. It needs `@strutvane/framework` `^0.4.0 || ^0.5.0`.
+:::note
+Version 0.1.0 is on npm. It needs `@strutvane/framework` `^0.4.0 || ^0.5.0`.
 :::
 
 ## The smallest example
@@ -191,7 +191,9 @@ export class AppServiceProvider extends ServiceProvider {
 
 **What you'll see:** after a restart, a user with the `developer` role opens the explorer; everyone else gets your app's normal 404.
 
-Wildcards don't count, so a developer tool only reaches the people you chose. The gate also asks for two made-up permissions next to the real one. If either is allowed, the person's grant is a wildcard (`*`, `api-explorer.*`, `*.view`), and the gate refuses, **even when `api-explorer.view` is listed too**. That's why the example uses a separate role instead of adding the permission to `admin`, whose list starts with `*`.
+Wildcards don't count, so a developer tool only reaches the people you chose. The gate also asks for two made-up permissions next to the real one. If either is allowed, the person's grant is a wildcard (`*`, `api-explorer.*`, `*.view`), and the gate refuses, **even when `api-explorer.view` is listed too**. That's why the example uses a separate role instead of adding the permission to `admin`, whose list starts with `*`. For the same reason, the person must use an account that holds only wildcard-free roles: an account with both `developer` and `admin` is still refused. To let your administrators in anyway, bind your own gate instead (see the table below).
+
+A permission provider that matches patterns inside a part of the name (`api-explorer.v*`) or by regular expression can't be detected this way, so with such a provider, grant the exact permission.
 
 Other ways to bind a gate:
 
@@ -326,7 +328,7 @@ api-explorer: not started, APP_ENV is not a development environment
 
 **Why:** your role holds a wildcard such as `*`. `permissionGate()` refuses wildcard grants, even when `api-explorer.view` is listed next to them, so a developer tool is never handed out by accident.
 
-**Fix:** grant `api-explorer.view` through a role without wildcards, as in [Letting your team use it on staging](#letting-your-team-use-it-on-staging), and give that role to the people who need the explorer.
+**Fix:** grant `api-explorer.view` through a role without wildcards, as in [Letting your team use it on staging](#letting-your-team-use-it-on-staging), and have the people who need the explorer use an account that holds only roles without wildcards. Or bind your own gate, for example `({ actor }) => actor?.roles.includes('developer') === true`.
 
 ```ts title="config/auth.ts (excerpt)"
     developer: {
@@ -358,6 +360,12 @@ No XSRF-TOKEN cookie: a signed-in request may be refused with 419 (sign in throu
 **Why:** `POST`, `PUT`, `PATCH` and `DELETE` need the framework's CSRF token, which comes from the `XSRF-TOKEN` cookie your app sets when you sign in. Without it, the framework refuses the call with 419.
 
 **Fix:** sign in to your app in the same browser, at the same address (`localhost` and `127.0.0.1` count as different sites), reload the explorer, and send again.
+
+## Links
+
+- npm: [@strutvane/api-explorer](https://www.npmjs.com/package/@strutvane/api-explorer)
+- Repository: [vishwajit-vm/strutvane-api-explorer](https://github.com/vishwajit-vm/strutvane-api-explorer)
+- Changelog: [CHANGELOG.md](https://github.com/vishwajit-vm/strutvane-api-explorer/blob/main/CHANGELOG.md)
 
 ## Next steps
 

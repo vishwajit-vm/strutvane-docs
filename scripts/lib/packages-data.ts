@@ -234,6 +234,29 @@ export function displayName(entry: PackageEntry): string {
   return entry.npm ?? entry.id
 }
 
+/**
+ * The package's page on npmjs.com, so readers can check the latest version themselves.
+ *
+ * ```ts
+ * npmUrl('@strutvane/tags') // → 'https://www.npmjs.com/package/@strutvane/tags'
+ * ```
+ */
+export function npmUrl(name: string): string {
+  return `https://www.npmjs.com/package/${name}`
+}
+
+/**
+ * The CHANGELOG on a repository's `main`: every released package keeps one (Changesets writes it).
+ *
+ * ```ts
+ * changelogUrl('https://github.com/vishwajit-vm/strutvane-tags')
+ * // → 'https://github.com/vishwajit-vm/strutvane-tags/blob/main/CHANGELOG.md'
+ * ```
+ */
+export function changelogUrl(repo: string): string {
+  return `${repo}/blob/main/CHANGELOG.md`
+}
+
 /** "Phase 2", or the empty string. */
 /** The page slug of a package: `packages/<id>`. */
 export function packageSlug(entry: PackageEntry): string {

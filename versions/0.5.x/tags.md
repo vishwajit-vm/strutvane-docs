@@ -11,8 +11,8 @@ In code, `tags().attach(post, ['Security'])` and `withAnyTags(Post.query(), ['se
 Nothing is visible over HTTP until you say who may see tags in `app/policies/tag.policy.ts`.
 :::
 
-:::caution[Not on npm yet]
-`@strutvane/tags` 0.1 is built and tested, but it isn't published yet. This page describes 0.1 as it is in its repository; the commands below work once it's on npm. It needs `@strutvane/framework` ^0.5.0.
+:::note
+Version 0.1.0 is on npm. It needs `@strutvane/framework` ^0.5.0.
 :::
 
 ## The smallest example
@@ -480,6 +480,12 @@ config/tags.ts: model must be one of the known settings (models, types, scripts,
 ```ts title="config/tags.ts (excerpt)"
 models: { posts: {} },
 ```
+
+## Links
+
+- npm: [@strutvane/tags](https://www.npmjs.com/package/@strutvane/tags)
+- Repository: [vishwajit-vm/strutvane-tags](https://github.com/vishwajit-vm/strutvane-tags)
+- Changelog: [CHANGELOG.md](https://github.com/vishwajit-vm/strutvane-tags/blob/main/CHANGELOG.md)
 
 ## Next steps
 

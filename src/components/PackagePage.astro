@@ -17,7 +17,7 @@ import { Code } from '@astrojs/starlight/components'
 import context from 'virtual:strutvane-docs/context'
 import { pagePath } from '../../scripts/lib/paths.ts'
 import { guidePath } from '../../scripts/lib/site-context.ts'
-import { displayName, statusBanner } from '../../scripts/lib/packages-data.ts'
+import { changelogUrl, displayName, npmUrl, statusBanner } from '../../scripts/lib/packages-data.ts'
 import { packagesData } from '../lib/packages.ts'
 
 interface Props {
@@ -29,6 +29,8 @@ const entry = packagesData.packages.find((candidate) => candidate.id === Astro.p
 if (entry === undefined) throw new Error(`PackagePage: no entry "${Astro.props.id}" in src/data/packages.json. Run npm run packages:pages after editing the data.`)
 const banner = statusBanner(entry)
 const href = (slug: string): string => pagePath(context.base, context.building, slug)
+// Links to npm and the CHANGELOG only for released packages: a planned name may be a placeholder.
+const released = entry.status === 'available' && entry.kind !== 'feature'
 const category = packagesData.categories.find((candidate) => candidate.id === entry.category)?.label ?? entry.category
 const exampleLabel =
   entry.status === 'retired'
@@ -59,11 +61,12 @@ const exampleLabel =
 <table>
   <tbody>
     <tr><th scope="row">Status</th><td>{banner.text}</td></tr>
-    {entry.npm !== null && <tr><th scope="row">npm</th><td><code>{entry.npm}</code></td></tr>}
+    {entry.npm !== null && <tr><th scope="row">npm</th><td>{released ? <a href={npmUrl(entry.npm)}><code>{entry.npm}</code></a> : <code>{entry.npm}</code>}</td></tr>}
     {entry.phase !== null && <tr><th scope="row">Roadmap phase</th><td>{entry.phase}</td></tr>}
     <tr><th scope="row">Group</th><td>{category}</td></tr>
     {entry.since !== null && <tr><th scope="row">Status since</th><td>{entry.since}</td></tr>}
     {entry.repo !== null && <tr><th scope="row">Repository</th><td><a href={entry.repo}>{entry.repo.replace('https://github.com/', '')}</a></td></tr>}
+    {released && entry.repo !== null && <tr><th scope="row">Changelog</th><td><a href={changelogUrl(entry.repo)}>CHANGELOG.md</a></td></tr>}
   </tbody>
 </table>
 
