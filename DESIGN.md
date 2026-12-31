@@ -140,15 +140,17 @@ Hub doc 19 (gate R7) makes the docs part of every change. **Any new feature, dep
 ## Releasing a new docs version (the workflow this enables)
 
 1. In `strutvane-docs`, create branch `0.3.x` from `main` when 0.3.0 ships (as the framework does).
-2. On `main`, add the `0.3` line to `versions.json` and set `current: "0.3"`; mark `0.2` as `security`.
+2. On `main`, add the `0.3` line to `versions.json` and set `current: "0.3"`; mark `0.2` as `eol` (before 1.0 only the newest line gets fixes; see the 2027-01-01 note below).
 3. Add `'0.3.x': { git: { ref: 'origin/0.3.x', path: 'content' } }` to `docs.sources.ts`.
-4. The site workflow builds every line with a source, plus `main`, and deploys `dist/` to GitHub Pages. 0.2.x pages now show the "security fixes only" banner, and `/docs/latest/…` points at 0.3.x.
+4. The site workflow builds every line with a source, plus `main`, and deploys `dist/` to GitHub Pages. 0.2.x pages now show the "end of life" banner, and `/docs/latest/…` points at 0.3.x.
 
 **How 0.3 was actually added (2026-12-06):** no `0.3.x` branch exists in `strutvane-docs` yet, so `versions/0.3.x/` here started as a copy of `versions/0.2.x/` and `docs.sources.ts` reads it as a folder, like the other lines. `versions.json` makes 0.3 current (released 2026-12-05) and marks 0.2 **end of life**, not security-only, because 0.2 was only ever published as `0.2.0-next.N` pre-releases. The 0.2.x pages stay as they were.
 
 **How 0.4 was added (2026-12-07):** the same way. `versions/0.4.x/` started as a copy of `versions/0.3.x/`, and every page was then re-checked against the 0.4.0 packages (framework `v0.4.0`, auth, ui, designs and create-strutvane 0.4.0) and rewritten in friendlier words. `versions.json` makes 0.4 current (released 2026-12-06) and gives 0.3 security fixes until 2027-06-06. The same change took every comparison with another framework out of the site, in every line, including the catalogue's old "equivalent" field. `test/content.test.ts` and `test/site.test.ts` keep it that way.
 
 **How 0.5 was added (2026-12-15):** the same way again. `versions/0.5.x/` started as a copy of `versions/0.4.x/`, and the pages each 0.5 change touches were re-checked against the released packages (framework `v0.5.4`, auth 0.5.2, ui and the designs 0.5.0, create-strutvane 0.5.2, their changelogs and the hub's RFC-0011, RFC-0014 and RFC-0016). `versions.json` makes 0.5 current (released 2026-12-13) and gives 0.4 security fixes until 2027-06-13; 0.3 keeps its window (until 2027-06-06). The five add-ons first published on 2026-12-13, after framework 0.5.0 (charts, search, import-export, log-viewer, queue-dashboard), are marked available since 0.5 in `src/data/packages.json`, and the 0.5 release notes link them. The same pass fixed a few statements that were already wrong in 0.4 (`?include=author` examples: relations to `users` are never included; the `make:model` flags).
+
+**Support policy corrected (2027-01-01):** the 0.4 and 0.5 passes above gave the previous lines six months of security fixes (0.3 until 2027-06-06, 0.4 until 2027-06-13). That followed the proposed ADR-0020, not the policy in force: the hub's SECURITY.md says that before 1.0 fixes ship only as new releases of the newest line, with no backports, and no package repository has a maintenance branch. `versions.json` now marks 0.4 and 0.3 **end of life** (their windows end on the day the next line shipped), the current line's open window reads "Release of the next line" for security fixes too, and the Versioning & Support pages of 0.2–0.5 say so and link SECURITY.md. The 1.0 support policy is still being decided (a proposed ADR, not accepted); nothing here presents it as decided. `test/versions.test.ts` fails if the real `versions.json` lists any 0.x line other than the current one as supported. The release-lines table no longer shows `--allow-eol`, a flag the starter doesn't have.
 
 ## Findings
 

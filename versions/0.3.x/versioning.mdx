@@ -11,7 +11,9 @@ This page is the rulebook for Strutvane's versions: what a version number promis
 :::note[What's decided, and what's still a proposal]
 **Decided:** plain `0.x` version numbers, every approved 0.x release on npm's `latest` tag (no `-next.N` pre-releases, no `next` tag), and the road `0.4 → 0.5 → 1.0`. 0.3.0 was released on 2026-12-05.
 
-**Still a proposal:** the support windows, the per-line branches and the `latest-<line>` dist-tags below come from ADR-0020, which waits for the project lead's approval. 0.2 was only ever published as pre-releases (`0.2.0-next.N`), so the table lists it as end of life.
+**Support today:** before 1.0, only the newest 0.x line gets fixes, as the project's [SECURITY.md](https://github.com/vishwajit-vm/strutvane/blob/main/SECURITY.md) says; older lines are end of life.
+
+**Still a proposal:** the per-line branches and the `latest-<line>` dist-tags below come from ADR-0020, and the support policy from 1.0 on is still being decided. Neither is accepted yet. 0.2 was only ever published as pre-releases (`0.2.0-next.N`), so the table lists it as end of life.
 :::
 
 ## The smallest example
@@ -79,10 +81,12 @@ Code that Strutvane generates into your app counts too. If a release would make 
 
 **Before 1.0:**
 
-- The **newest** 0.x line gets bug fixes and security fixes.
-- When the next line ships, the previous one gets **security fixes for 6 more months**, then reaches **end of life** (no fixes at all).
+- Only the **newest** 0.x line is supported. It gets bug fixes and security fixes, released as new versions of that line on npm's `latest` tag.
+- When the next line ships, the previous one reaches **end of life** at once: no bug fixes and no security fixes. Fixes aren't backported to older 0.x lines; to get one, move to the newest line with the [upgrade guide](../upgrade/).
 
-**From 1.0:** every major gets **bug fixes for 18 months** and **security fixes for 2 years** from its release.
+This is the policy in the project's [SECURITY.md](https://github.com/vishwajit-vm/strutvane/blob/main/SECURITY.md). The table below shows which line is supported today.
+
+**From 1.0:** the long-term support policy (how long each major gets bug fixes and security fixes) is still being decided. It is a proposal, not accepted yet, and will be published here and in SECURITY.md before 1.0 ships.
 
 <SupportTable />
 
@@ -90,7 +94,6 @@ Code that Strutvane generates into your app counts too. If a release would make 
 
 - A **security fix** fixes a vulnerability published as a GitHub Security Advisory.
 - A **bug fix** fixes anything that doesn't work as these docs describe.
-- In a security-only line we may also fix critical bugs, such as data loss or a broken upgrade path, but we don't promise to.
 
 ## Lines, branches and dist-tags
 
@@ -101,18 +104,18 @@ An **npm dist-tag** is a name npm uses to pick a version when you don't give one
 | Dist-tag | What it points at |
 |---|---|
 | `latest` | the newest release of the current line (every 0.x release goes here) |
-| `latest-0.3`, `latest-1`, … | proposed: the newest release of an older line that still gets fixes |
+| `latest-<line>` | proposed, not in use: the newest release of an older line that still gets fixes. Before 1.0 no older line gets fixes, so there is no such tag. |
 
-**Where a fix goes:**
+**Where a fix goes** before 1.0:
 
 | Change | Goes to |
 |---|---|
-| Bug fix | the oldest line in its bug-fix window that has the bug, then merged up into every newer line and `main` |
-| Security fix | the oldest line in its security window, then merged up |
+| Bug fix | the current line, as a new release on `latest` (older 0.x lines aren't patched) |
+| Security fix | the current line, as a new release on `latest` (older 0.x lines aren't patched) |
 | Backward-compatible feature | the current line |
 | Breaking change | `main` (the next line) |
 
-End-of-life branches are locked, never deleted, and their docs stay online with an "end of life" banner.
+End-of-life lines stay installable, but get no fixes. Their docs stay online with an "end of life" banner.
 
 ### Installing an older line
 
@@ -147,7 +150,7 @@ So "Strutvane 0.3" means all of them on the 0.3 line. Within a line a package ma
 }
 ```
 
-The [Package Catalogue](../packages/catalogue/) records which add-on versions work with which framework line, and the installer only offers add-ons that match the framework it is installing. From 1.0, only an add-on's newest major gets fixes.
+The [Package Catalogue](../packages/catalogue/) records which add-on versions work with which framework line, and the installer only offers add-ons that match the framework it is installing. Before 1.0, only an add-on's newest release line gets fixes; what happens from 1.0 on is part of the support policy still being decided.
 
 :::note[Two sources say different things here]
 ADR-0020 (proposed) puts **every** package in one train before 1.0 and lists the unscoped `strutvane` command in the train. Blueprint 18 §3.3 (decided on 2026-11-15, for 100+ packages) keeps the train to the core packages above and lets add-ons version on their own. This page follows the blueprint; the ADR is to be updated.
@@ -179,8 +182,8 @@ That is what `npm install` prints for a deprecated package (the wording of our m
 
 When a vulnerability is fixed:
 
-- every affected line that still gets security fixes is released **on the same day**;
-- a GitHub Security Advisory lists the fixed version for each line;
+- before 1.0, the fix is released as a new version of the newest line only; older 0.x lines aren't patched, so upgrade to get it;
+- a GitHub Security Advisory lists the fixed version;
 - `npm audit` reports it to you.
 
 End-of-life lines get no fixes; the advisory tells you which line to move to. Every release is built in CI with npm provenance and approved by a maintainer with two-factor authentication before it goes live.

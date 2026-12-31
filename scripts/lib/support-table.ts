@@ -34,18 +34,24 @@ function nodeText(range: string): string {
   return range.replace(/^>=\s*/, '') + '+'
 }
 
+/**
+ * Before 1.0 only the newest 0.N line gets fixes, bug AND security (hub SECURITY.md: no backports
+ * before 1.0), so the current line's open window ends for both kinds when the next line ships.
+ * A longer security window for older lines belongs to the 1.0 support policy, which is still
+ * being decided; this text must not promise one before it is accepted.
+ */
 function windowText(line: SupportLine, date: string | null, isCurrent: boolean, kind: 'bugs' | 'security'): string {
   if (date !== null) return date
   if (line.status === 'eol') return '—'
   if (!isCurrent) return kind === 'bugs' ? '—' : 'To be announced'
-  return kind === 'bugs' ? 'Release of the next line' : 'Next line’s release + 6 months'
+  return 'Release of the next line'
 }
 
 /**
  * Turns `versions.json` into display rows, newest line first.
  *
- * `null` dates are shown in words: "Not released yet", "Release of the next line",
- * "Next line's release + 6 months" (the pre-1.0 policy), or "—" for end-of-life lines.
+ * `null` dates are shown in words: "Not released yet", "Release of the next line" (the pre-1.0
+ * policy, for bug and security fixes alike), or "—" for end-of-life lines.
  *
  * @example
  * ```ts
@@ -102,7 +108,9 @@ export interface ReleaseLineRow {
  * an app on it, and its docs path. Rendered from `versions.json`, newest line first, so the
  * Versioning page can never disagree with the release script (ADR-0020 §6).
  *
- * An end-of-life line has no install command: the starter refuses it unless `--allow-eol` is given.
+ * An end-of-life line that had real releases can still be installed by its line number (npm picks
+ * its newest release), but it gets no fixes. One that only ever had pre-releases has no command:
+ * `npm create strutvane@0.2` would match nothing, because npm ranges skip pre-releases.
  *
  * @example
  * ```ts
@@ -114,7 +122,7 @@ export function releaseLineRows(table: SupportTable): ReleaseLineRow[] {
     version: line.line,
     branch: line.branch,
     distTag: line.distTag,
-    install: line.status === 'eol' ? `npm create strutvane@${line.line} my-app -- --allow-eol` : line.line === table.current ? 'npm create strutvane@latest my-app' : `npm create strutvane@${line.line} my-app`,
+    install: line.line === table.current ? 'npm create strutvane@latest my-app' : line.released === null ? 'Pre-releases only' : `npm create strutvane@${line.line} my-app`,
     docs: line.docs,
     node: nodeText(line.node),
     statusLabel: STATUS_LABELS[line.status],

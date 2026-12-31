@@ -19,9 +19,9 @@
       "node": ">=24.3",
       "released": "2026-12-06",
       "bugFixesUntil": "2026-12-13",
-      "securityUntil": "2027-06-13",
+      "securityUntil": "2026-12-13",
       "docs": "/docs/0.4.x/",
-      "status": "security"
+      "status": "eol"
     },
     {
       "line": "0.3",
@@ -30,9 +30,9 @@
       "node": ">=24.3",
       "released": "2026-12-05",
       "bugFixesUntil": "2026-12-06",
-      "securityUntil": "2027-06-06",
+      "securityUntil": "2026-12-06",
       "docs": "/docs/0.3.x/",
-      "status": "security"
+      "status": "eol"
     },
     {
       "line": "0.2",

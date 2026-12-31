@@ -77,10 +77,12 @@ Code that Strutvane generates into your app counts too. If a release would make 
 
 **Before 1.0:**
 
-- The **newest** 0.x line gets bug fixes and security fixes.
-- When the next line ships, the previous one gets **security fixes for 6 more months**, then reaches **end of life** (no fixes at all).
+- Only the **newest** 0.x line is supported. It gets bug fixes and security fixes, released as new versions of that line on npm's `latest` tag.
+- When the next line ships, the previous one reaches **end of life** at once: no bug fixes and no security fixes. Fixes aren't backported to older 0.x lines; to get one, move to the newest line with the [upgrade guide](../upgrade/).
 
-**From 1.0:** every major gets **bug fixes for 18 months** and **security fixes for 2 years** from its release.
+This is the policy in the project's [SECURITY.md](https://github.com/vishwajit-vm/strutvane/blob/main/SECURITY.md). The table below shows which line is supported today.
+
+**From 1.0:** the long-term support policy (how long each major gets bug fixes and security fixes) is still being decided. It is a proposal, not accepted yet, and will be published here and in SECURITY.md before 1.0 ships.
 
 <SupportTable />
 
@@ -88,7 +90,6 @@ Code that Strutvane generates into your app counts too. If a release would make 
 
 - A **security fix** fixes a vulnerability published as a GitHub Security Advisory.
 - A **bug fix** fixes anything that doesn't work as these docs describe.
-- In a security-only line we may also fix critical bugs, such as data loss or a broken upgrade path, but we don't promise to.
 
 ## Lines, branches and dist-tags
 
@@ -179,8 +180,8 @@ That is what `npm install` prints for a deprecated package (the wording of our m
 
 When a vulnerability is fixed:
 
-- every affected line that still gets security fixes is released **on the same day**;
-- a GitHub Security Advisory lists the fixed version for each line;
+- before 1.0, the fix is released as a new version of the newest line only; older 0.x lines aren't patched, so upgrade to get it;
+- a GitHub Security Advisory lists the fixed version;
 - `npm audit` reports it to you.
 
 End-of-life lines get no fixes; the advisory tells you which line to move to. Every release is built in CI with npm provenance and approved by a maintainer with two-factor authentication before it goes live.
