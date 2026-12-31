@@ -42,15 +42,15 @@ describe('built site', { skip }, () => {
   it('the switcher keeps you on the same page, or falls back to the version’s home', () => {
     assert.deepEqual(switcher('docs/0.5.x/migrations'), [
       ['0.5 (current)', `${base}docs/0.5.x/migrations/`, true],
-      ['0.4 (security fixes only)', `${base}docs/0.4.x/migrations/`, false],
-      ['0.3 (security fixes only)', `${base}docs/0.3.x/migrations/`, false],
+      ['0.4 (end of life)', `${base}docs/0.4.x/migrations/`, false],
+      ['0.3 (end of life)', `${base}docs/0.3.x/migrations/`, false],
       ['0.2 (end of life)', `${base}docs/0.2.x/migrations/`, false],
       ['0.1 (end of life)', `${base}docs/0.1.x/migrations/`, false],
     ])
     assert.deepEqual(switcher('docs/0.5.x/first-crud')[4], ['0.1 (end of life)', `${base}docs/0.1.x/introduction/`, false])
     assert.deepEqual(switcher('docs/0.1.x/models-and-fields')[0], ['0.5 (current)', `${base}docs/0.5.x/introduction/`, false])
-    // The line before the current one now gets security fixes only, and its pages say so.
-    assert.deepEqual(switcher('docs/0.4.x/migrations')[1], ['0.4 (security fixes only)', `${base}docs/0.4.x/migrations/`, true])
+    // Before 1.0 only the newest line gets fixes, so the line before it is end of life and says so.
+    assert.deepEqual(switcher('docs/0.4.x/migrations')[1], ['0.4 (end of life)', `${base}docs/0.4.x/migrations/`, true])
     assert.match(html('docs/0.5.x/migrations'), /data-docs-version-switcher/)
   })
 
@@ -62,6 +62,11 @@ describe('built site', { skip }, () => {
     assert.match(page, new RegExp(`<link rel="canonical" href="https://vishwajit-vm\\.github\\.io${base}docs/0\\.5\\.x/migrations/"`))
     // 0.2 shipped only pre-releases and is end of life since 0.3.0: its pages carry the same banner.
     assert.match(html('docs/0.2.x/migrations'), /data-docs-version-banner="eol"/)
+    // Released lines older than the current one are end of life too (no backports before 1.0).
+    for (const id of ['0.4.x', '0.3.x']) {
+      assert.match(html(`docs/${id}/migrations`), /data-docs-version-banner="eol"/)
+      assert.ok(!html(`docs/${id}/migrations`).includes('data-docs-version-banner="security"'))
+    }
     assert.ok(!page.includes('/edit/'), 'frozen versions must not offer "Edit this page"')
   })
 

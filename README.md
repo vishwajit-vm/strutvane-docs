@@ -24,8 +24,8 @@ This repository is what Vercel and GitHub Pages build. The docs are **written in
 |---|---|
 | `/strutvane-docs/` and `/strutvane-docs/docs/` | Redirect to the current version's Introduction |
 | `/strutvane-docs/docs/0.5.x/{page}/` | Strutvane 0.5 (current) |
-| `/strutvane-docs/docs/0.4.x/{page}/` | Strutvane 0.4 (security fixes only, until 2027-06-13) |
-| `/strutvane-docs/docs/0.3.x/{page}/` | Strutvane 0.3 (security fixes only, until 2027-06-06) |
+| `/strutvane-docs/docs/0.4.x/{page}/` | Strutvane 0.4 (end of life since 0.5.0, 2026-12-13: before 1.0 only the newest line gets fixes) |
+| `/strutvane-docs/docs/0.3.x/{page}/` | Strutvane 0.3 (end of life since 0.4.0, 2026-12-06) |
 | `/strutvane-docs/docs/0.2.x/{page}/` | Strutvane 0.2 (end of life: it shipped only pre-releases) |
 | `/strutvane-docs/docs/0.1.x/{page}/` | Strutvane 0.1 (end of life, with an "old version" banner) |
 | `/strutvane-docs/docs/latest/{page}/`, `/strutvane-docs/docs/{page}/` | Redirect to the same page in the current version |
@@ -45,7 +45,7 @@ Every page has a version switcher at the top of the menu: it opens the same page
 The design ([DESIGN.md](DESIGN.md), "How versions map to code branches") gives each docs line a branch and reads a **released** line's pages straight from that branch (`'0.2.x': { git: { ref: 'origin/0.2.x', path: 'content' } }` in `docs.sources.ts`). Each version is still built separately, under its own `/docs/<branch>/` path with its own search index, and the builds are merged into one site. Today **both versions build from `main`'s `versions/` folders** (the snapshot's `docs.sources.ts`, unchanged), because:
 
 - **0.3 was added the same way** (2026-12-06): `versions/0.3.x` started as a copy of `versions/0.2.x`, `versions.json` made 0.3 current (released 2026-12-05) and 0.2 end of life, and `docs.sources.ts` reads all three lines from `main`. No per-line branch was cut yet.
-- **0.4 too** (2026-12-07): `versions/0.4.x` started as a copy of `versions/0.3.x`, every page was re-checked against the 0.4.0 packages and rewritten in friendlier words, `versions.json` made 0.4 current (released 2026-12-06) and gave 0.3 security fixes until 2027-06-06.
+- **0.4 too** (2026-12-07): `versions/0.4.x` started as a copy of `versions/0.3.x`, every page was re-checked against the 0.4.0 packages and rewritten in friendlier words, `versions.json` made 0.4 current (released 2026-12-06) and gave 0.3 security fixes until 2027-06-06. That window was withdrawn on 2027-01-01: before 1.0 only the newest line gets fixes (hub SECURITY.md), so 0.3 and 0.4 are now end of life (DESIGN.md, "Support policy corrected").
 - **The `0.1.x` branch holds the v1 site in its old format** (`src/content/docs/`, its own sidebar config), not the `content/` + `navigation.json` layout the build reads. Its pages were converted into `versions/0.1.x` instead, so the archive stays exactly as it was published.
 - **The pages are written in the hub.** A branch per line here would mean a second place to edit. One import from the hub keeps one source of truth.
 

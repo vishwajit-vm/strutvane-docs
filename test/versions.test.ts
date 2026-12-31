@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { DocsBuildError } from '../scripts/lib/errors.ts'
 import { currentVersion, findVersion, parseSupportTable, resolveDocsVersions } from '../scripts/lib/versions.ts'
@@ -78,5 +79,14 @@ describe('resolveDocsVersions', () => {
   it('findVersion lists the valid ids when a typo is made', () => {
     const versions = resolveDocsVersions(supportTable, sources, { editUrl })
     assert.throws(() => findVersion(versions, '0.3.x'), (error: unknown) => error instanceof DocsBuildError && error.hint.includes('0.2.x, 0.1.x'))
+  })
+})
+
+describe('the real versions.json', () => {
+  it('before 1.0, lists only the current line as supported (hub SECURITY.md: no backports before 1.0)', () => {
+    const table = parseSupportTable(JSON.parse(readFileSync(new URL('../versions.json', import.meta.url), 'utf8')), 'versions.json')
+    if (!table.current.startsWith('0.')) return
+    const supported = table.lines.filter((line) => line.status !== 'eol').map((line) => line.line)
+    assert.deepEqual(supported, [table.current], 'Older 0.x lines get no fixes; mark them "eol". A longer window waits for the accepted 1.0 support policy.')
   })
 })
