@@ -48,6 +48,7 @@ const HUB_FILES = {
   'docs.sources.ts': 'export const edit = (branch: string) => `${docsRepositoryUrl}/edit/${branch}/content/`\n',
   'test/site.test.ts': "const link = 'https://github.com/vishwajit-vm/strutvane-docs/edit/0.5.x/content/installation.mdx'\n",
   'versions/0.5.x/index.mdx': '# Welcome\n',
+  'versions.json': `${JSON.stringify({ current: '0.5', lines: [] })}\n`,
 }
 
 /**
