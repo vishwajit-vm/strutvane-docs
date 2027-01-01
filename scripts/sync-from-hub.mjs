@@ -298,6 +298,8 @@ function adjust(files) {
   files.set('package-lock.json', Buffer.from(`${JSON.stringify(lock, null, 2)}\n`))
 
   const hubEdit = `${HUB_URL}/edit/main/${SPIKE_PATH}/versions/`
+  // The test checks the current line's edit link, so follow versions.json instead of naming a line.
+  const currentBranch = `${JSON.parse(text('versions.json')).current}.x`
   files.set(
     'docs.sources.ts',
     Buffer.from(replaceOnce(text('docs.sources.ts'), '`${docsRepositoryUrl}/edit/${branch}/content/`', `\`${hubEdit}\${branch}/\``, 'docs.sources.ts')),
@@ -307,8 +309,8 @@ function adjust(files) {
     Buffer.from(
       replaceOnce(
         text('test/site.test.ts'),
-        "'https://github.com/vishwajit-vm/strutvane-docs/edit/0.5.x/content/installation.mdx'",
-        `'${hubEdit}0.5.x/installation.mdx'`,
+        `'https://github.com/vishwajit-vm/strutvane-docs/edit/${currentBranch}/content/installation.mdx'`,
+        `'${hubEdit}${currentBranch}/installation.mdx'`,
         'test/site.test.ts',
       ),
     ),
