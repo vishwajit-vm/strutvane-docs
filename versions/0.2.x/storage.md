@@ -334,4 +334,4 @@ UnsafeKeyError: unsafe key segment in "../../etc/passwd"
 - [Validation](../validation/): how upload issues reach your forms.
 - [Security Features](../security/): body limits, uploads and downloads.
 - [Teams & Tenancy](../tenancy/): what else is kept apart per team.
-- [Files package](../packages/files/): cloud disks and media, later.
+- [Storage package](../packages/storage/) (named `@strutvane/files` until 1 Jan 2027): cloud disks, later.

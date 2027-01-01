@@ -146,7 +146,7 @@ The **core train** is the set of packages that always release together, with the
 
 So "Strutvane 0.6" means all of them working on the 0.6 line. Within a line a package may get a fix release on its own, and a core package that needs no change for a new line may accept it instead of moving: on 0.6, the framework is at 0.6.1 and ui at 0.6.0, while auth 0.5.9 and the designs 0.5.1 accept both 0.5 and 0.6. A fix release never needs the others to move.
 
-**Add-ons** (`@strutvane/log-viewer`, `@strutvane/files`, `@strutvane/billing`, …) release on **their own** version numbers. Each declares the framework lines it works with as a **peer range**, a range npm checks against the framework your app already has:
+**Add-ons** (`@strutvane/log-viewer`, `@strutvane/storage`, `@strutvane/billing`, …) release on **their own** version numbers. Each declares the framework lines it works with as a **peer range**, a range npm checks against the framework your app already has:
 
 ```json title="node_modules/@strutvane/billing/package.json (excerpt)"
 {
