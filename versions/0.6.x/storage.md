@@ -12,7 +12,7 @@ Write with `Storage.disk().put(key, body)` and read with `Storage.disk().get(key
 :::caution[What exists, and when]
 - **In 0.6:** the `local` and `memory` disks, `config/filesystems.ts`, streaming uploads with limits (`parseMultipart`), `UploadedFile`, expiring signed links, public disks served by the app itself, the team-confined disk, and `node strut storage:link`. They come with path-traversal, atomic-write and upload attack tests.
 - **Not yet available:** `Storage.fake()` for tests, and a command that cleans up temporary upload files left behind by a crash.
-- **Coming before 1.0:** S3, Azure Blob and Google Cloud disks, image fields and a virus-scan hook come with `@strutvane/files`. A media library is a separate package, [`@strutvane/media-library`](../media-library/), on npm since 0.1.0.
+- **Coming before 1.0:** S3, Azure Blob and Google Cloud disks, image fields and a virus-scan hook come with `@strutvane/storage`. A media library is a separate package, [`@strutvane/media-library`](../media-library/), on npm since 0.1.0.
 :::
 
 ## The smallest example
@@ -72,7 +72,7 @@ export default defineConfig({
 
 | Option | Meaning | Default |
 |---|---|---|
-| `driver` | `local` (a folder) or `memory` (RAM, for tests). Cloud drivers will come from `@strutvane/files` | — |
+| `driver` | `local` (a folder) or `memory` (RAM, for tests). Cloud drivers will come from `@strutvane/storage` | — |
 | `root` | the folder, relative to the **project root** (never the current directory) | `storage/app/private` for `local`, `storage/app/public` for `public`, else `storage/<disk name>` |
 | `visibility` | the default for new files: `private` or `public` | `private` |
 | `url` | the URL path for public files | `/storage` for the `public` disk, `/storage/<disk name>` for other public disks |
@@ -87,6 +87,8 @@ config/filesystems.ts: disk "uploads" has unknown driver "s3" (built in: local, 
 config/filesystems.ts: default disk "files" is not configured
 config/filesystems.ts: the signing secret (signingSecret, app.key or APP_KEY) must be at least 32 bytes
 ```
+
+Framework 0.6 still calls the cloud-disk package by its old name, `@strutvane/files`, in the first message. It was renamed `@strutvane/storage` on 1 Jan 2027, before its first release.
 
 ## Everything a disk can do
 
@@ -370,7 +372,7 @@ A `Storage.fake()` that swaps a disk inside one test is planned; see [Mocking](.
 
 - **Without Docker,** `storage/` is a normal folder in your project. Open it in Explorer, Finder or your editor.
 - **With Docker,** the project folder is shared with the `app` container, so files written in the container appear in `storage/` on your computer too.
-- `storage/` is **git-ignored**, and the production `Dockerfile`'s `.dockerignore` leaves it out of the image. In a container, local files disappear when the container is replaced. Mount a volume at `storage/`, or use a cloud disk (`@strutvane/files`, planned) for anything you must keep.
+- `storage/` is **git-ignored**, and the production `Dockerfile`'s `.dockerignore` leaves it out of the image. In a container, local files disappear when the container is replaced. Mount a volume at `storage/`, or use a cloud disk (`@strutvane/storage`, planned) for anything you must keep.
 - On **Windows**, keys always use `/`; the disk turns them into the right path for you.
 
 ## Common mistakes
@@ -453,4 +455,4 @@ const key = `posts/${post.id}/${uuidv7()}.pdf`
 - [Validation](../validation/): how upload issues reach your forms.
 - [Security Features](../security/): body limits, uploads and downloads.
 - [Teams & Tenancy](../tenancy/): what else is kept apart per team.
-- [Files package](../packages/files/): cloud disks and media, later.
+- [Storage package](../packages/storage/): cloud disks, later.

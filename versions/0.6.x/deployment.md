@@ -172,7 +172,7 @@ The server protects itself from slow or greedy clients: headers must arrive with
 
 - Use the **same `APP_KEY`** (and `APP_PREVIOUS_KEYS`) everywhere, or sessions and signed links made by one server fail on another.
 - Rate limits and lockouts live in the **cache store** (the database by default, Redis with `@strutvane/redis`), so they hold across servers. A per-process store would multiply every limit by the number of servers.
-- Files written to the local disk exist only on that server. Use shared storage or a cloud disk (`@strutvane/files`) when several servers serve uploads.
+- Files written to the local disk exist only on that server. Use shared storage or a cloud disk (`@strutvane/storage`) when several servers serve uploads.
 
 ## Health checks: `/up`
 

@@ -111,7 +111,7 @@ Calls add up: a package's provider and your app can both add CSRF exceptions or 
 | Outgoing HTTP | The `Http` client and `safeFetch()` block private, loopback and metadata addresses (SSRF guard), with timeouts and a size cap | in 0.6 |
 | Outgoing HTTP | HMAC webhook signatures | not yet available |
 | Files | Uploads checked by content, not extension; size and type limits; random stored names; path-traversal guards | in 0.6 |
-| Files | A virus-scan hook | not yet available (`@strutvane/files`) |
+| Files | A virus-scan hook | not yet available (`@strutvane/storage`) |
 | Secrets and logs | Secrets only in `.env`; `env:encrypt`; log redaction; log-injection-safe lines; no debug page in production; `APP_DEBUG=true` in production refuses to start | in 0.6 |
 | Production | An `APP_URL` that isn't `https://` refuses to start in production (`app_url_not_https`, since 0.6; `APP_REQUIRE_HTTPS=false` opts out) | in 0.6 |
 | Admin | The admin UI is never served without sign-in outside `local` and `testing` (`admin_requires_auth` at boot, since 0.5.9); in those two it answers only a browser on the same machine | in 0.6 |

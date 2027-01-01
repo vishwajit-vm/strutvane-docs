@@ -587,7 +587,7 @@ Then run `node strut migrate` again. Every rule is on [Relationships](../orm-rel
 **What to do.** Update the add-on to a version that supports 0.4; the [Package Catalogue](../packages/catalogue/) lists them. You can check which framework lines an add-on version accepts:
 
 ```bash
-npm view @strutvane/files peerDependencies
+npm view @strutvane/storage peerDependencies
 ```
 
 If there's no 0.4-ready version yet, keep the whole app on 0.3 for now.

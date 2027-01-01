@@ -304,7 +304,7 @@ node strut auth:user:password admin@my-app.test
 | # | Question | Choices (default **bold**) | Flag | Brings |
 |---|---|---|---|---|
 | 18 | Cache, queue and sessions | **database (no extra service)**, Redis | `--cache-store database\|redis` | `@strutvane/redis` |
-| 19 | File storage | **local disk**, S3-compatible | `--storage local\|s3` | `@strutvane/files` (before 1.0) |
+| 19 | File storage | **local disk**, S3-compatible | `--storage local\|s3` | `@strutvane/storage` (before 1.0) |
 | 20 | Production mailer (development always uses the inbox) | **decide later**, SMTP, Resend, Postmark, Amazon SES | `--mailer later\|smtp\|resend\|postmark\|ses` | Resend, Postmark and SES drivers (not available yet) |
 | 21 | Language, time zone, currency | **en**, **this computer's time zone**, **USD** | `--locale en`, `--timezone Europe/Berlin`, `--currency USD` | |
 
@@ -313,7 +313,7 @@ The Resend, Postmark and SES mail drivers. (Picking Redis adds `@strutvane/redis
 :::
 
 :::caution[Coming before 1.0]
-S3-compatible storage, through `@strutvane/files`.
+S3-compatible storage, through `@strutvane/storage`.
 :::
 
 ### Extra features (question 22)
