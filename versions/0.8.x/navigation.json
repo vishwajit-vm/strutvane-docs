@@ -1,0 +1,274 @@
+{
+  "home": "introduction",
+  "groups": [
+    {
+      "label": "Prologue",
+      "items": [
+        "releases",
+        {
+          "slug": "changelog",
+          "label": "What changed (every package)"
+        },
+        {
+          "slug": "versioning",
+          "label": "Versioning & Support"
+        },
+        "upgrade",
+        "deprecations",
+        "contributions"
+      ]
+    },
+    {
+      "label": "Getting Started",
+      "items": [
+        "introduction",
+        "installation",
+        {
+          "slug": "docker",
+          "label": "Docker"
+        },
+        {
+          "slug": "docker-several-projects",
+          "label": "Several Projects (Docker)"
+        },
+        {
+          "slug": "docker-cleanup",
+          "label": "Cleaning Up Docker"
+        },
+        "configuration",
+        "structure",
+        {
+          "slug": "first-crud",
+          "label": "Your First CRUD"
+        },
+        "frontend",
+        {
+          "slug": "designs",
+          "label": "Designs"
+        },
+        "starter-kits",
+        "ai-agents",
+        "agent-tools",
+        "deployment"
+      ]
+    },
+    {
+      "label": "Architecture Concepts",
+      "items": [
+        "lifecycle",
+        "container",
+        "providers",
+        {
+          "slug": "facades",
+          "label": "Facades"
+        },
+        {
+          "slug": "helpers",
+          "label": "Helpers"
+        },
+        {
+          "slug": "contracts",
+          "label": "Contracts"
+        }
+      ]
+    },
+    {
+      "label": "The Basics",
+      "items": [
+        "routing",
+        "middleware",
+        "csrf",
+        "controllers",
+        "requests",
+        {
+          "slug": "session",
+          "label": "Session"
+        },
+        "validation",
+        {
+          "slug": "precognition",
+          "label": "Precognition"
+        },
+        "responses",
+        {
+          "slug": "urls",
+          "label": "URL Generation"
+        },
+        "errors",
+        "logging"
+      ]
+    },
+    {
+      "label": "Digging Deeper",
+      "items": [
+        "strut-console",
+        "api-explorer",
+        "backup",
+        {
+          "slug": "broadcasting",
+          "label": "Broadcasting"
+        },
+        "cache",
+        "comments",
+        {
+          "slug": "concurrency",
+          "label": "Concurrency"
+        },
+        {
+          "slug": "context",
+          "label": "Context"
+        },
+        "events",
+        "feature-flags",
+        "form-builder",
+        "storage",
+        "health",
+        "http-client",
+        "inspector",
+        "localization",
+        "mail",
+        "mail-templates",
+        {
+          "slug": "maintenance-mode",
+          "label": "Maintenance Mode"
+        },
+        "media-library",
+        "notifications",
+        "notification-channels",
+        "observability",
+        {
+          "slug": "optimization",
+          "label": "Optimization"
+        },
+        "pdf",
+        {
+          "slug": "processes",
+          "label": "Processes"
+        },
+        {
+          "slug": "prompts",
+          "label": "Prompts"
+        },
+        "queues",
+        "rate-limiting",
+        "scheduling",
+        "settings",
+        "tags",
+        "translations",
+        "webhooks",
+        "workflows"
+      ]
+    },
+    {
+      "label": "Security",
+      "items": [
+        {
+          "slug": "security",
+          "label": "Security Features"
+        },
+        "authentication",
+        "authorization",
+        "email-verification",
+        "passwords",
+        "two-factor",
+        "api-tokens",
+        "oauth-server",
+        "tenancy",
+        "audit",
+        "activity-log",
+        "privacy",
+        "encryption",
+        "hashing"
+      ]
+    },
+    {
+      "label": "Database",
+      "items": [
+        {
+          "slug": "database",
+          "label": "Getting Started"
+        },
+        "queries",
+        "pagination",
+        "migrations",
+        "seeding",
+        {
+          "slug": "redis",
+          "label": "Redis"
+        }
+      ]
+    },
+    {
+      "label": "ORM",
+      "items": [
+        {
+          "slug": "orm",
+          "label": "Getting Started"
+        },
+        {
+          "slug": "orm-querying",
+          "label": "Querying"
+        },
+        "orm-relationships",
+        "orm-scopes",
+        "orm-casts",
+        {
+          "slug": "orm-events",
+          "label": "Events & Observers"
+        },
+        "orm-mass-assignment",
+        "orm-pagination",
+        "orm-soft-deletes",
+        "orm-slugs",
+        "orm-transactions",
+        "orm-tenancy",
+        "orm-collections",
+        "orm-factories",
+        "orm-resources",
+        {
+          "slug": "orm-serialization",
+          "label": "Serialization"
+        }
+      ]
+    },
+    {
+      "label": "Auto CRUD & UI",
+      "items": [
+        "crud",
+        "crud-sidebar",
+        "crud-customising",
+        "crud-slugs",
+        "crud-search",
+        "charts",
+        "dashboards"
+      ]
+    },
+    {
+      "label": "Testing",
+      "items": [
+        {
+          "slug": "testing",
+          "label": "Getting Started"
+        },
+        "http-tests",
+        {
+          "slug": "console-tests",
+          "label": "Console Tests"
+        },
+        "database-testing",
+        "mocking",
+        "browser-tests"
+      ]
+    },
+    {
+      "label": "Packages",
+      "generate": "packages"
+    },
+    {
+      "label": "CLI Reference",
+      "items": [
+        "cli-reference"
+      ]
+    }
+  ]
+}

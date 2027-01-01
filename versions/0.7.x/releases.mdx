@@ -1,0 +1,773 @@
+---
+title: Release Notes
+description: What a Strutvane version promises, the support table, and what is new, changed and fixed in 0.7 and in the 0.6, 0.5, 0.4 and 0.3 lines before it, with links to every new feature.
+---
+
+import SupportTable from '@docs-components/SupportTable.astro'
+
+This page sums up how Strutvane's versions work, shows the support table, and lists what's new in each line, newest first. A **version line** is a family of releases that never break each other: 0.7.0 and every later 0.7 release are the 0.7 line. The full policy is on [Versioning & Support](../versioning/).
+
+:::tip[In short]
+0.7 is the line to use today for an app with auth, ui or add-ons (0.8 is newer, but they don't accept it yet). Create a new app with `npm create strutvane@latest my-app`, then move it to 0.7 (the installer still starts apps on 0.5).
+Moving an existing app? Put framework on `^0.7.0`, auth on `^0.5.10` and ui on `^0.6.1` together, run `npm install`, then `node strut migrate`, and check calls to ports other than 80 and 443 ([upgrade guide](../upgrade/)).
+:::
+
+## Versioning in one minute
+
+- **Within a line, nothing breaks.** 0.7.0 and every later 0.7 release are the 0.7 line; `npm update` keeps you inside it safely.
+- **A new line may break.** Before 1.0, each `0.N` line is where breaking changes are allowed; every one of them is in the [upgrade guide](../upgrade/).
+- **The core packages release together.** The framework, auth, ui, the designs and the installer move to a new line together when they need to; a core package that needs no change accepts the new line instead (auth 0.5.10, ui 0.6.2 and the designs work with 0.7). Add-ons have their own versions.
+- **Plain version numbers on `latest`.** Every release is a plain `0.x.y` version on npm's `latest` tag, so `npm install @strutvane/framework` gets the newest one. There are no `-next.N` pre-releases and no `@next` tag to remember.
+- **Each line has its own docs**, at `/docs/<line>.x/`, with a version switcher at the top of the menu.
+
+The full rules (support windows, branches, dist-tags, where fixes go, how deprecations and retirements work) are on [Versioning & Support](../versioning/).
+
+<SupportTable />
+
+This table is generated from the project's one support table (`versions.json`) every time the docs are built, so it's the same, and current, in every version of these docs.
+
+## What's new in Strutvane 0.7
+
+0.7 is the **safer requests and safer writes** release, released on 2027-01-01. Outgoing requests to addresses users type get stricter by default, the query builder learns conditional updates and row locks, rows follow a test clock, and the admin gets a user menu with Profile and Security pages. If your app is on 0.6, read the [upgrade guide](../upgrade/) first. For most apps it's a version bump plus a look at outgoing calls to unusual ports.
+
+0.8 followed later the same day. On 2027-01-02, though, auth, ui, the designs and every add-on accept framework up to 0.7, so **0.7 is the line to use for an app that has any of them.**
+
+On npm for the 0.7 line (checked on 2027-01-02), all **available**:
+
+- **Core:** [`@strutvane/framework`](../packages/catalogue/#pkg-framework) 0.7.1 (the last 0.7 release), [`@strutvane/auth`](../packages/catalogue/#pkg-auth) 0.5.10, [`@strutvane/ui`](../packages/catalogue/#pkg-ui) 0.6.2, the designs [`@strutvane/design-crisp`](../packages/catalogue/#pkg-design-crisp) 0.5.2, [`@strutvane/design-vivid`](../packages/catalogue/#pkg-design-vivid) 0.6.0 and [`@strutvane/design-strata`](../packages/catalogue/#pkg-design-strata) 0.5.3, and the installer [`create-strutvane`](../packages/catalogue/#pkg-create-strutvane) 0.5.8.
+- **Add-ons:** activity-log 0.1.4, agent-tools 0.1.2, api-explorer 0.1.5, backup 0.1.3, charts 0.3.0, comments 0.1.3, dashboards 0.3.4, feature-flags 0.1.3, form-builder 0.1.2, health 0.2.3, import-export 0.2.0, inspector 0.2.4, log-viewer 0.1.3, mail-templates 0.1.3, media-library 0.1.5, notification-channels 0.1.3, oauth-server 0.1.3, observability 0.1.5, pdf 0.1.4, privacy 0.2.0, queue-dashboard 0.1.3, redis 0.2.4, search 0.2.2, settings 0.1.3, social-login 0.3.4, tags 0.1.3, translations 0.1.2, webhooks 0.1.4 and workflows 0.1.2. Each one accepts framework 0.7.
+
+Auth, ui and the designs didn't need a 0.7 line: each got a release that accepts it. Vivid 0.6.0 also moved to ui 0.6, so every design now works with ui 0.6.
+
+:::caution[New apps still start on 0.5]
+The installer 0.5.8 writes the 0.5 ranges, so `npm create strutvane@latest my-app` gives you framework 0.5.9 and ui 0.5.2 today. Move the new app to 0.7 with the [upgrade guide](../upgrade/#move-the-core-packages-to-07-together); it takes a few minutes on a fresh app.
+:::
+
+### New in 0.7
+
+**Outgoing requests: ports 80 and 443 by default.** The `Http` client, `safeFetch` and the webhook and Slack log channels reach only ports 80 and 443 unless you allow more (`ports()`), checked before anything is sent and on every redirect. One deadline now covers the name lookup too, and messages name the host and the reason, never the address. `Http.untrusted()` sends a URL a user typed without your app's allow list, `check(url)` tests a URL when it's saved without sending anything, and an optional `config/http.ts` sets `allow`, `ports`, `resolver`, `timeoutMs` and `maxBytes` for the whole app. See [HTTP Client](../http-client/#ports-80-and-443-unless-you-say-more).
+
+**Safe writes in the query builder.** `update(values)` changes the rows a query selects in one statement and returns how many matched, so "only if it's still pending" is one safe step (a compare-and-set). `lockForUpdate()` locks the rows a read returns until the transaction ends, for limits such as "at most 50 versions". Both are scoped like `get()` (teams, soft deletes, policies) and refuse unsafe shapes before any SQL runs. See [Changing the rows a query selects](../orm-querying/#changing-the-rows-a-query-selects-update) and [Locking rows](../orm-transactions/#locking-rows-lockforupdate).
+
+**Rows follow the app's clock.** `created_at`, `updated_at` and `deleted_at` come from the app's clock, so a test that binds a test clock sees its time in rows, logs and events alike. Production is unchanged. See [Mocking](../mocking/#the-clock).
+
+**Query events say when and where.** Each event passed to `onQuery()` now has `startedAt` and the connection's name, for slow-query logs and tracing. See [Seeing every query](../database/#seeing-every-query).
+
+**A user menu, Profile and Security pages (ui 0.6.1).** The top bar's "Sign out" button becomes a user menu that says who is signed in, their roles and any impersonation, with **Profile** and **Security** pages for password changes, two-factor, passkeys, browser sessions and API tokens. The workspace switcher copes with many workspaces, and an account with two-factor on gets asked for the code at sign-in instead of a "wrong password" message. See [Frontend](../frontend/#the-user-menu-profile-and-security-pages).
+
+**Better first screens (framework 0.7.1, ui 0.6.1).** Records are named by a sensible column (a customer by its company name, not its id), business dates such as `due_at` are fillable in new models and appear in forms, the id is no longer the first list column, the title cell links to the record, tab titles name the page, and filters offer Yes/No, enum values and date pickers. See [Which column names a record](../crud/#which-column-names-a-record).
+
+**Shared helpers for add-ons.** Constant-time token checks, safe `.env` secret rotation, key-rotation hints when decrypting, the framework's own JSON guard, rate-limit key and relation naming, the tenant column for installers, and which tables every team shares. Apps don't need to do anything. See [For add-on authors](../upgrade/#for-add-on-authors-more-shared-helpers).
+
+### Changed in 0.7
+
+- **Ports 80 and 443 only** for outgoing requests, unless you allow more, and the name lookup counts against `timeoutMs`. See the [upgrade guide](../upgrade/#outgoing-requests-reach-ports-80-and-443-only).
+- **Query events have two required fields**, which matters only to tests that build them by hand.
+- **SQLite transactions** send `BEGIN` with their first statement, a **query listener that throws** no longer fails the statement, and **MySQL and MariaDB** always count matched rows as affected.
+- **The `resource.beforeWrite` type** comes from the model's table, which changes only for a model whose table doesn't match its class name.
+
+### Deprecated in 0.7
+
+`Resolver`, the type of a custom name resolver for the HTTP client, is now `DnsResolver`; `Resolver` stays as a deprecated alias. Nothing else new is deprecated in the core packages. The [Deprecations](../deprecations/) page lists what is still on its way out.
+
+### Not in 0.7 yet
+
+These are **Not yet available**: a 0.7 release of the installer (new apps start on 0.5, as above), `@strutvane/resource-views` and `@strutvane/storage` on npm, the chart widgets for the admin, and the planned database commands (`db:shell`, `db:backup`, `db:restore`, `db:pull`, `db:studio`, `db:wipe`, `migrate:squash`).
+
+## Fixes in the 0.7 line
+
+These releases fixed the 0.7 line. Inside a line nothing breaks, so `npm update` picks them up.
+
+### framework 0.7.1
+
+Released on 2027-01-01.
+
+- **Record titles.** A resource's title field is guessed from the columns a client may see (`name`, `title`, `company_name`, `reference`, then the first required short text, then `email`), never from hidden, secret, phone or identity columns. See [Which column names a record](../crud/#which-column-names-a-record).
+- **Business dates are fillable.** Only the framework's own timestamps and state-change stamps (`approved_at`, `paid_at`, `last_login_at`, …) still count as privilege-like; `due_at`, `placed_at` and `scheduled_at` go into new models' `fillable`. See [Mass Assignment](../orm-mass-assignment/).
+- **List columns and migration names.** The id is no longer the first default list column, two `make:migration` calls in the same second get different times, and `make:policy` no longer ends with "Next: node strut migrate".
+- **Safer connections.** A connection whose transaction couldn't be closed cleanly is never reused as it is (inside `db.session(…)` later statements fail with `session_unusable`), and an `async` query listener that rejects is reported once, like one that throws.
+
+### auth 0.5.10
+
+- **Accepts framework 0.7** (peer and `strutvane.compat` `^0.5.6 || ^0.6.0 || ^0.7.0`).
+
+### ui 0.6.1 and 0.6.2
+
+- **0.6.1:** accepts framework 0.7; the user menu, Profile and Security pages and the workspace switcher; the two-factor step at sign-in; lists under a record keep their scope, the title cell links to the record, tab titles name the page, filter values fit the field, and numbers with thousands separators are read correctly ([New in 0.7](#new-in-07)).
+- **0.6.2:** the app shell mounts once, so a user menu, workspace switcher or search opened while the page is still loading stays open.
+
+### The designs
+
+- **Crisp 0.5.2** and **Strata 0.5.3** let the framework 0.7 command line load them. No style change.
+- **Strata 0.5.2** keeps a dashboard stat on one line in a narrow card, and the "Search and commands" pill drops its `Ctrl K` hint when it's too narrow instead of cutting it off.
+- **Vivid 0.6.0** moves to ui 0.6 and styles its board and calendar screens, the list view switcher and today's date; it loads on framework 0.5, 0.6 and 0.7. An app still on ui 0.5 keeps Vivid 0.5.x.
+
+### Add-ons on the 0.7 line
+
+Add-ons have their own version numbers. Every add-on below accepts framework 0.7; update one with `npm update @strutvane/<name>` (charts, import-export and privacy moved to a new minor line: install `@strutvane/charts@^0.3.0`, `@strutvane/import-export@^0.2.0` and `@strutvane/privacy@^0.2.0`).
+
+- **[Charts](../charts/) 0.3.0:** a chart also needs the model's policy to allow `viewAny`, and the policy's `viewScope` narrows every chart; a model without a policy shows no chart. Give each charted model a policy with `viewAny` and `viewScope`.
+- **[Import and export](../packages/catalogue/#pkg-import-export) 0.1.2 and 0.2.0:** 0.1.2 adds the installer (`node strut add import-export` writes `config/import-export.ts` and the job tables, with the tenant column in a teams app). 0.2.0 applies the model's own policy to every import and export, as its API does; a model without a policy can't be imported or exported by a user.
+- **[Privacy](../privacy/) 0.2.0:** other packages can add their data to a person's export and erase it, through the `privacy.collect` and `privacy.erase` hooks; a missing or malformed `--tenant` is a usage error with the fix.
+- **[Dashboards](../dashboards/) 0.3.2 to 0.3.4:** a page load no longer trips the rate limit (a user's widgets wait their turn, two at a time; only more than 50 waiting answer 429), and only a literal `true` from a policy's `before()` reads every row.
+- **[Search](../packages/catalogue/#pkg-search) 0.2.2:** a search on a team model with no team set answers 403 `tenant_required` (401 when nobody is signed in) instead of 500.
+- **[Queue dashboard](../packages/catalogue/#pkg-queue-dashboard) 0.1.3:** Retry, Forget, Flush and Cancel work from the page again, behind a port mapping (Docker) and with a real session cookie.
+- **[Observability](../observability/) 0.1.5:** an admin whose role holds `*` gets into `/_strutvane/metrics` once `observability` is in `wildcardExclude` and `observability.view` is granted by name.
+- **[Backup](../backup/) 0.1.3:** a missing or too-old `pg_dump` is a setup problem with the exact fix, checked before anything is written, and the installer prints the prerequisites.
+- **[OAuth server](../oauth-server/) 0.1.3:** refused flags and values print the fix (exit code 2), and the installer no longer asks for a CSRF exception that isn't needed.
+- **[API explorer](../api-explorer/) 0.1.4:** `node strut add api-explorer` registers the provider and config file in apps made by the installer.
+- **[Media library](../media-library/) 0.1.4:** on framework 0.5 the boot error names the exact registration step; on 0.6 and later none is needed.
+- **Commands that answered "Unknown command":** [Form builder](../form-builder/) 0.1.2 (`form-builder:prune`), [Workflows](../workflows/) 0.1.2 (`workflows:tick`, `workflows:prune`) and [Translations](../translations/) 0.1.2 (`translations:table`, `:import`, `:export`, `:missing`) now declare their commands, so they and their scheduled runs work. Translations also picks a listed language that has no code catalog of its own.
+- **[Webhooks](../webhooks/) 0.1.4:** on framework 0.7 deliveries still reach every port in `endpoints.ports`.
+- **Accept framework 0.7, no code change:** activity-log 0.1.4, agent-tools 0.1.2, comments 0.1.3, feature-flags 0.1.3, [Health checks](../health/) 0.2.3, [Inspector](../inspector/) 0.2.4, log-viewer 0.1.3, mail-templates 0.1.3, notification-channels 0.1.3, pdf 0.1.4, [Redis](../redis/) 0.2.4, settings 0.1.3, social-login 0.3.4 and tags 0.1.3.
+
+## What's new in Strutvane 0.6
+
+0.6 was the **safe by default in production** release, released on 2027-01-01. The app refuses to start in production without an `https://` `APP_URL`, the framework gives add-ons shared answers instead of copies, and the admin learns to draw board and calendar screens. If your app is on 0.5, read the [upgrade guide](../upgrade/) first. For most apps it's a version bump plus a look at the production `.env`.
+
+When 0.6 was current (checked on 2027-01-01), these were on npm, all **available**:
+
+- **Core:** [`@strutvane/framework`](../packages/catalogue/#pkg-framework) 0.6.1, [`@strutvane/auth`](../packages/catalogue/#pkg-auth) 0.5.9, [`@strutvane/ui`](../packages/catalogue/#pkg-ui) 0.6.0, the designs [`@strutvane/design-crisp`](../packages/catalogue/#pkg-design-crisp) 0.5.1, [`@strutvane/design-vivid`](../packages/catalogue/#pkg-design-vivid) 0.5.2 and [`@strutvane/design-strata`](../packages/catalogue/#pkg-design-strata) 0.5.1, and the installer [`create-strutvane`](../packages/catalogue/#pkg-create-strutvane) 0.5.8.
+- **Add-ons:** activity-log 0.1.3, agent-tools 0.1.1, api-explorer 0.1.3, backup 0.1.2, charts 0.2.1, comments 0.1.2, dashboards 0.3.1, feature-flags 0.1.2, form-builder 0.1.1, health 0.2.2, import-export 0.1.1, inspector 0.2.3, log-viewer 0.1.2, mail-templates 0.1.2, media-library 0.1.3, notification-channels 0.1.2, oauth-server 0.1.2, observability 0.1.4, pdf 0.1.3, privacy 0.1.2, queue-dashboard 0.1.2, redis 0.2.3, search 0.2.1, settings 0.1.2, social-login 0.3.3, tags 0.1.2, translations 0.1.1, webhooks 0.1.3 and workflows 0.1.1. Each one accepts framework 0.6.
+
+Auth and the designs didn't need a 0.6 line this time: auth 0.5.9, Crisp 0.5.1 and Strata 0.5.1 accept both 0.5 and 0.6. Vivid 0.5.2 still accepts only ui 0.5 ([below](#not-in-06-yet)).
+
+:::caution[New apps still start on 0.5]
+The installer 0.5.8 writes the 0.5 ranges, so `npm create strutvane@latest my-app` gives you framework 0.5.9 and ui 0.5.2 today. Move the new app to 0.6 with the [upgrade guide](../upgrade/#move-the-core-packages-to-06-together); it takes a minute on a fresh app.
+:::
+
+```bash
+npm create strutvane@latest my-app
+```
+
+**What you'll see** in the new app's `package.json` (installer 0.5.8, the Crisp design):
+
+```json title="package.json (excerpt)"
+{
+  "dependencies": {
+    "@strutvane/auth": "^0.5.4",
+    "@strutvane/design-crisp": "^0.5.0",
+    "@strutvane/framework": "^0.5.7",
+    "@strutvane/ui": "^0.5.0"
+  }
+}
+```
+
+### New in 0.6
+
+**Production refuses an `http://` `APP_URL`.** With `APP_ENV=production` (or no `APP_ENV`), `node strut start` and `dev` stop before the port opens when `APP_URL` isn't an `https://` address, with `app_url_not_https` and the fix. Sign-in and CSRF cookies can only be `Secure` over `https://`, so it's safer not to run at all. `APP_REQUIRE_HTTPS=false` is the opt-out for a proxy that makes the cookies `Secure` itself. See [Deployment](../deployment/#step-2-production-settings) and the [upgrade guide](../upgrade/#production-needs-an-https-app_url).
+
+**Board and calendar screens in the admin (ui 0.6).** ui 0.6 can draw a Kanban board over an enum column and a month or week calendar over date columns, and a list page can switch between its table and those views (`?view=`). Moving a card sends only the moved columns to the resource's own update route, where your policy checks it, and rolls back if it's refused. Drag and drop works from the keyboard too. The screens are served by `@strutvane/resource-views`, which **isn't on npm yet**, so nothing changes in your admin until it is.
+
+**Three more add-ons.** First released on 2027-01-01 with the 0.6 train, at 0.1.0 (now 0.1.1), and working with framework 0.5.8 or later:
+
+- [Form builder](../packages/catalogue/#pkg-form-builder) (`@strutvane/form-builder`): forms your admins design and publish as fixed versions, public or members-only, with answers checked on the server and kept per team. See [Form Builder](../form-builder/).
+- [Workflows](../packages/catalogue/#pkg-workflows) (`@strutvane/workflows`): state machines on a model column, checked by your policies, with approvals and (experimental) durable workflows. See [Workflows](../workflows/).
+- [Translations](../packages/catalogue/#pkg-translations) (`@strutvane/translations`): change the app's texts per language from the database without a deploy, and translate record fields. PostgreSQL and SQLite only for now. See [Translations](../translations/).
+
+**Shared answers for add-ons.** The framework now answers questions several add-ons used to answer with their own copies: the app's tenancy (`tenantColumn()`, `tenantMode(table)`), one `TenantRequiredError` class, whether a disk is public (`Storage.isPrivate(name)`), the model and policy the API serves a table under (`ModelCatalogToken`), redaction profiles for stored records, and `keyText`, a record's key in one canonical text form, on every model event. Apps don't need to do anything; add-ons get simpler and agree with each other.
+
+**`design:use` reads the catalogue.** `node strut design:use <name>` finds designs in the package catalogue instead of a fixed list, so a new design needs no framework release. A package must declare itself a design in its `package.json`, or it's refused before anything is installed. See [Designs](../designs/).
+
+### Changed in 0.6
+
+- **Lists compare text exactly on MySQL and MariaDB.** A policy's `viewScope`, a controller's `indexConstraints` and the role map compare text columns case- and accent-sensitively, like the policy's own `view` check, so lists no longer come back short.
+- **Uploaded phone photos are images.** HEIC, HEIF and AVIF files are `image/*` instead of `video/mp4`; QuickTime, 3GP and M4A files get their own types. See [Phone photos are images now](../upgrade/#phone-photos-are-images-now).
+- **drizzle-kit is optional.** New apps no longer download it, and `npm audit --omit=dev` is clean. Only projects that plan migrations from `app/models/*.model.ts` or use `createTestApp` install it themselves.
+- **Generators read `config/tenancy.ts` as text** and stop with `tenancy_unreadable` when its values are computed, instead of guessing "off".
+
+### Deprecated in 0.6
+
+Nothing new is deprecated in the core packages. A queue table that has a tenant column gets a boot warning in 0.6.1 (`queue_table_has_tenant_column`); a later framework release will refuse to boot with one. In dashboards, `PER_BUCKET_COUNT_LIMIT` is deprecated and no longer used. The [Deprecations](../deprecations/) page lists what is still on its way out.
+
+### Not in 0.6 yet
+
+These are **Not yet available**: a 0.6 release of the installer (new apps start on 0.5, as above), a Vivid release that accepts ui 0.6, `@strutvane/resource-views` and `@strutvane/storage` on npm, the chart widgets for the admin, the import and export commands, and the planned database commands (`db:shell`, `db:backup`, `db:restore`, `db:pull`, `db:studio`, `db:wipe`, `migrate:squash`), which `node strut list` no longer shows.
+
+## Fixes in the 0.6 line
+
+These releases fixed the 0.6 line. Inside a line nothing breaks, so `npm update` picks them up.
+
+### framework 0.6.1
+
+Released on 2027-01-01.
+
+- **Team members on resources without a policy get told why.** In a teams app, a generated resource without a policy file is for admins only (deny by default, unchanged). `node strut migrate` now names those resources once, says that team owners and members get 403, and gives the two fixes: a policy (`node strut make:policy <Model>`) or `generatedResources: 'role-map'` in `config/auth.ts`. The first refusal per resource is also logged with the same advice. See [Authorization](../authorization/).
+- **A table without a model is named.** A table no model maps to (such as a `product_tag` pivot created next to `tags`) gets no API or screen. `migrate` now warns once when it first appears and prints the model file to create, with its `fillable` and `belongsTo` relations filled in. `node strut models` and `node strut permissions` report it as not served.
+- **`--dry-run` never runs a command for real.** Commands that can't preview refuse the flag with `dry_run_unsupported` (exit code 2) before they run; `migrate:rollback`, `migrate:reset`, `migrate:refresh`, `migrate:fresh` and `db:seed` used to ignore it. `node strut help <command>` says which commands accept it. See [The `--dry-run` flag](../upgrade/#--dry-run-is-refused-by-commands-that-cant-preview).
+- **`node strut list` shows only commands that exist.** The planned database commands are hidden; running one answers `framework_command_planned`.
+- **`dev` and `start` print your `APP_URL`** when it names this server, so you open the address sign-in accepts. When a local `APP_URL` doesn't match the printed address (after `--port 3100` with `APP_URL` on 3000), the start log warns and names the fix.
+- **List search and filters.** `?search=` on PostgreSQL no longer answers 500 for a table with a uuid column, and `filter[status][in]` also accepts `filter[status][in][]=…` and, for numbers, ids, booleans and enums, a comma-separated value (`filter[status][in]=draft,sent`). See [Searching and filtering](../crud-search/).
+- **Teams and links.** On PostgreSQL, `?include=` of a many-to-many link from a team table to a shared table no longer returns `[]`. `migrate` keeps the relations of a model wrapped in a mixin (such as `Searchable(Model(...))`). The manifest offers restore for soft-deleting resources whose policy allows it.
+- **Queues.** The queue's tables are shared framework tables in a teams app (`queue:table` writes them `global`, and older migrations are treated the same way), so jobs dispatched inside a team work on the database queue without a new migration. A job whose `timeout` isn't at least 5 seconds below its connection's `retryAfter` is now warned about at boot (`queue_timeout_not_below_retry_after`), not only refused at each dispatch. See [Queues](../queues/).
+- **Logs.** A file channel `path` that names a `.log` file (`storage/logs/strutvane.log`) now means that folder and base name, so the daily file is `storage/logs/strutvane-<date>.log` instead of a folder called `strutvane.log`. See [Logging](../logging/).
+- **Outgoing requests.** A redirect to another origin carries only a short list of harmless headers (credentials and custom headers stay behind), and a 307/308 redirect of a request with a body to another origin is returned to you instead of followed. See [HTTP Client](../http-client/).
+- **Messages never show a raw `{placeholder}`**, and multipart uploads keep the files in the order the client sent them.
+
+### framework 0.6.2 and 0.6.3
+
+Released on 2027-01-01, after the rest of this section was written; 0.6.3 is the last 0.6 release.
+
+- **Cross-team reports on PostgreSQL are refused instead of counting 0** (0.6.3). With no team set, `unsafeWithoutTenancy()` and `unsafeRaw()` stop with `TenantBypassBlockedError`; work one team at a time. See [Tenancy](../orm-tenancy/#on-postgresql-one-pass-per-tenant).
+- **Signed links of private disks work in an application** (0.6.2). `temporaryUrl()` links used to answer 404; the app now serves them. See [File Storage](../storage/#private-files-and-expiring-links).
+- **A `belongsTo` with any name** satisfies a writable foreign key when it's the only one on that column (0.6.2). See [Relationships](../orm-relationships/).
+- **Factory sequences never repeat** in one process, so seeders no longer collide on unique values, and a failing seeder names the factory chain (0.6.2). See [Factories](../orm-factories/).
+- **`node strut dev --port 3100`** in a local app without Docker moves a plain-http `localhost` `APP_URL` to that port for the run, so sign-in works there (0.6.2).
+- **`node strut` shows only commands a project can use** (0.6.2): help for a planned command exits 1, and applications no longer list `make:resource` or `registry:*`.
+- **Model names from `-sis` words** (0.6.3): `create_diagnoses_table` gives `Diagnosis`, and factories guess `diagnosis_id`.
+- **The `page_too_deep` message** says to narrow the list with filters or a search (0.6.3).
+
+### auth 0.5.9
+
+- **Accepts framework 0.6** as well as 0.5 (peer and `strutvane.compat` `^0.5.6 || ^0.6.0`); auth 0.5.8 refused 0.6, so installing both failed.
+- **MySQL 8 without TLS:** on framework 0.6, auth's own connection reads `DB_SERVER_PUBLIC_KEY` and `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` like the framework does, so an app with a pinned key or key retrieval allowed boots. TLS (`DB_SSLMODE`) stays the recommended setup. See [Database](../database/#mysql-8-without-tls).
+
+### ui 0.6.0
+
+- **Board and calendar screens** (see [New in 0.6](#new-in-06)), with the list view switcher (`listViews` on `<StrutvaneApp>`), keyboard drag and drop, announcements for screen readers, a "Move to…" / "Reschedule…" menu for a single pointer, and calendars that name their time zone (the browser's, or `timeZone` on `<StrutvaneApp>`). Designs get new `data-sv-part` hooks for them.
+- **Accepts framework 0.6** (peer `^0.5.0 || ^0.6.0`); framework 0.5 keeps working.
+
+### The designs
+
+- **Crisp 0.5.1** and **Strata 0.5.1** accept ui 0.6 and the 0.6 core packages. No code change.
+- **Vivid 0.5.1** declares itself a design, so `node strut design:use vivid` keeps working on framework 0.6. **Vivid 0.5.2** keeps dashboard widgets readable in narrow columns: a stat stays on one line and scales with its card, and the period select is never wider than the card. Vivid doesn't accept ui 0.6 yet.
+
+### Add-ons on the 0.6 line
+
+Add-ons have their own version numbers. Every add-on below accepts framework 0.6; update one with `npm update @strutvane/<name>` (charts, dashboards and search moved to a new minor line: install `@strutvane/charts@^0.2.1`, `@strutvane/dashboards@^0.3.1` and `@strutvane/search@^0.2.1`).
+
+- **[Charts](../charts/) 0.2.0 and 0.2.1:** grouped charts are added up in the database instead of reading up to `maxRows` rows first, with the same answers, so large tables no longer hit the row cap. More than `maxGroups` groups (10,000 by default) answers 422 `payload_too_large`, never a shortened chart. A closed request cancels its statement. Needs framework 0.5 or later.
+- **[Dashboards](../dashboards/) 0.3.0 and 0.3.1:** stats, trends and tables are added up in the database, one statement each, with the same answers. New setting `maxGroups` (10,000 by default). A request that runs out of time cancels its statement.
+- **[Search](../packages/catalogue/#pkg-search) 0.2.0 and 0.2.1:** `.for(user)` shows the same rows as the model's own API: when the app has a policy for the model, that policy decides alone (`viewAny`, `viewScope`, `view` and `readableFields`), so a team owner the policy allows gets results. A `viewScope()` answer search can't apply fails closed with `invalid_policy`.
+- **[Inspector](../inspector/) 0.2.2 and 0.2.3:** in a teams app the inspector records again (its table is shared bookkeeping, marked `global`), and a platform admin whose role holds `*` gets in when `inspector` is in `wildcardExclude` and `inspector.view` is granted by name. If you installed an earlier version in a teams app, its table is empty: drop it in a migration and create it again with `{ internal: true, global: true }`.
+- **[Queue dashboard](../packages/catalogue/#pkg-queue-dashboard) 0.1.1 and 0.1.2:** in a teams app, jobs, failures and workers no longer answer 500 for a platform operator. If you installed 0.1.0 in a teams app, recreate its three tables with `{ internal: true, global: true }` (they only hold metrics, which it rebuilds).
+- **Commands that answered "Unknown command":** [Backup](../backup/) 0.1.1 (`backup:*`), [Activity log](../activity-log/) 0.1.1 (`activity:prune`), [OAuth server](../oauth-server/) 0.1.1 (`oauth:*`), [Privacy](../privacy/) 0.1.1 (`privacy:*`), [Tags](../tags/) 0.1.1 (`tags:pivot`), [Media library](../media-library/) 0.1.1 (`media:clean`), [Notification channels](../notification-channels/) 0.1.1 (`notification-channels:vapid` and `:test`) and [Webhooks](../webhooks/) 0.1.1 (`webhooks:retry`, `:prune` and `:reseal`) now declare their commands, so the commands and their scheduled runs work.
+- **Teams apps get the tenant column:** the installers of [Comments](../comments/) 0.1.1, [Activity log](../activity-log/) 0.1.2, [Settings](../settings/) 0.1.1, [Feature flags](../feature-flags/) 0.1.1, [Tags](../tags/) 0.1.1, [Privacy](../privacy/) 0.1.1, [Media library](../media-library/) 0.1.1, [Notification channels](../notification-channels/) 0.1.1, [Mail templates](../mail-templates/) 0.1.1 and [Webhooks](../webhooks/) 0.1.1 read `config/tenancy.ts` the way the installer writes it, and stop and ask (`--tenancy` or `--no-tenancy`) instead of guessing. If an earlier version wrote its tables without a tenant column in a teams app, those tables are empty: drop them in a migration and let the fixed installer write them again. Each guide says how.
+- **Queued work on a real queue connection:** [PDF](../pdf/) 0.1.2 (render jobs default to 80 seconds; an app that installed 0.1.x lowers `timeout: 120` in `config/pdf.ts` to 80), [Media library](../media-library/) 0.1.2 (conversions are queued again, and skipped without an image library) and [Webhooks](../webhooks/) 0.1.2 (the delivery job is capped at 80 seconds) now fit under the queue's default `retryAfter` of 90 seconds.
+- **[API explorer](../api-explorer/) 0.1.2 and 0.1.3:** an `admin` whose role holds `*` plus the exact `api-explorer.view` grant gets in once `config/auth.ts` lists `api-explorer` in `wildcardExclude`; a refusal caused by a wildcard is logged with the fix.
+- **[Privacy](../privacy/) 0.1.1:** a confirmed export no longer stays "pending" in a teams app (its jobs are queued after the request's transaction commits).
+- **[Mail templates](../mail-templates/) 0.1.1:** `PREVIEW_SANDBOX` is exported, and problems carry the same `type` address scheme as the framework's.
+- **[Webhooks](../webhooks/) 0.1.1:** `endpoints.allow` lifts the internal-name rule for the names it lists, as documented.
+- **[OAuth server](../oauth-server/) 0.1.1** and **[Notification channels](../notification-channels/) 0.1.1:** the catalogue shows what they install, with secrets marked.
+- **Accept framework 0.6, no code change:** activity-log 0.1.3, agent-tools 0.1.1, api-explorer 0.1.3, backup 0.1.2, comments 0.1.2, feature-flags 0.1.2, form-builder 0.1.1, [Health checks](../health/) 0.2.2, import-export 0.1.1, log-viewer 0.1.2, mail-templates 0.1.2, media-library 0.1.3, notification-channels 0.1.2, oauth-server 0.1.2, [Observability](../observability/) 0.1.4, pdf 0.1.3, privacy 0.1.2, [Redis](../redis/) 0.2.3, settings 0.1.2, social-login 0.3.3, tags 0.1.2, translations 0.1.1, webhooks 0.1.3 and workflows 0.1.1.
+
+## What's new in Strutvane 0.5
+
+0.5 was the **admin and numbers** release, released on 2026-12-13. The admin learns to manage many-to-many links and to show pages that add-ons bring, and the query builder learns to add up and group numbers in the database. If your app is on 0.4, read the [upgrade guide](../upgrade/) first. For most apps it's a version bump plus one `node strut migrate`.
+
+The last 0.5 releases are framework 0.5.9, ui 0.5.2 and the installer 0.5.8 (which still creates 0.5 apps); auth 0.5.9 and the designs 0.5.1 work with both lines. 0.5 reached end of life when 0.6 was released on 2027-01-01: fixes go to 0.6 only. When 0.5 was current, a new app got:
+
+```bash
+npm create strutvane@latest my-app
+```
+
+**What you'll see** in the new app's `package.json`:
+
+```json title="package.json (excerpt)"
+{
+  "dependencies": {
+    "@strutvane/auth": "^0.5.0",
+    "@strutvane/design-crisp": "^0.5.0",
+    "@strutvane/framework": "^0.5.0",
+    "@strutvane/ui": "^0.5.0"
+  }
+}
+```
+
+0.5 also carries every fix from the 0.4 patch releases ([below](#fixes-in-the-04-line)), and the 0.5 line has had several patch releases of its own ([Fixes in the 0.5 line](#fixes-in-the-05-line)).
+
+### New in 0.5
+
+**Many-to-many links in the admin.** A post's tags (or any links through a pivot table) are listed on the post's detail and edit screens, with a search box to add one and a Remove button on each. The framework describes these relationships in its manifest, per user and deny by default, and the admin reads and writes the links through the pivot's own API, which still checks every request. See [A record's many-to-many links](../crud/#a-records-many-to-many-links).
+
+**Totals, averages and groups in the query builder.** `sum()`, `avg()`, `min()`, `max()` and `count(column)` compute one number in the database, and `aggregate()` computes numbers per group (per status, per day, per month) in one statement. Money stays exact: integer and decimal sums come back as text such as `'1250.50'`. See [Totals, averages and groups](../orm-querying/#totals-averages-and-groups).
+
+```ts title="app/http/controllers/report.controller.ts (excerpt)"
+import { bucket, count, sum } from '@strutvane/framework/database'
+
+const rows = await Invoice.query().aggregate({
+  by: { day: bucket('created_at', 'day', { timeZone: 'UTC' }) },
+  values: { revenue: sum('total'), invoices: count() },
+})
+```
+
+**Plain rows, time limits and cancelling.** `selectRows('id', 'title')` reads only some columns as plain rows. `timeout(ms)` and `withSignal(signal)` stop a query that takes too long or that nobody is waiting for, and every statement now has a server-side time limit (`DB_STATEMENT_TIMEOUT_MS`, 5 seconds by default). See [Giving a query a time limit](../orm-querying/#giving-a-query-a-time-limit) and [Database](../database/#time-limits-and-cancelled-queries).
+
+**Admin pages from add-ons.** An add-on can now add pages to the admin without shipping any UI code: it describes each page (a timeline table or a grid of number and chart cards) and the JSON it reads, and the admin draws it in your design, in the sidebar, the command palette and the home page. Each person sees only the pages they may open. Sidebar links added with `app.navigation.add()` appear too. See [The Sidebar](../crud-sidebar/#links-and-pages-that-add-ons-add).
+
+**`node strut install:<name>`.** A package you installed with `npm install` gets its own installer command, so `npm install @strutvane/inspector` followed by `node strut install:inspector` works like `node strut add inspector`. See [CLI Reference](../cli-reference/#installname).
+
+**Seeders that work with required foreign keys.** For `make:migration create_posts_table --seeder` on a table with a required `category_id`, `migrate` now writes the categories factory too and fills the key, so the seeder works on the first run. See [Seeding](../seeding/#when-the-table-points-at-another-table).
+
+**`make:model` writes a feature test**, as its `--test` flag promised, and never writes a second create migration for a table that already has one. See [Migrations](../migrations/#creating-a-model-makemodel).
+
+**Five more add-ons you can install.** First released at 0.1.0 on 2026-12-13, after framework 0.5.0, and working with both 0.4 and 0.5. Add one with `node strut add <name>`:
+
+- [Charts](../packages/catalogue/#pkg-charts) (`@strutvane/charts`): named chart metrics computed on the server, inside each user's permissions. The server side only for now. See [Charts](../charts/).
+- [Search](../packages/catalogue/#pkg-search) (`@strutvane/search`): full-text search for your models, on the database (no server) or on Meilisearch or Typesense.
+- [Import and export](../packages/catalogue/#pkg-import-export) (`@strutvane/import-export`): CSV and Excel import and export, as a library for now.
+- [Log viewer](../packages/catalogue/#pkg-log-viewer) (`@strutvane/log-viewer`): browse, search, tail and download your logs at `/_strutvane/logs`.
+- [Queue dashboard](../packages/catalogue/#pkg-queue-dashboard) (`@strutvane/queue-dashboard`): your queues, jobs, failures, batches and workers at `/_strutvane/queues`, for platform operators.
+
+**Comments, a new add-on.** [Comments](../packages/catalogue/#pkg-comments) (`@strutvane/comments`) was first released at 0.1.0 on 2026-12-28 and needs framework 0.5. It adds threaded comments, @mentions and reactions to any record you list in `config/comments.ts`; your own policies decide who reads, writes and moderates, and everything stays inside each team. There's no admin screen for it yet: you build the screen on its JSON API. Add it with `node strut add comments`. See [Comments](../comments/).
+
+**Fourteen more add-ons and a third design.** First released on 2026-12-28 and 2026-12-29, each at 0.1.0 (checked on npm on 2026-12-29). Each guide names the framework releases the add-on needs: some work with 0.4 and 0.5, some need 0.5, and PDF and mail templates need framework 0.5.8 or later. Add one with `node strut add <name>`, or `npm install @strutvane/<name>` followed by `node strut install:<name>`:
+
+- [Agent tools](../packages/catalogue/#pkg-agent-tools) (`@strutvane/agent-tools`): a generated block about your app in `AGENTS.md` and a local, read-only MCP server for AI coding assistants. See [Agent Tools](../agent-tools/).
+- [API explorer](../packages/catalogue/#pkg-api-explorer) (`@strutvane/api-explorer`): a developer page that lists your API and tries it with your own session; off and closed by default. See [API Explorer](../api-explorer/).
+- [Backup](../packages/catalogue/#pkg-backup) (`@strutvane/backup`): encrypted backups of the database and storage, with retention, restore drills and guarded restores. See [Backup](../backup/).
+- [Activity log](../packages/catalogue/#pkg-activity-log) (`@strutvane/activity-log`): who created, changed or deleted which record, with old and new values. See [Activity Log](../activity-log/).
+- [OAuth server](../packages/catalogue/#pkg-oauth-server) (`@strutvane/oauth-server`): other services call your API as themselves, with short-lived signed tokens. See [OAuth Server](../oauth-server/).
+- [Tags](../packages/catalogue/#pkg-tags) (`@strutvane/tags`): typed tags on any record, kept inside each team. See [Tags](../tags/).
+- [Privacy](../packages/catalogue/#pkg-privacy) (`@strutvane/privacy`): personal-data exports, erasures with a cooling-off period, consent records and retention rules. See [Privacy](../privacy/).
+- [Settings](../packages/catalogue/#pkg-settings) (`@strutvane/settings`): typed settings for the app, each team or each user, stored in the database. See [Settings](../settings/).
+- [Media library](../packages/catalogue/#pkg-media-library) (`@strutvane/media-library`): files and images on any record, with collections, thumbnails and signed links. See [Media Library](../media-library/).
+- [Notification channels](../packages/catalogue/#pkg-notification-channels) (`@strutvane/notification-channels`): Slack, Microsoft Teams, SMS and web push, with a preference centre. See [Notification Channels](../notification-channels/).
+- [PDF](../packages/catalogue/#pkg-pdf) (`@strutvane/pdf`): invoices and reports from React templates, with no headless browser. See [PDF](../pdf/).
+- [Webhooks](../packages/catalogue/#pkg-webhooks) (`@strutvane/webhooks`): signed webhooks with retries and a delivery log, and checks for the ones you receive. See [Webhooks](../webhooks/).
+- [Feature flags](../packages/catalogue/#pkg-feature-flags) (`@strutvane/feature-flags`): typed flags per user, team or plan, with percentage rollouts and a kill switch. See [Feature Flags](../feature-flags/).
+- [Mail templates](../packages/catalogue/#pkg-mail-templates) (`@strutvane/mail-templates`): transactional mails each team can reword per language, with preview, publish and rollback. See [Mail Templates](../mail-templates/).
+- [Strata](../packages/catalogue/#pkg-design-strata) (`@strutvane/design-strata`) 0.5.0: a third design for the admin. Crisp stays the default, and you switch to Strata by hand. See [Strata, a third design](../designs/#strata-a-third-design).
+
+**The inspector and dashboards get admin pages.** [Inspector](../inspector/) 0.2 and [Dashboards](../dashboards/) 0.2 need framework 0.5 and show up in the admin: the inspector as a timeline at `/inspector`, each dashboard at `/dashboards/<name>`. [Observability](../observability/) 0.1.2 works with 0.5 too.
+
+### Changed in 0.5
+
+**The CSRF check compares the `Origin` of every signed-in write.** A POST, PUT, PATCH or DELETE that carries the session cookie and an `Origin` header now needs that origin to be your app's own or one listed in `csrf.origins`; otherwise it gets 419. Front ends on another origin need one line in `config/session.ts`. See [CSRF Protection](../csrf/) and the [upgrade guide](../upgrade/#front-ends-on-another-origin-need-csrforigins).
+
+**A link is stored once.** Adding a link that already exists in a pure pivot table answers 422 with a `unique_combination` issue, even without a unique index, and `migrate` warns about pivots without that index.
+
+**Keys to `users` are consistent.** A key such as `posts.author_id` shows on the admin form as a number, and `migrate` says once (not on every run) that `Post.author()` works in your code but isn't included through the API. A required `user_id` or `owner_id` key is filled with the signed-in user when the generated API creates a row (0.5.3).
+
+**`env:check` is quieter.** Keys that are empty in both `.env` and `.env.example` are no longer reported: empty means "use the default". `--strict` still reports them.
+
+**Auth, ui and the designs.** Auth has no API changes and moved to 0.5 with the framework; since 0.5.1 it keeps accounts and sessions in MySQL and MariaDB too. ui 0.5 draws the new many-to-many sections and add-on pages, and both designs style them.
+
+**The installer.** New apps are on the 0.5 core train, the add-ons you pick are installed completely during setup, and setup makes sure the core packages are at least the releases the installer was built for.
+
+### Deprecated in 0.5
+
+Nothing new is deprecated in the core packages. Renamed and uppercase error codes still work in 0.5, with a warning, and will be removed in a later release. In the inspector add-on, the list's `next_cursor` is deprecated in favour of `meta.page.nextCursor`. The [Deprecations](../deprecations/) page lists what is still on its way out.
+
+### Not in 0.5 yet
+
+These are **Not yet available**: taking aggregate columns, groups or buckets from request input (the checks for which fields a person may read come in a later release, so write them in your own code), the chart widgets for the admin, the import and export commands, and a `select()` that returns models with only some columns.
+
+## Fixes in the 0.5 line
+
+These patch releases fixed the 0.5 line. Inside a line nothing breaks, so `npm update` picks them up.
+
+### framework 0.5.9
+
+Released on 2026-12-29, the last 0.5 release. Two changes in it are deliberate behaviour changes, because they close gaps:
+
+- **The admin is never served without sign-in outside your own computer.** When the app serves the admin UI and no sign-in package is bound, the boot stops with `admin_requires_auth` unless `APP_ENV` is `local` or `testing`. In those two the admin answers only a browser on the same machine (no forwarded or tunnelled requests, and a `localhost` host name). Apps with `@strutvane/auth`, or without a UI, are unchanged.
+- **Security update for MySQL: `mysql2` 3.27 or newer.** The framework's optional `mysql2` peer now starts at 3.27.0 because of an advisory in older releases. Run `npm install mysql2@^3.27.0`.
+- **MySQL 8 without TLS.** `mysql2` 3.26 and later no longer fetch the server's public key over a plain connection, which MySQL 8's default sign-in needs on a cold server. Use TLS (`DB_SSLMODE=verify-full`), pin the key with `DB_SERVER_PUBLIC_KEY`, or, for a server you trust, set `DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true`. Such a failure is `database_public_key_required` (exit code 5), with those fixes. A MySQL URL may carry only `connectTimeout`, `socketPath` and the TLS mode. See [Database](../database/#mysql-8-without-tls).
+- **A missing database is named.** `migrate`, `migrate:*` and `db:seed` report `database_missing` (exit code 5, was 1), with the `CREATE DATABASE` statement for a database administrator to run. The app never runs it.
+- **MySQL and MariaDB transactions:** a deadlock or lock wait timeout inside a nested `transaction()` surfaces the server's own error, and every later statement of that transaction is refused with `transaction_rolled_back` instead of running on its own.
+- **Commands start about twice as fast:** the app no longer loads the old schema compiler for every command.
+- **Auth's field rules apply:** the v2 app now runs the `manifest.build` and `resource.beforeWrite` hooks, so `@strutvane/auth`'s field-level write rules refuse what they should, and unreadable fields are hidden from the admin.
+- **HTTP client:** a wildcard host in `allow` (`*.internal`) no longer opens private addresses by itself: add the range next to it (`allow(['*.internal', '10.20.0.0/16'])`). One more cloud host address is refused. See [HTTP Client](../http-client/).
+- **Logs:** packages can mark path segments that hold secrets (`registerSecretPathSegments`), which then show as `{token}` in every log line and error page. File logs are created readable by the owner and group only, and a log file that is a link is refused. Strings are redacted before they are shortened. See [Logging](../logging/).
+- hono 4.13.28, and message templates are read in linear time.
+
+### framework 0.5.8
+
+- **Database commands say what went wrong.** In `migrate`, `migrate:*` and `db:seed`, a server that doesn't answer (a refused or reset connection, an unknown host, a timeout, a PostgreSQL server that is still starting) is `database_unreachable`, and a refused login is `database_login_failed`, instead of "Unexpected error … report the bug". On SQLite, a file that can't be opened, isn't a SQLite database or can't be written is `database_unreachable`. The message names the engine, where it connected and the user; the hint names the `.env` keys to check. No password, `DB_URL` or connection string is printed. See [Database](../database/#migrate-says-database_unreachable-or-database_login_failed).
+- **`--json` carries the GRANTs to run.** `database_permission_denied`'s `data` gains `grants`, the hint's statements with one complete statement per entry (`[]` when there is nothing safe to write), and `grantsFor` (`runtime` or `migration`), whose rights they are. Tools can show them one per line, next to the hint.
+- **Exit codes fit the failure.** An unreachable database and a refused login now exit with `5` instead of `1`, and an ORM usage error that reaches a command (such as `invalid_model_options`) exits with `3` and its own code and message instead of `internal_error`. No exit code changes meaning, and a script that treats any non-zero exit as a failure is unaffected. See [Exit codes](../strut-console/#exit-codes).
+
+### framework 0.5.7
+
+- **`APP_URL` in production.** With `APP_ENV=production` and an `APP_URL` that isn't `https://`, `node strut start` logs one error line naming the fix; `security:check` and `doctor` (`app-url-https`) fail with the same text. The app still starts in 0.5; `APP_REQUIRE_HTTPS=true` makes it refuse now, as 0.6 will. See [Deployment](../deployment/#step-2-production-settings).
+- **A browser gets an HTML 404 page** for a page that doesn't exist (status, title and trace id; no script). The API and every other client keep problem+json, and such a 404 carries `Vary: Accept`. `OPTIONS` on a path with routes answers `204` with `Allow`. See [Errors](../errors/#a-page-that-doesnt-exist-in-a-browser).
+- **API-only apps:** `migrate` announces `registered: API /api/invoices` without a screen or menu entry when the app has no `@strutvane/ui`.
+- **Seeders in a teams app:** the `tenant_required` error inside a seeder, and `migrate`'s retry line, name `node strut db:seed --class <SeederName> --tenant <tenant id>` instead of suggesting to run `migrate` again. See [ORM: Tenancy](../orm-tenancy/#raw-sql-and-tenants).
+- **`node strut permissions`** also prints the tenant column and the inferred owner column of each resource without a policy file. See [Authorization](../authorization/#node-strut-permissions-what-the-opt-in-opens).
+
+### framework 0.5.6
+
+- **The generators know about teams.** In a teams app, `make:migration create_*_table` and `make:model` write `t.tenant()`, `--global` (`make:model --no-tenant`) writes a shared table, the generated seeder of a team's table skips on `migrate` and seeds one team with `db:seed --tenant`, and `make:policy` writes rules by team role (`--template team`, with `currentTeam()` and `hasTeamRole()`). See [Adding a table in a teams app](../tenancy/#adding-a-table-in-a-teams-app).
+- **`migrate` refuses a new table tenancy can't serve** (`tenant_column_missing`), before any SQL runs. A table already migrated like that is a warning.
+- **Resources without a policy file can follow the role map**, with `generatedResources: 'role-map'` in `config/auth.ts` (the default stays `'admin-only'`). `node strut permissions` shows what that would open, per role. See [Authorization](../authorization/#resources-without-a-policy-file-admins-only-or-the-role-map).
+- **Related checks use the related model's own policy** (includes, foreign keys you write, many-to-many parents). A model protected only by a route gate is admins only there.
+- **A hidden column sent to the API** is still a `422 unknown_field`, and the app now logs a warning naming how to set it in server code.
+- **A missing database GRANT** in `migrate`, `migrate:*` or `db:seed` is a `database_permission_denied` error that says what to run, instead of "report the bug". See [Database](../database/#migrate-says-database_permission_denied).
+
+### framework 0.5.5
+
+- **Unknown migration methods explain themselves.** `t.increments()`, `.notNullable()` and other names that don't exist here make `migrate` name the file and line, the call and what to write instead (`unknown_method`). See [Migrations](../migrations/#if-youve-written-migrations-in-another-tool).
+- **`Model(table, options)` warns about unknown options** (a typo such as `fillabel`), once per model and key. It becomes an error in 0.6.
+- **Interrupted MySQL and MariaDB migrations resume safely**: a statement that already took effect is recorded and skipped, and a database that matches neither state stops with `migration_interrupted` and the exact fix. See [Migrations](../migrations/#when-a-mysql-or-mariadb-migration-was-interrupted).
+
+### framework 0.5.4
+
+- `node strut dev` and `node strut start` print an address you can open: when the server listens on every address (`0.0.0.0`, as in Docker mode), the "Listening on" lines show `APP_URL`, or `http://localhost:<port>`.
+
+### framework 0.5.3
+
+- A required `user_id` or `owner_id` key to `users` no longer makes every create through the generated API fail: the API fills it with the signed-in user. A NOT NULL column left empty is a 422 naming the column instead of a 500.
+- `node strut dev` restarts after edits in Docker mode (it polls the folders), and names the `.env` keys the container's environment overrides.
+- A fresh app with no resources type-checks again.
+- `doctor` finds add-on providers registered through a file of your own, and warns about an add-on only when your framework is outside its declared range.
+- `node strut add` with no name lists the `@strutvane` packages on npm.
+- A failed boot no longer leaves the process hanging (`route:list` took over a minute to exit).
+- `schedule:work` handles a stop signal sent right after it starts.
+
+### framework 0.5.2
+
+- Docker apps on Windows and macOS find their project inside the app container again, so package commands such as `node strut auth:migration` load during setup.
+
+### framework 0.5.1
+
+- `csrf.origins` and `csrf.except` in `config/session.ts` now work (0.5.0 ignored them), merged with `validateCsrfTokens()` in `bootstrap/app.ts`. Mistakes there, and `csrf: false`, stop the app at start-up with the fix. See [CSRF Protection](../csrf/#app-wide-settings-in-configsessionts-smallest).
+- PostgreSQL connections stop a statement whose client went away (`DB_CLIENT_CHECK_INTERVAL_MS`), and the new `DB_RELEASE_CEILING_MS` caps how long a cancelled statement may hold a connection.
+- `migrate` warns about pure pivot tables without a unique index on their two keys.
+- The deprecation warnings for renamed and uppercase error codes no longer name a removal version.
+
+### auth 0.5.8
+
+- **MySQL and MariaDB:** every other store transaction that the database picks as a deadlock victim (single-use secrets, invitations, role and recovery-code changes, creating a team, renaming a team role, the shared rate-limit counter) now runs again, up to four times, instead of answering 500. Nothing is ever applied twice, and inside your own transaction nothing is retried.
+
+### auth 0.5.7
+
+Released on 2026-12-28. Like every auth since 0.5.4, it needs framework 0.5.6 or newer.
+
+- **Auth kits.** Pick one of four presets of the sign-in switches, `api`, `headless`, `basic` or `full` (the default), and switch later with `node strut auth:kit <kit>`. Switching up writes the switches and copies missing migrations; switching down counts what it affects first, refuses when teams exist or an account would lose its only way in, and needs `--confirm` (or the kit name typed in a terminal). `--pretend` shows the plan without changing anything. `node strut install:auth --kit <kit>` writes a new `config/auth.ts` for a kit, and `@strutvane/auth/kits` has the table as data. See [Auth kits](../authentication/#auth-kits-pick-what-you-need-switch-later).
+- **`GET /api/auth/features`** answers which features are on (the same booleans for every caller), so `@strutvane/ui` can pick its screens.
+- **Two new switches:** `browserSessions` (the sessions routes; on by default, so existing apps keep them) and `screens` (read by ui only). `passkeys` no longer needs a `passkeys` block: without one the relying party comes from `APP_URL`.
+- **Get back in with `node strut auth:recover`.** From the server's terminal: list the platform admins (or a team's owners with `--team`), reset a password, create an admin, remove an account's two-factor and passkeys so it enrolls again, or sign it out everywhere. It names the database and `APP_ENV`, shows the plan and asks to confirm, never takes a password as a flag, and writes an audit record to `storage/logs/auth_audit.log`. See [Getting back in with `auth:recover`](../authentication/#getting-back-in-with-authrecover).
+- **Revocation reaches every request.** Changing or resetting a password, resetting the second factor and signing out everywhere now stop sessions and API tokens issued before, on their next request. This needs a new migration: run `node strut auth:migration`, then `node strut migrate` (without it, revocation works as before).
+- **Admin commands mail the owner.** `auth:recover` and `auth:user:password` boot the app for its mailer and event bus, so the owner gets the usual mail and your listeners see the revocation events. Commands that open the app's database refuse to run as root unless `--allow-root`.
+
+### auth 0.5.6
+
+- **MySQL and MariaDB:** removing a passkey or changing a team member's role no longer fails with a server error when the database picks it as a deadlock victim. The whole check runs again (up to four tries, with a short random pause), deciding from the rows as the other writer left them, so a team never loses its last owner and an account never loses its last way in. A lock wait timeout still fails at once, as before.
+- **If you call these checks inside your own transaction**, a deadlock rolls back your whole transaction, so auth can't retry for you: stop writing in that transaction and retry all of it. Open transactions with `db.transaction()`, never a raw `BEGIN`.
+
+### auth 0.5.5
+
+- **You can't remove your last way to sign in.** Removing a passkey that is the account's only way in (no password, no other passkey) is refused with 409 `last_sign_in_method` ("Add another way to sign in before removing this one"), and nothing is removed. With email links on, every account keeps a way in, so the guard doesn't apply. The check and the removal happen together under one lock, so two removals at once can't both slip through.
+- **For operators:** `auth.system.removePasskey({ userId, passkeyId, allowLastSignInMethod? })` keeps a way in by default; only `allowLastSignInMethod: true` removes the last one (for a lost or stolen device), and then answers `'ok-last'` so you know to give the person a way back with `node strut auth:user:password`.
+- **Sessions from a newer auth keep working** after a rollback: a sign-in method this version doesn't know reads as `'unknown'` instead of failing. If your code switches over `SessionMethod`, add a case for `'unknown'`.
+
+### auth 0.5.4
+
+- **The role map reaches generated resources inside a team**: with `generatedResources: 'role-map'`, a team role's `'*'` and `'*.view'`, and `{ own: true }` grants, now apply to resources without a policy file, because auth reads their tenant and owner columns from the framework. Without the opt-in, nothing new opens.
+- **Needs framework 0.5.6 or newer.** Update the framework and auth together.
+
+### auth 0.5.3
+
+- **API tokens from the command line:** `node strut auth:token:create`, `auth:token:list` and `auth:token:revoke`. See [API Tokens](../api-tokens/).
+- **Tokens bound to a team** (`--team`) reach that team's data, with the account's role there, only while it stays a member. Unbound tokens reach no team. After updating, run `node strut auth:migration`, then `node strut migrate`, to add the columns binding needs. See [Tokens in an app with teams](../api-tokens/#tokens-in-an-app-with-teams).
+- **Team invitations:** owners can list and withdraw pending invitations, and the invitation link opens a page auth serves itself, so it works in every app. See [Authentication](../authentication/#teams).
+- **One error shape:** every auth answer is a problem in the framework's shape, with a catalog title.
+- `node strut list` shows `tenant:create` and `tenant:member:add` in a teams app; `POST /api/auth/teams` takes a `slug`.
+
+### auth 0.5.1 and 0.5.2
+
+- **0.5.1:** sign-in works on MySQL and MariaDB (accounts, sessions and tokens are kept there, not in memory), a `DB_PASSWORD` kept only in `.env` is read, and once a database is configured auth never falls back to memory. Admins of resources without their own auth policy can filter and sort again.
+- **0.5.2:** `tenant:create` and `tenant:member:add` are hidden, and refused, in apps with teams off.
+
+### ui 0.5.2
+
+Released on 2026-12-28. Everything below is backwards compatible. Two changes show in every design without any work: the page background follows the theme, and enum values are badges. The other hooks change nothing on screen until a design styles them. The details, with an example for each, are in [For design authors: new hooks in ui 0.5.2](../designs/#for-design-authors-new-hooks-in-ui-052).
+
+- **The page follows the theme.** The scrollbar and the overscroll area turn dark in dark mode: ui sets `color-scheme` and the background on `<html>`, at zero specificity, so your own `html { background }` still wins. Admin embedded in a page of your own? Pass `documentTheme={false}` to `<DesignProvider>` (or to `designStylesheet()`), and `<html>` is left alone. See [My page background changed](../designs/#my-page-background-changed-after-the-ui-update).
+- **List columns know their type.** Every list header and cell carries `data-sv-type` (the field type); numeric columns also carry `data-sv-align="end"`, so a design can right-align them with tabular figures. `columnHints()` in `@strutvane/ui/core` gives your own tables the same attributes.
+- **Enum values are badges** (the design's `Badge` with tone `neutral`), in lists and on record pages; record fields carry `data-sv-type` too.
+- **Long cell values can be cut off.** Each list cell's content sits in `<span data-sv-part="cell-value">`, so a design can truncate it; a cut-off value shows its full text as a tooltip when the pointer rests on it.
+- **An optional `Tooltip` slot.** Designs can theme tooltips; without the slot, a neutral bubble is used. The Back button now shows its tooltip on keyboard focus too, and Escape closes it.
+- **Sticky table header.** The list's scroll box carries `data-sv-viewport="table"` and its header `data-sv-part="table-head"`, so a design can keep the header in view. Above 100 rows, the list scrolls the box only when the design bounds its height; otherwise the page scrolls, as before.
+- **A close button in the mobile menu.** `closeNav` is a labelled "Close" button for the drawer that returns focus to the menu button.
+- **Styleable selects.** In browsers with customizable selects, every single-choice select gets `<button><selectedcontent></selectedcontent></button>`, so a design can style the closed select.
+- **Fix:** the design kit's token check skips `@media`, `@supports`, `@layer` and other at-rules (and nested rules), so a print-only token no longer leaks into the contrast check.
+
+### ui 0.5.1
+
+- **Stricter checks for design values.** Design tokens and the public overrides (`--brand-hue`, `--font-sans`, `--radius`, `--density`) are refused when they have unbalanced brackets or quotes, `@` (such as `@import`), a comment closer, control characters or newlines, or `url(` and similar functions. A refused override is dropped from the stylesheet, as before; a design with such a value fails `defineDesign`.
+
+### redis 0.2.2
+
+- **Redis problems carry their friendly text.** The provider adds the package's English message catalog to the app at boot, so a `redis_unavailable` or `lock_timeout` problem has its catalog detail as well as its title (for `redis_unavailable`: "The server is busy. Please try again in a moment."). The cause (host, port, the server's reply) still goes only to the log. See [Redis](../redis/#health-and-failures).
+
+### create-strutvane 0.5.8
+
+- **New MySQL apps install again:** database drivers are written as ranges at the framework's floor (`mysql2` `^3.27.0`, `pg` `^8.23.1`), and in Docker mode the MySQL service is reached with `DB_SSLMODE=require`.
+- **Teams apps:** `config/tenancy.ts` is written with plain keys (`enabled: true`, `column: 'tenant_id'`), which every add-on installer reads.
+- Daily logs go to `storage/logs/strutvane-<date>.log`, and the AI assistants question no longer promises "skills".
+
+### create-strutvane 0.5.6 and 0.5.7
+
+- **0.5.6: Docker problems by name.** In Docker mode, when setup can't reach the app container (it's stopped or missing, or Docker isn't answering), setup says so and names the fix (`node strut services:up`, or start Docker Desktop) instead of showing Docker's own line. On MySQL and MariaDB, an interrupted migration is shown with the framework's hint.
+- **0.5.7: reads framework 0.5.8's database codes.** An unreachable server, a SQLite file that can't be opened and a refused login are named as such, with the `.env` keys to check. When rights are missing, setup says whether the `GRANT` statements are for the app's own login or the migrations' login. Older frameworks are read as before.
+
+### create-strutvane 0.5.5
+
+- **Clearer setup errors.** When the database login connects but lacks rights, setup shows the framework's own report with the exact `GRANT` statements to run (one per line) and the command that continues setup. A failed `migrate` is named by its real cause (an invalid `.env`, a refused migration, an unreachable server, a refused login) instead of a guess.
+- **API tokens:** in apps with API tokens on, the "Ready" box shows how to make one: `node strut auth:token:create <admin> --name "CI"` (add `--team` in a teams app).
+- **Paths you can paste:** every printed `cd` works as is in PowerShell and Git Bash, including folder names with spaces.
+- New apps start on `@strutvane/framework` `^0.5.7` and `@strutvane/auth` `^0.5.4`, and `.env.example` documents `APP_REQUIRE_HTTPS` (commented out): set it to make production refuse to start without an `https` `APP_URL`.
+
+### create-strutvane 0.5.3 and 0.5.4
+
+- **0.5.3: several projects on one computer in Docker mode.** Each new project gets its own Docker name and session cookie name, taken ports move to free ones when the project starts, moved and copied folders are recognised, and `node strut services:destroy` and `services:rename` arrive. See [Several Projects on One Computer](../docker-several-projects/).
+- **0.5.4:** `npm create strutvane@latest .` creates the app in the current folder; `--sign-in none` is refused with its plan; a flag given twice with different values is refused, and an unknown one gets "did you mean"; a login on your own server that lacks a right gets the SQL that grants it; a teammate's `npm run setup` in a fresh clone works on the day an installer is released; Docker's "What's next" hints no longer appear in setup output. See [Installation](../installation/).
+
+### create-strutvane 0.5.1 and 0.5.2
+
+- **0.5.1:** picked add-ons are installed completely during setup; the inspector, observability and the queue dashboard are offered; the admin's one-time password is printed only to a terminal; Docker mode adds `redis` and `meilisearch` containers when you pick them, and `npm test` runs in the container.
+- **0.5.2:** a new project never adopts an earlier project's Docker data (it picks a free `COMPOSE_PROJECT_NAME` or asks), older installed core packages are updated after npm, and `npm run setup` re-checks steps whose result can vanish. See [Installation](../installation/#resume-with-npm-run-setup).
+
+### Add-ons on the 0.5 line
+
+Add-ons have their own version numbers. Update one with `npm update @strutvane/<name>`; nothing in these releases breaks.
+
+- **[Log viewer](../packages/catalogue/#pkg-log-viewer) 0.1.1:** the viewer no longer answers 404 everywhere right after `node strut add log-viewer`. The empty `ipAllowList: []` the installer writes now means "no address limit", so local mode, `LOG_VIEWER_TOKEN` and your gate decide again; production stays closed by default. A gate or hook that throws still refuses the request, now with a 500 that is written to the log instead of a silent 404.
+- **[Search](../packages/catalogue/#pkg-search) 0.1.1 and 0.1.2:** `node strut add search` without `--engine` picks the database engine, which needs no server, unless `MEILISEARCH_HOST` is already set. A bad search request (a field that isn't filterable or sortable, a bad value or page) answers 400 instead of 500, and an engine outage answers 503.
+- **[Charts](../charts/) 0.1.1 to 0.1.3:** a metric you may not read answers exactly like one that doesn't exist (0.1.1). String columns can be a `groupBy`, and one invalid metric is switched off instead of stopping the app (0.1.2). `node strut install:charts` prints the permissions charts checks and a line to paste into `config/auth.ts` (0.1.3); see [Who may read a metric](../charts/#who-may-read-a-metric).
+- **[Dashboards](../dashboards/) 0.2.1 and 0.2.2:** one widget that doesn't fit its model is switched off instead of stopping the app, and comes back without a restart once it's fixed (0.2.1). `node strut install:dashboards` and `make:dashboard` print the permissions to grant and a line to paste into `config/auth.ts` (0.2.2); see [Granting the permissions](../dashboards/#granting-the-permissions).
+- **[Inspector](../inspector/) 0.2.1:** in Docker mode, `node strut add inspector` and the start-up log say why local mode doesn't open from your browser, and what to do: bind a gate and sign in. See [The page in the admin](../inspector/#the-page-in-the-admin).
+- **[Observability](../observability/) 0.1.3:** traces report the installed package version (it stayed at 0.1.0 before).
+- **[Health checks](../health/) 0.2.1 and [Social login](../packages/catalogue/#pkg-social-login) 0.3.1:** both accept framework 0.5, so `node strut add` works in a 0.5 app. No code changes.
+- **Social login 0.3.2:** running `node strut add social-login --providers github` after a first install adds GitHub's settings to `config/social-login.ts` while the file is still as the installer wrote it; a file you edited is kept, and the installer prints the block to paste. The start-up warning about a missing account binding now says what to do next.
+- **[`npx strutvane`](../packages/catalogue/#pkg-strutvane) 0.2.1:** finds your project inside a Strutvane Docker container on Windows and macOS.
+
+## What's new in Strutvane 0.4
+
+0.4 was the **relationships** release, released on 2026-12-06. Relationships between your tables now reach the generated API exactly as you wrote them in your models: a post's tags, an order's items, a user's posts. If your app is on 0.3, read the [upgrade guide](../upgrade/) first. For most apps it's a version bump plus one `node strut migrate`.
+
+On npm today, all **available**: [`@strutvane/framework`](../packages/catalogue/#pkg-framework) 0.4.2, [`@strutvane/auth`](../packages/catalogue/#pkg-auth) 0.4.1, [`@strutvane/ui`](../packages/catalogue/#pkg-ui) 0.4.0, the designs [`@strutvane/design-crisp`](../packages/catalogue/#pkg-design-crisp) and [`@strutvane/design-vivid`](../packages/catalogue/#pkg-design-vivid) 0.4.0, and the installer [`create-strutvane`](../packages/catalogue/#pkg-create-strutvane) 0.4.1. A new app gets all of them:
+
+```bash
+npm create strutvane@latest my-app
+```
+
+**What you'll see** in the new app's `package.json`:
+
+```json title="package.json (excerpt)"
+{
+  "dependencies": {
+    "@strutvane/auth": "^0.4.0",
+    "@strutvane/design-crisp": "^0.4.0",
+    "@strutvane/framework": "^0.4.0",
+    "@strutvane/ui": "^0.4.0"
+  }
+}
+```
+
+0.4 also carries every fix from the 0.3 patch releases (0.3.1 to 0.3.4, listed [below](#fixes-in-the-03-line)), and the 0.4 line has had patch releases of its own since then ([Fixes in the 0.4 line](#fixes-in-the-04-line)).
+
+### New in 0.4
+
+**Includes come from your models.** The names you can ask for with `?include=` are now your model's own relationship methods. `Post.tags()` means `GET /api/posts?include=tags`, and `Order.items()` means `?include=items`. Before, the name was guessed from the child table, and a custom name answered 422. See [Relationships](../orm-relationships/#using-relationships-in-the-generated-api).
+
+```ts title="app/models/post.ts"
+import { Model } from '@strutvane/framework/database'
+import { Tag } from './tag.ts'
+
+export class Post extends Model('posts', { fillable: ['title', 'body', 'status'] }) {
+  tags() {
+    return this.belongsToMany(Tag, 'post_tag')
+  }
+}
+```
+
+**Many-to-many in the API.** A `belongsToMany` relationship (rows linked through a pivot table, like posts and tags through `post_tag`) works with `?include=tags`. The tags are loaded through the pivot, and only the tags the tag policy lets the person see are shown.
+
+**An allow-list you can read.** `node strut migrate` reads your model files (without running them) and writes the relationships it finds into `.strutvane/resources.json`. That list is what the API accepts. A relationship method must be one plain `return this.belongsTo/hasMany/belongsToMany(…)` with no parameters to be on it. Anything else is listed under `skippedRelations` with the reason, and `migrate` prints a warning for it.
+
+**A cap per parent.** A `belongsToMany` include shows at most 100 related rows per parent by default. Change it with `configureOrm({ maxIncludedPerParent })`. When rows are cut, a list says so in `meta.truncated`, and one record says so in the `Strutvane-Truncated-Includes` header.
+
+**Pivot tables stay out of the admin.** A pure pivot table (two foreign keys, plus only `id`, timestamps and the tenant column) gets `"pivot": true` in `resources.json`. The admin shows no screen or sidebar entry for it, and its API is still served. See [The Sidebar](../crud-sidebar/#pivot-tables-have-no-entry).
+
+**New ORM helpers.** `Post.relationNames()` lists a model's relationship methods, and `Post.relation('tags').describe()` tells you a relationship's kind, table and keys. See [Relationships](../orm-relationships/#looking-at-a-models-relationships).
+
+**Three add-on packages you can install.** These are on npm and work with both 0.3 and 0.4 apps. Add one with `node strut add <name>`:
+
+- [Redis](../packages/catalogue/#pkg-redis) (`@strutvane/redis`): Redis and Valkey stores for the cache and sessions. See [Redis](../redis/).
+- [Health checks](../packages/catalogue/#pkg-health) (`@strutvane/health`): checks for your database, migrations, cache, disk and more, run with `node strut health:check` or read from a protected `/health.json`.
+- [Social login](../packages/catalogue/#pkg-social-login) (`@strutvane/social-login`): sign in with Google, Microsoft, GitHub and Apple.
+
+**Three more add-ons, for 0.4 apps.** First released at 0.1.0 on 2026-12-09 (India time), these need `@strutvane/framework` 0.4. All three are now at 0.1.1. Add one with `node strut add <name>` (the inspector also needs `node strut migrate` for its table):
+
+- [Inspector](../packages/catalogue/#pkg-inspector) (`@strutvane/inspector`): see each request with the SQL it ran, its exceptions, jobs and notifications while you develop. Off by default and refused in production. See [Inspector](../inspector/).
+- [Dashboards](../packages/catalogue/#pkg-dashboards) (`@strutvane/dashboards`): stat cards, trends and top-N tables declared in code, computed inside each user's permissions and team. See [Dashboards](../dashboards/).
+- [Observability](../packages/catalogue/#pkg-observability) (`@strutvane/observability`): OpenTelemetry traces and metrics, plus a protected Prometheus endpoint. See [Observability](../observability/).
+
+**`npx strutvane` 0.2.0.** The small [`strutvane`](../packages/catalogue/#pkg-strutvane) package runs your project's own `node strut` from anywhere inside it, and tells you how to create a project when you're outside one.
+
+### Changed in 0.4
+
+**A refused include answers 422 `include_not_allowed`.** A name that isn't on the allow-list, or a method that no longer matches it, is refused, and nothing is loaded. If a model was edited without running `migrate`, the app also logs one warning per relationship that names the fix.
+
+**Changing a pivot row needs more permission.** Creating, changing or deleting a pivot row needs the pivot's own policy **and** `update` on both rows it links; otherwise the answer is 403.
+
+**Resources list only real relationships.** A resource with a model no longer lists foreign-key relationships that the model doesn't declare (they could never be included).
+
+**Add-ons must say they support 0.4.** The 0.4 command line refuses an add-on whose range still says `^0.3.0`, with exit code 7 and `incompatible_package`.
+
+**Auth, ui and the designs.** No API changes. They moved to 0.4 so they can be installed together with framework 0.4. Auth's tables are internal, so the new pivot and include rules don't touch them.
+
+**The installer.** New apps are created on the 0.4 core train, and their setup already runs `migrate`, so `.strutvane/resources.json` has the allow-list from the start.
+
+### Deprecated in 0.4
+
+Nothing new is deprecated in 0.4. The [Deprecations](../deprecations/) page lists what is still on its way out.
+
+### Not in 0.4 yet
+
+At 0.4.0, `migrate` wrote only `belongsTo` methods for you, and the admin had no widget for many-to-many links. Framework 0.4.1 added the other side of each relationship (see [below](#framework-041)), and 0.5 added the admin widget.
+
+## Fixes in the 0.4 line
+
+These patch releases fixed the 0.4 line, and every one of these fixes is also in 0.5.
+
+### framework 0.4.2
+
+- `node strut` commands start faster: a few large modules that only some commands need now load on first use.
+- `migrate` no longer stops when it can't write a new model file (for example when another program holds it on Windows). It warns, and the next `node strut migrate` fills the file. Model files are written all at once, so a crash never leaves half a file.
+
+### framework 0.4.1
+
+- `migrate` also writes the other side of a relationship: for a new `belongsTo`, the parent model gets its `hasMany` (`Customer.orders()`), and a pure pivot table gives both models a `belongsToMany`. So `?include=orders` works after one `migrate`. Nothing already in your file changes, and a method you deleted is never written back.
+- A refused include logs a warning, once per model, that says what an include needs.
+- A duplicate under a unique index on several columns is one issue, `unique_combination`, instead of one `unique` issue per column.
+- `record_in_use` uses the singular name ("This customer is still referenced by other records."), and `make:policy` reads the model's real table name.
+- `queue:work --max-time` stops on time in every wait, and prints how long the app took to start and how long the worker ran.
+
+### auth 0.4.1
+
+- Commands and the server start faster: the passkey library loads on the first passkey request instead of at boot. Passkeys work the same.
+
+### inspector, observability and dashboards 0.1.1
+
+- **inspector:** its migration creates `inspector_entries` as an internal table, so `node strut migrate` no longer lists it as an app resource. See [Inspector](../inspector/).
+- **observability:** the generated `config/observability.ts` no longer sets `acceptTraceparent: true`, so upstream trace headers are continued only behind trusted proxies. Apps that installed 0.1.0 can delete that line. See [Observability](../observability/#my-app-continues-every-upstream-trace).
+- **dashboards:** the installer no longer writes an example dashboard on `User` (it showed nothing, because the app's `UserPolicy` lets nobody list users). `app/dashboards/index.ts` starts empty with a short guide, and the installer never edits your policies; it says what to add yourself for [a dashboard on users](../dashboards/#a-dashboard-on-users). `node strut remove dashboards` also deletes the files it wrote while they're unchanged, and names the kept files that still import the package.
+
+### create-strutvane 0.4.1
+
+- The installer offers the add-ons that are published and work with 0.4: `@strutvane/health`, `@strutvane/redis` and `@strutvane/social-login`. For each one you pick, the "Ready" box ends with a `Finish: node strut add <package>` line that runs its installer.
+- `--admin-password generate` says what really happens: the password is shown once at the end in an interactive run, and never printed with `--yes`, in CI or without a terminal.
+- The "Database name" question no longer says the database is created on your own server: setup prints the exact SQL for an administrator to run instead.
+
+## Fixes in the 0.3 line
+
+These patch releases fixed the 0.3 line, and every one of these fixes is also in 0.4.
+
+### framework 0.3.4
+
+- `node strut make:test <Name>` writes a test that boots your app and sends it requests (`tests/feature/<name>.test.ts`); `--unit` writes `tests/unit/<name>.test.ts`, which boots nothing. `--model=<Model>` imports your model, and an existing file is kept unless you pass `--force`.
+- The hint for an unknown queued job names the two real ways to register a job.
+- The `MAIL_LOG_BODIES` docs now match what the code does.
+- The table names you set in `config/queue.ts`, `config/cache.ts` and `config/notifications.ts` count as internal: no resource, sidebar entry or route.
+
+### framework 0.3.3
+
+- `APP_ENV=testing node strut migrate` (and the other `migrate:*` commands and `db:seed`) now work on the test database. If the test database is missing or is the same as your development database, the risky commands stop with `test_database_required`.
+- The framework's own bookkeeping tables (notifications, scheduler locks, queue outbox and others) are internal.
+- A busy or briefly unreachable database answers 503 `service_unavailable` with `Retry-After: 2` instead of a 500, so clients know that trying again will work.
+
+### framework 0.3.2
+
+- `queue:work`, `queue:failed`, `queue:forget` and `queue:flush` without the queue tables stop with `queue_tables_missing` and a hint.
+- `queue:work --max-time` also stops a worker that is waiting for jobs, and `queue:work --once` processes the next job, if there is one, then stops.
+- Generated files type-check under your app's strict settings.
+- New factories are filled with fake values from their migration, so seeders from `make:migration --seeder` work on the first `migrate`.
+- Seeders can call `skip(reason)`; a skipped seeder is offered again next time.
+- `filter[field]=value` means `filter[field][eq]=value`, as documented.
+- `make:resource` in an app points you to `make:controller <Name>Controller --resource`.
+
+### framework 0.3.1
+
+- `node strut dev` gives the UI's development server only the files it needs.
+- An `https://` `APP_URL` makes the `XSRF-TOKEN` cookie `Secure` and turns on HSTS in production; `TRUST_PROXY` sets how many proxies are in front of the app.
+- New `node strut make:controller <Name>Controller` (see [Controllers](../controllers/#generating-controllers)).
+- Responses meant for one user get `Cache-Control: no-store`.
+- The Node server has slow-client and connection limits, set with the `SERVER_*` keys in `.env`.
+
+### auth, ui and create-strutvane 0.3.1
+
+- **auth:** `node strut auth:user:create` makes an account that can sign in, with `--role` and `--verified` ([Authentication](../authentication/#creating-accounts-from-the-command-line)). Common passwords are refused by default ([Passwords](../passwords/#breached-and-common-passwords)).
+- **ui:** signing in at `/login` lands on the home page, which links to every section you may open.
+- **create-strutvane:** the cache and queue settings follow your answers, new apps refuse common passwords, and `/` is the UI in apps with a UI.
+
+## What's new in Strutvane 0.3
+
+0.3 was the **background work** release (2026-12-05). It added what happens *outside* a request: jobs, mail, notifications, a timetable and a real cache.
+
+### New in 0.3
+
+**Queues.** Move slow work out of the request into jobs that a worker runs in the background, with retries, timeouts, unique jobs, chains, batches and a transactional outbox. See [Queues](../queues/).
+
+```bash
+node strut queue:table
+node strut migrate
+node strut queue:work
+```
+
+**Mail.** Mailable classes, `Mail.to(…).send()`, attachments, `Mail.fake()` in tests and `node strut mail:test <to>`. See [Mail](../mail/).
+
+**Notifications.** One class, several channels: `mail`, `database` and `broadcast`. See [Notifications](../notifications/).
+
+**Task scheduling.** Your timetable lives in code (`routes/console.ts`), and one cron entry runs `node strut schedule:run` every minute. See [Task Scheduling](../scheduling/).
+
+**A real cache.** `Cache.remember()`, tags, atomic locks, `flexible()` and a `RateLimiter`, kept **per team** automatically. See [Cache](../cache/).
+
+**`make:controller` and accounts from the command line**, both added in 0.3.1 (see above).
+
+### Changed in 0.3
+
+**The API lives under `/api`.** 0.2 apps served their API at `/api/v1`. A 0.3 app serves it at `/api`, and `@strutvane/auth` at `/api/auth`. A version in the URL is still possible, and opt-in ([Routing](../routing/#versioned-apis)).
+
+**`/` is the UI.** In an app with a UI, `/` shows the sign-in page and then the admin's home page. API-only apps keep a welcome page.
+
+**Plain version numbers.** Every core package became a plain `0.3.x` on `latest`.
+
+### Removed and retired in 0.3 (with replacements)
+
+No API was removed in 0.3. Two release habits and one default were retired:
+
+| Retired | Use instead |
+|---|---|
+| `-next.N` pre-releases (`0.2.0-next.6`) | Plain versions (`0.3.0`, `0.4.0`, …) on `latest` |
+| The `next` dist-tag (`npm create strutvane@next`) | `@latest`, or no tag at all |
+| `/api/v1` as the default API prefix | `/api`; a version in the URL is opt-in ([Routing](../routing/#versioned-apis)) |
+
+## Common mistakes
+
+### `npm update` didn't move me to the next line
+
+**Why:** a 0.6 range such as `^0.6.3` never matches 0.7. That's on purpose: a new line may break things, so you move to it when you're ready.
+**Fix:** follow the [upgrade guide](../upgrade/), then change the ranges of the core packages together:
+
+```json title="package.json"
+"@strutvane/framework": "^0.7.0",
+"@strutvane/auth": "^0.5.10",
+"@strutvane/ui": "^0.6.1"
+```
+
+### My new app says `^0.5.7`, not `^0.7.0`
+
+**Why:** that's expected today. The installer 0.5.8 still writes the 0.5 ranges; a newer installer hasn't shipped yet.
+**Fix:** move the new app to 0.7 with the [upgrade guide](../upgrade/#move-the-core-packages-to-07-together):
+
+```bash
+npm install @strutvane/framework@^0.7.0 @strutvane/auth@^0.5.10 @strutvane/ui@^0.6.1 @strutvane/design-crisp@^0.5.2
+node strut migrate
+```
+
+### I'm reading the docs for the wrong version
+
+**Why:** a search engine or an old link took you to another line's docs.
+**Fix:** use the version switcher at the top of the page; it keeps you on the same page when it exists. Links that start with `/docs/latest/` always go to the current line.
+
+## Next steps
+
+- [Upgrade Guide](../upgrade/): moving from 0.6 to 0.7.
+- [HTTP Client](../http-client/): the new port rule, `untrusted()` and `config/http.ts`.
+- [Deployment](../deployment/#step-2-production-settings): the production settings, including the `https` `APP_URL`.
+- [Versioning & Support](../versioning/): branches, dist-tags, support windows and deprecations.
+- [Package Catalogue](../packages/catalogue/): every package and its status.

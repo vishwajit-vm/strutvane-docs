@@ -31,6 +31,8 @@ export const docsRepositoryUrl = 'https://github.com/vishwajit-vm/strutvane-docs
 
 /** Content of each branch's docs. No `main` here: its preview build is optional. */
 export const sources: DocsSources = {
+  '0.8.x': { folder: 'versions/0.8.x' },
+  '0.7.x': { folder: 'versions/0.7.x' },
   '0.6.x': { folder: 'versions/0.6.x' },
   '0.5.x': { folder: 'versions/0.5.x' },
   '0.4.x': { folder: 'versions/0.4.x' },
