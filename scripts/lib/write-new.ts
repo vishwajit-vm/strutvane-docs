@@ -19,7 +19,7 @@ import { DocsBuildError, isErrorCode } from './errors.ts'
  *
  * @example
  * ```ts
- * writeNew(join(distDir, 'docs/latest/index.html'), redirectHtml('/docs/0.6.x/'))
+ * writeNew(join(distDir, 'docs/latest/index.html'), redirectHtml('/docs/0.8.x/'))
  * ```
  */
 export function writeNew(file: string, content: string): void {

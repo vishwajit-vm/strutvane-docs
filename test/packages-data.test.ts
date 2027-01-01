@@ -81,7 +81,8 @@ describe('packages data (src/data/packages.json)', () => {
     const releases = pageSource('releases')
     const line = current.line
     const due = data.packages.filter((entry) => entry.since === line)
-    assert.ok(due.length > 0, `no entry is marked since ${line}`)
+    // A line may bring no new package at all (0.8 changed only the framework), so an empty list is
+    // fine; every entry that is marked since this line must still be linked.
     for (const entry of due) {
       assert.ok(releases.includes(`packages/catalogue/#pkg-${entry.id})`), `releases page does not link ${entry.id} (packages/catalogue/#pkg-${entry.id})`)
     }

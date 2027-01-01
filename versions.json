@@ -1,16 +1,38 @@
 {
-  "current": "0.6",
+  "current": "0.8",
   "lines": [
     {
-      "line": "0.6",
-      "branch": "0.6.x",
+      "line": "0.8",
+      "branch": "0.8.x",
       "distTag": "latest",
       "node": ">=24.3",
       "released": "2027-01-01",
       "bugFixesUntil": null,
       "securityUntil": null,
-      "docs": "/docs/0.6.x/",
+      "docs": "/docs/0.8.x/",
       "status": "active"
+    },
+    {
+      "line": "0.7",
+      "branch": "0.7.x",
+      "distTag": "none",
+      "node": ">=24.3",
+      "released": "2027-01-01",
+      "bugFixesUntil": "2027-01-01",
+      "securityUntil": "2027-01-01",
+      "docs": "/docs/0.7.x/",
+      "status": "eol"
+    },
+    {
+      "line": "0.6",
+      "branch": "0.6.x",
+      "distTag": "none",
+      "node": ">=24.3",
+      "released": "2027-01-01",
+      "bugFixesUntil": "2027-01-01",
+      "securityUntil": "2027-01-01",
+      "docs": "/docs/0.6.x/",
+      "status": "eol"
     },
     {
       "line": "0.5",
