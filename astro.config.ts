@@ -84,6 +84,8 @@ export default defineConfig({
       routeMiddleware: './src/route-middleware.ts',
       components: {
         Banner: './src/components/Banner.astro',
+        // Adds the author credit and the trademark pointer under every page.
+        Footer: './src/components/Footer.astro',
         Header: './src/components/Header.astro',
         PageSidebar: './src/components/PageSidebar.astro',
         PageTitle: './src/components/PageTitle.astro',
