@@ -86,6 +86,15 @@ describe('built site', { skip }, () => {
     assert.match(readFileSync(join(dist, '404.html'), 'utf8'), /docs\/latest\//)
   })
 
+  it('every version credits the author and points at the trademark policy in the footer', () => {
+    for (const page of ['docs/0.5.x/migrations', 'docs/0.1.x/migrations']) {
+      const credit = /<p[^>]*data-docs-credit[^>]*>([\s\S]*?)<\/p>/.exec(html(page))?.[1] ?? ''
+      assert.match(credit, /Vishwajit Mall/, page)
+      assert.match(credit, /vishwajitmall50@gmail\.com/, page)
+      assert.match(credit, /TRADEMARKS\.md/, page)
+    }
+  })
+
   it('each version has its own search index covering all its pages', () => {
     for (const version of versions) {
       const pages = listContentPages(resolveContentDir(version, { root })).length

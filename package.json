@@ -5,6 +5,11 @@
   "type": "module",
   "description": "The Strutvane documentation site: versioned docs (one Starlight build per version), deployed to GitHub Pages.",
   "license": "MIT AND CC-BY-4.0",
+  "author": {
+    "name": "Vishwajit Mall",
+    "email": "vishwajitmall50@gmail.com",
+    "url": "https://github.com/vishwajitvm"
+  },
   "engines": {
     "node": ">=24"
   },

@@ -126,7 +126,13 @@ One-time setup in Vercel (Project → Settings → Environment Variables, Produc
 
 Then redeploy. Without both values `/internal/` answers 503 (closed), never the page. To change who has access, change the password and redeploy: that also signs everyone out. `/internal/logout` signs you out.
 
+## Author
+
+Strutvane is created and maintained by **Vishwajit Mall** — [@vishwajitvm](https://github.com/vishwajitvm) · vishwajitmall50@gmail.com
+
+Trademarks: see [TRADEMARKS.md](TRADEMARKS.md).
+
 ## License
 
-- **Code** (site code, scripts, components): [MIT](LICENSE)
-- **Documentation content** (`versions/**`): [CC BY 4.0](LICENSE). Share and adapt it with credit.
+- **Code** (site code, scripts, components): [MIT](LICENSE) © Vishwajit Mall
+- **Documentation content** (`versions/**`): [CC BY 4.0](LICENSE) © Vishwajit Mall. Share and adapt it with credit.

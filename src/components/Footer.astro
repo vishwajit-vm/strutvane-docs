@@ -1,0 +1,31 @@
+---
+/**
+ * Starlight's page footer (edit link, last updated, previous/next) plus the author credit.
+ *
+ * Why an override: the credit and the trademark pointer must be on every page of every version
+ * (decision #136), and the footer is the one component every docs page renders.
+ */
+import Default from '@astrojs/starlight/components/Footer.astro'
+---
+
+<Default />
+<p class="docs-credit" data-docs-credit>
+  Strutvane is created and maintained by <strong>Vishwajit Mall</strong> —
+  <a href="https://github.com/vishwajitvm">@vishwajitvm</a> ·
+  <a href="mailto:vishwajitmall50@gmail.com">vishwajitmall50@gmail.com</a>. Code under the MIT
+  licence. Strutvane™ is a trademark of Vishwajit Mall:
+  <a href="https://github.com/vishwajit-vm/strutvane/blob/main/TRADEMARKS.md">trademark policy</a>.
+</p>
+
+<style>
+  .docs-credit {
+    margin-block-start: 2rem;
+    padding-block-start: 1rem;
+    border-block-start: 1px solid var(--sl-color-hairline);
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+  .docs-credit a {
+    color: inherit;
+  }
+</style>
