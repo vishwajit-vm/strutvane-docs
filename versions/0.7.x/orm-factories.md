@@ -67,6 +67,19 @@ export default defineFactory(Post, ({ faker, sequence }) => ({
 - The keys are typed by the table's columns, so a typo or a wrong value type doesn't compile.
 - A foreign key may be another factory: then a parent is created for each record.
 
+`sequence` is unique, not a position. Each `create()` call goes on from the last number that factory handed out in this process (and never starts at or below the rows already in its table, soft-deleted ones included), so it is not 1, 2, 3… again for every call. Code that picks from a list with `(sequence - 1) % 12` works for the first call and goes wrong from the second. For a counter that restarts with each call, keep your own variable in a closure:
+
+```ts title="database/seeders/department.seeder.ts"
+const NAMES = ['Cardiology', 'Neurology', 'Oncology'] as const
+
+for (const branch of branches) {
+  let index = 0 // this call's own counter: 0, 1, 2… again for every branch
+  await DepartmentFactory.count(NAMES.length)
+    .state(() => ({ branch_id: branch.id, name: NAMES[index++] ?? 'General' }))
+    .create()
+}
+```
+
 ## Making records
 
 Import the factory file's default export, and ask:
