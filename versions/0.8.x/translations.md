@@ -12,7 +12,7 @@ Translate a table's columns with `node strut translations:table posts` and `tran
 :::
 
 :::note[Which version you get]
-`@strutvane/translations` 0.1.2 is on npm (released 2027-01-01). It needs `@strutvane/framework` `^0.5.0 || ^0.6.0 || ^0.7.0`, so it works in every 0.5, 0.6 and 0.7 app. Framework 0.8 isn't in that range yet, so npm won't install this version next to framework 0.8: keep your app on framework 0.7 while you use it, until a release of this package accepts 0.8. It supports **PostgreSQL and SQLite only**: MySQL and MariaDB aren't supported yet (see [Databases](#databases)). This page describes 0.1.
+`@strutvane/translations` 0.1.3 is on npm (released 2027-01-02). It needs `@strutvane/framework` `^0.5.0 || ^0.6.0 || ^0.7.0 || ^0.8.0`, so it works in every 0.5, 0.6, 0.7 and 0.8 app. It supports **PostgreSQL and SQLite only**: MySQL and MariaDB aren't supported yet (see [Databases](#databases)). This page describes 0.1.
 :::
 
 This page builds on [Localization](../localization/): the **message catalogs** in your code (lists of keys such as `posts.published` with their text in one language) stay the source. The package stores only the texts someone changed.
@@ -424,6 +424,10 @@ node strut migrate
 ## What changed, version by version
 
 Newest first. Each entry says what you notice when you upgrade; the [changelog of every package](../changelog/) has the core packages too.
+
+### 0.1.3 (2027-01-02)
+
+- Works with framework 0.8 as well. Nothing else changed.
 
 ### 0.1.2 (2027-01-01)
 

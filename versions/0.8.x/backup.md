@@ -11,7 +11,7 @@ description: "Make encrypted backups of your database and files with @strutvane/
 :::
 
 :::note
-Version 0.1.3 is on npm (released 2027-01-01). It needs `@strutvane/framework` `^0.4.0 || ^0.5.0 || ^0.6.0 || ^0.7.0`, so it works with framework 0.4 to 0.7. Framework 0.8 isn't in that range yet, so npm won't install this version next to framework 0.8: keep your app on framework 0.7 while you use it, until a release of this package accepts 0.8.
+Version 0.1.4 is on npm (released 2027-01-02). It needs `@strutvane/framework` `^0.4.0 || ^0.5.0 || ^0.6.0 || ^0.7.0 || ^0.8.0`, so it works with framework 0.4 to 0.8.
 :::
 
 ## What you get
@@ -552,6 +552,11 @@ BACKUP_PREVIOUS_KEYS=base64:<the old key>
 ## What changed, version by version
 
 Newest first. Each entry says what you notice when you upgrade; the [changelog of every package](../changelog/) has the core packages too.
+
+### 0.1.4 (2027-01-02)
+
+- Works with framework 0.8 as well.
+- The `config/backup.ts` file it writes names the cloud-disk add-on by its new name, `@strutvane/storage` (it was `@strutvane/files`, which was never released).
 
 ### 0.1.3 (2027-01-01)
 

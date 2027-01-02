@@ -12,7 +12,7 @@ Receive signed webhooks with `verifiedWebhook('billing', handler)`. Nobody may m
 :::
 
 :::note[Which version you get]
-`@strutvane/webhooks` 0.1.4 is on npm (released 2027-01-01). It needs `@strutvane/framework` `^0.5.0 || ^0.6.0 || ^0.7.0`, so it works in every 0.5, 0.6 and 0.7 app. Framework 0.8 isn't in that range yet, so npm won't install this version next to framework 0.8: keep your app on framework 0.7 while you use it, until a release of this package accepts 0.8. This page describes 0.1.
+`@strutvane/webhooks` 0.1.5 is on npm (released 2027-01-02). It needs `@strutvane/framework` `^0.5.0 || ^0.6.0 || ^0.7.0 || ^0.8.0`, so it works in every 0.5, 0.6, 0.7 and 0.8 app. This page describes 0.1.
 :::
 
 Every request the package sends follows the **Standard Webhooks 1.0.0** specification: it carries a `webhook-id`, a `webhook-timestamp` and a `webhook-signature` header. The signature is `v1,` followed by an HMAC-SHA256 over `id.timestamp.body`, made with a secret only your app and the receiver know. So a receiver can check it with any Standard Webhooks library and know the request really came from you.
@@ -446,6 +446,10 @@ node strut migrate
 ## What changed, version by version
 
 Newest first. Each entry says what you notice when you upgrade; the [changelog of every package](../changelog/) has the core packages too.
+
+### 0.1.5 (2027-01-02)
+
+- Works with framework 0.8 as well. Nothing else changed.
 
 ### 0.1.4 (2027-01-01)
 

@@ -12,7 +12,7 @@ Nobody can edit anything until you say who may in `app/policies/mail-template.po
 :::
 
 :::note[Which version you get]
-`@strutvane/mail-templates` 0.1.3 is on npm (released 2027-01-01). It needs `@strutvane/framework` `^0.5.8 || ^0.6.0 || ^0.7.0`. Framework 0.8 isn't in that range yet, so npm won't install this version next to framework 0.8: keep your app on framework 0.7 while you use it, until a release of this package accepts 0.8. It runs on PostgreSQL and SQLite; **MySQL and MariaDB are not supported in 0.1** (see [Databases](#databases)). This page describes 0.1.
+`@strutvane/mail-templates` 0.1.4 is on npm (released 2027-01-02). It needs `@strutvane/framework` `^0.5.8 || ^0.6.0 || ^0.7.0 || ^0.8.0`. It runs on PostgreSQL and SQLite; **MySQL and MariaDB are not supported in 0.1** (see [Databases](#databases)). This page describes 0.1.
 :::
 
 ## What you get
@@ -381,6 +381,10 @@ Outside `local`, the provider logs a warning at boot while it's on.
 ## What changed, version by version
 
 Newest first. Each entry says what you notice when you upgrade; the [changelog of every package](../changelog/) has the core packages too.
+
+### 0.1.4 (2027-01-02)
+
+- Works with framework 0.8 as well. Nothing else changed.
 
 ### 0.1.3 (2027-01-01)
 

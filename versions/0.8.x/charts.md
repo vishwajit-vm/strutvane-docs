@@ -21,7 +21,7 @@ Your page reads them as JSON from `/api/_charts/metrics/<name>`; the chart widge
 
 ## The package: named metrics
 
-`@strutvane/charts` 0.3.0 is on npm (released 2027-01-01; first released on 2026-12-13) and needs `@strutvane/framework` `^0.5.0 || ^0.6.0 || ^0.7.0`. Framework 0.8 isn't in that range yet, so npm won't install this version next to framework 0.8: keep your app on framework 0.7 while you use it, until a release of this package accepts 0.8. Since 0.3, a metric also follows its model's own policy (see [What changed](#what-changed-version-by-version)). Since 0.2, grouped charts are added up in the database instead of reading rows first, with the same answers, so large tables no longer hit a row cap; more than `maxGroups` groups (10,000 by default, in `config/charts.ts`) answers 422 `payload_too_large` instead of a shortened chart, and a closed request cancels its statement. It's the **server side**: you name **metrics** in your app (the model, what to count or add up, and the groupings allowed), and one endpoint computes them. Add it with:
+`@strutvane/charts` 0.3.1 is on npm (released 2027-01-02; first released on 2026-12-13) and needs `@strutvane/framework` `^0.5.0 || ^0.6.0 || ^0.7.0 || ^0.8.0`. Since 0.3, a metric also follows its model's own policy (see [What changed](#what-changed-version-by-version)). Since 0.2, grouped charts are added up in the database instead of reading rows first, with the same answers, so large tables no longer hit a row cap; more than `maxGroups` groups (10,000 by default, in `config/charts.ts`) answers 422 `payload_too_large` instead of a shortened chart, and a closed request cancels its statement. It's the **server side**: you name **metrics** in your app (the model, what to count or add up, and the groupings allowed), and one endpoint computes them. Add it with:
 
 ```bash
 node strut add charts
@@ -328,6 +328,10 @@ A metric someone may not see answers exactly like one that doesn't exist, so met
 ## What changed, version by version
 
 Newest first. Each entry says what you notice when you upgrade; the [changelog of every package](../changelog/) has the core packages too.
+
+### 0.3.1 (2027-01-02)
+
+- Works with framework 0.8 as well. Nothing else changed.
 
 ### 0.3.0 (2027-01-01)
 

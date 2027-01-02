@@ -3,7 +3,7 @@ title: Upgrade Guide
 description: Move an app to the newest Strutvane line, one step at a time. Every change that can affect you, how likely it is, what to do, and why it changed.
 ---
 
-This guide walks you from one Strutvane line to the next. Each change says how likely it is to affect you, what to do, and why it changed. The newest move, **0.7 to 0.8**, comes first; on 2027-01-02 most apps can only do the one after it, **0.6 to 0.7**, because auth, ui and the add-ons don't accept framework 0.8 yet. The moves from 0.5 to 0.6, 0.4 to 0.5, 0.3 to 0.4 and 0.2 to 0.3 are further down, for apps that are a line or two behind: do them in order.
+This guide walks you from one Strutvane line to the next. Each change says how likely it is to affect you, what to do, and why it changed. The newest move, **0.7 to 0.8**, comes first; since 2027-01-02 auth, ui and every add-on have releases that accept framework 0.8, so every app can make it. The moves from 0.6 to 0.7, 0.5 to 0.6, 0.4 to 0.5, 0.3 to 0.4 and 0.2 to 0.3 are further down, for apps that are a line or two behind: do them in order.
 
 :::tip[In short]
 Move `@strutvane/framework`, `@strutvane/auth`, `@strutvane/ui` and your design to the new range **together**, run `npm install`, then run `node strut migrate`.
@@ -12,23 +12,23 @@ Work from the top of each section: high impact first.
 
 ## Upgrading to 0.8 from 0.7
 
-#### Estimated upgrade time: about 10 minutes, once your packages accept 0.8
+#### Estimated upgrade time: about 10 minutes for a typical app
 
 0.8 adds a lot and breaks little: new API routes are opt-in, and file storage gains many operations. Two things can affect a running app: **local files get tighter permissions**, and the generated API **answers nested includes, `*` and counts** by default, behind your policies.
 
-:::caution[Most apps can't move to 0.8 yet]
-On 2027-01-02 only `@strutvane/framework` is on the 0.8 line. `@strutvane/auth` 0.5.10, `@strutvane/ui` 0.6.2, the three designs and **every add-on** accept framework up to 0.7, in both places that count:
+:::note[Which releases accept 0.8]
+On 2027-01-02 `@strutvane/auth` 0.5.11, `@strutvane/ui` 0.6.3 and **every add-on** got a release that accepts framework 0.8, in both places that count:
 
-- their npm peer range, so `npm install` with framework `^0.8.0` stops with `ERESOLVE`;
-- their `strutvane.compat`, so the 0.8 command line refuses them with `incompatible_package` (exit code 7).
+- their npm peer range, so `npm install` puts them next to framework `^0.8.0`;
+- their `strutvane.compat` (ui has none, and a first-party package needs none), so the 0.8 command line loads them.
 
-So an app that uses sign-in, the admin, a design or any add-on **stays on 0.7** (see [Upgrading to 0.7 from 0.6](#upgrading-to-07-from-06) below) until those packages get releases that accept 0.8. These docs will say when. An app that uses only the framework (an API with its own sign-in, say) can move now.
+Each one is a patch inside the line you already have, so `npm update` finds it. The three designs had no new release: they work in a 0.8 app, with two small catches described in [Designs on framework 0.8](#designs-on-framework-08).
 :::
 
 **Before you start:**
 
 1. Commit your work, so `git diff` shows exactly what the upgrade changed.
-2. Check that every Strutvane package in your `package.json` accepts framework 0.8: `npm view @strutvane/<name> peerDependencies` lists the range.
+2. Check that every Strutvane package in your `package.json` has a release that accepts framework 0.8: `npm view @strutvane/<name> peerDependencies` lists the range.
 3. If another account on the server reads your `storage/` folder (a backup agent, a second service), read [Local files get tighter permissions](#local-files-get-tighter-permissions) first.
 4. Read [What's new in Strutvane 0.8](../releases/#whats-new-in-strutvane-08) for the big picture.
 
@@ -38,11 +38,13 @@ So an app that uses sign-in, the admin, a design or any add-on **stays on 0.7** 
 
 ### Medium impact changes in 0.8
 
+- [Update your add-ons to a release that accepts 0.8](#update-your-add-ons-to-a-release-that-accepts-08)
 - [Local files get tighter permissions](#local-files-get-tighter-permissions)
 - [Nested includes, `*` and counts are on by default](#nested-includes--and-counts-are-on-by-default)
 
 ### Low impact changes in 0.8
 
+- [Designs on framework 0.8](#designs-on-framework-08)
 - [Storage messages name `@strutvane/storage`](#storage-messages-name-strutvanestorage)
 - [For add-on authors: widen the range, and disk drivers](#for-add-on-authors-widen-the-range-and-disk-drivers)
 
@@ -50,30 +52,81 @@ So an app that uses sign-in, the admin, a design or any add-on **stays on 0.7** 
 
 ### Move the framework to 0.8
 
-**Likelihood of impact: High** (once your other packages accept 0.8)
+**Likelihood of impact: High**
 
-**What changed.** `@strutvane/framework` moved to the 0.8 line. A `^0.7.0` range never picks up 0.8 by itself.
+**What changed.** `@strutvane/framework` moved to the 0.8 line. A `^0.7.0` range never picks up 0.8 by itself. Auth and ui didn't need a new line, but they need a release that **accepts** 0.8: **auth 0.5.11** and **ui 0.6.3**.
 
 **Why.** 0.8 adds new public routes, options and exports (the API extras, related data and the storage operations), so it's a new line, even though nothing changes for an existing app until it opts in.
 
-**Who is affected.** Every 0.7 app, when its other packages accept 0.8. Change the range, together with the releases of auth, ui, your design and your add-ons that accept 0.8:
+**Who is affected.** Every 0.7 app. Change these ranges in `package.json` at the same time:
 
 ```json title="package.json (excerpt)"
 {
   "dependencies": {
-    "@strutvane/framework": "^0.8.0"
+    "@strutvane/framework": "^0.8.0",
+    "@strutvane/auth": "^0.5.11",
+    "@strutvane/ui": "^0.6.3"
   }
 }
 ```
 
-Then install and refresh the generated files:
+Keep your design's range as it is (Crisp `^0.5.2`, Strata `^0.5.3` or Vivid `^0.6.0`). Then take the add-on releases that accept 0.8, install, and refresh the generated files:
 
 ```bash
+# the newest release inside each line you already have, add-ons included
+npm update
 npm install
 node strut migrate
 ```
 
-**What you'll see:** npm installs framework 0.8.0, and `migrate` says there is nothing to migrate. No route is added and no generated file changes until you turn on an extra. If npm stops with `ERESOLVE` naming `@strutvane/auth`, `@strutvane/ui`, a design or an add-on, that package doesn't accept 0.8 yet: put the framework back on `^0.7.0`.
+**What you'll see:** npm installs framework 0.8.0, auth 0.5.11 and ui 0.6.3 (on 2027-01-02), and `migrate` says there is nothing to migrate. No route is added and no generated file changes until you turn on an extra. If npm stops with `ERESOLVE` naming an add-on, that add-on is still on a release made for 0.7: see [Update your add-ons](#update-your-add-ons-to-a-release-that-accepts-08).
+
+### Update your add-ons to a release that accepts 0.8
+
+**Likelihood of impact: Medium**
+
+**What changed.** Every add-on on npm has a release that accepts framework 0.8. Each one is a patch inside the line that accepted 0.7, so `npm update` finds them all. Only backup's also changes something you can see: the `config/backup.ts` file it writes names the cloud-disk add-on `@strutvane/storage` (it was `@strutvane/files`, never released). The others change nothing else.
+
+The lowest release of each add-on that accepts 0.8:
+
+| Add-on | Accepts 0.8 from | Add-on | Accepts 0.8 from |
+|---|---|---|---|
+| activity-log | 0.1.5 | media-library | 0.1.6 |
+| agent-tools | 0.1.3 | notification-channels | 0.1.4 |
+| api-explorer | 0.1.6 | oauth-server | 0.1.4 |
+| backup | 0.1.4 | observability | 0.1.6 |
+| charts | 0.3.1 | pdf | 0.1.5 |
+| comments | 0.1.4 | privacy | 0.2.1 |
+| dashboards | 0.3.5 | queue-dashboard | 0.1.4 |
+| feature-flags | 0.1.4 | redis | 0.2.5 |
+| form-builder | 0.1.3 | search | 0.2.3 |
+| health | 0.2.4 | settings | 0.1.4 |
+| import-export | 0.2.1 | social-login | 0.3.5 |
+| inspector | 0.2.5 | tags | 0.1.4 |
+| log-viewer | 0.1.4 | translations | 0.1.3 |
+| mail-templates | 0.1.4 | webhooks | 0.1.5 |
+| | | workflows | 0.1.3 |
+
+**Why.** The same rule as the core packages: an add-on runs only on framework lines it says it was tested against.
+
+**Coming from an older add-on line?** If `package.json` still says `@strutvane/charts` `^0.2.0`, `@strutvane/import-export` `^0.1.0` or `@strutvane/privacy` `^0.1.0` (the ranges before 0.7), `npm update` can't reach the new line. Move them first, as [Upgrading to 0.7 from 0.6](#update-your-add-ons-to-a-release-that-accepts-07) explains:
+
+```bash
+npm install @strutvane/charts@^0.3.1 @strutvane/import-export@^0.2.1 @strutvane/privacy@^0.2.1
+```
+
+Install only the ones your app has.
+
+### Designs on framework 0.8
+
+**Likelihood of impact: Low**
+
+**What changed.** Nothing in the designs. Crisp 0.5.2, Strata 0.5.3 and Vivid 0.6.0 depend on ui, not on the framework, so npm installs them next to framework 0.8, and your admin looks the same. Their list of framework lines (`strutvane.compat`) still stops at 0.7, though, and two commands read that list:
+
+- `node strut doctor` prints a `framework-range` warning for each design;
+- `node strut add` and `node strut remove` with a design's package name stop with `incompatible_package` (exit code 7).
+
+**What to do.** Nothing for a running app. To add or switch a design, use `node strut design:use <name>`, which doesn't check that list; to take one out, `npm uninstall` it. The warning goes away once a design release lists 0.8. See [Designs](../designs/#upgrading-a-design).
 
 ### Local files get tighter permissions
 
@@ -180,7 +233,7 @@ For most apps, 0.7 is a version bump. The change most likely to stop you: **outg
 
 **Likelihood of impact: High**
 
-**What changed.** `@strutvane/framework` moved to the 0.7 line. A `^0.6.0` range never picks up 0.7 by itself. The other core packages didn't need a new line, but they need a release that **accepts** 0.7: **auth 0.5.10**, **ui 0.6.1** (0.6.2 is the newest), **Crisp 0.5.2**, **Strata 0.5.3** and **Vivid 0.6.0**.
+**What changed.** `@strutvane/framework` moved to the 0.7 line. A `^0.6.0` range never picks up 0.7 by itself. The other core packages didn't need a new line, but they need a release that **accepts** 0.7: **auth 0.5.10**, **ui 0.6.1** (0.6.3 is the newest), **Crisp 0.5.2**, **Strata 0.5.3** and **Vivid 0.6.0**.
 
 **Why.** Each package says which framework lines it works with, in two places: its npm peer range (checked by `npm install`) and its `strutvane.compat` (checked by `node strut`, which refuses a package whose range doesn't include its version with `incompatible_package`, exit code 7). So a design that installs fine but doesn't list 0.7 would still have its commands refused.
 
@@ -206,10 +259,10 @@ npm install
 node strut migrate
 ```
 
-**What you'll see:** npm installs framework 0.7.1, auth 0.5.10, ui 0.6.2 and your design (on 2027-01-02), and `migrate` says there is nothing to migrate. If only some packages moved, npm stops with a peer dependency error instead; see [Common mistakes](#npm-says-a-peer-dependency-doesnt-match). Commit `package.json`, `package-lock.json` and the updated `.strutvane/` files together.
+**What you'll see:** npm installs framework 0.7.1, auth 0.5.11, ui 0.6.3 and your design (the newest releases in those ranges on 2027-01-02), and `migrate` says there is nothing to migrate. If only some packages moved, npm stops with a peer dependency error instead; see [Common mistakes](#npm-says-a-peer-dependency-doesnt-match). Commit `package.json`, `package-lock.json` and the updated `.strutvane/` files together.
 
-:::note[Don't pick framework 0.8 yet if you use auth, ui or add-ons]
-Framework 0.8.0 is on npm too, but on 2027-01-02 auth, ui, the designs and every add-on accept framework up to 0.7 only. Keep `^0.7.0` until they accept 0.8 (see [Upgrading to 0.8 from 0.7](#upgrading-to-08-from-07)).
+:::note[Going on to 0.8]
+Framework 0.8.0 is on npm too, and since 2027-01-02 auth 0.5.11, ui 0.6.3 and every add-on accept it. Once your app runs on 0.7, continue with [Upgrading to 0.8 from 0.7](#upgrading-to-08-from-07).
 :::
 
 ### Outgoing requests reach ports 80 and 443 only
@@ -1299,10 +1352,10 @@ npm error Found: @strutvane/framework@0.8.0
 ```
 
 **Why:** some core packages are on the new line and others are still on the old one. Each one works only with its own line, so npm stops rather than install a mix.
-**Fix:** put all of them on the new range in `package.json` (see [Move the core packages to 0.7 together](#move-the-core-packages-to-07-together)), then run `npm install` again. If npm names `@strutvane/framework@0.8.0`, your ranges asked for framework 0.8, which auth, ui and the add-ons don't accept yet: go back to `^0.7.0`.
+**Fix:** put all of them on the new range in `package.json` (see [Move the core packages to 0.7 together](#move-the-core-packages-to-07-together)), then run `npm install` again. If npm names `@strutvane/framework@0.8.0`, a package in your app is still on a release made for 0.7: move it to the release that accepts 0.8 (auth 0.5.11, ui 0.6.3, and the add-on table in [Update your add-ons](#update-your-add-ons-to-a-release-that-accepts-08)).
 
 ```bash
-npm install @strutvane/framework@^0.7.0 @strutvane/auth@^0.5.10 @strutvane/ui@^0.6.1 @strutvane/design-crisp@^0.5.2
+npm install @strutvane/framework@^0.8.0 @strutvane/auth@^0.5.11 @strutvane/ui@^0.6.3 @strutvane/design-crisp@^0.5.2
 ```
 
 ### `?include=` answers 422 after the upgrade

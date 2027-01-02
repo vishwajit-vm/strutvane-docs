@@ -12,7 +12,7 @@ Nothing is allowed until a policy says so.
 :::
 
 :::note[Which version you get]
-`@strutvane/workflows` 0.1.2 is on npm (released 2027-01-01). It needs `@strutvane/framework` `^0.5.8 || ^0.6.0 || ^0.7.0`, so it works in 0.5 apps from 0.5.8 on and in every 0.6 and 0.7 app. Framework 0.8 isn't in that range yet, so npm won't install this version next to framework 0.8: keep your app on framework 0.7 while you use it, until a release of this package accepts 0.8. This page describes 0.1.
+`@strutvane/workflows` 0.1.3 is on npm (released 2027-01-02). It needs `@strutvane/framework` `^0.5.8 || ^0.6.0 || ^0.7.0 || ^0.8.0`, so it works in 0.5 apps from 0.5.8 on and in every 0.6, 0.7 and 0.8 app. This page describes 0.1.
 :::
 
 ## What you get
@@ -526,6 +526,10 @@ The table and file are the ones it found in your app.
 ## What changed, version by version
 
 Newest first. Each entry says what you notice when you upgrade; the [changelog of every package](../changelog/) has the core packages too.
+
+### 0.1.3 (2027-01-02)
+
+- Works with framework 0.8 as well. Nothing else changed.
 
 ### 0.1.2 (2027-01-01)
 

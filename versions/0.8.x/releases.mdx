@@ -8,15 +8,15 @@ import SupportTable from '@docs-components/SupportTable.astro'
 This page sums up how Strutvane's versions work, shows the support table, and lists what's new in each line, newest first. A **version line** is a family of releases that never break each other: 0.8.0 and every later 0.8 release are the 0.8 line. The full policy is on [Versioning & Support](../versioning/).
 
 :::tip[In short]
-0.8 is the newest line, but on 2027-01-02 only the framework is on it: an app with auth, ui, a design or add-ons stays on **0.7** for now. Create a new app with `npm create strutvane@latest my-app`, then move it to 0.7 (the installer still starts apps on 0.5).
-Moving an existing app? Put framework on `^0.7.0`, auth on `^0.5.10` and ui on `^0.6.1` together, run `npm install`, then `node strut migrate`, and check calls to ports other than 80 and 443 ([upgrade guide](../upgrade/)).
+0.8 is the newest line, and since 2027-01-02 auth, ui and every add-on accept it. Create a new app with `npm create strutvane@latest my-app`, then move it to 0.8 (the installer still starts apps on 0.5).
+Moving an existing 0.7 app? Put framework on `^0.8.0`, auth on `^0.5.11` and ui on `^0.6.3` together, run `npm update`, then `node strut migrate` ([upgrade guide](../upgrade/)).
 :::
 
 ## Versioning in one minute
 
 - **Within a line, nothing breaks.** 0.8.0 and every later 0.8 release are the 0.8 line; `npm update` keeps you inside it safely.
 - **A new line may break.** Before 1.0, each `0.N` line is where breaking changes are allowed; every one of them is in the [upgrade guide](../upgrade/).
-- **The core packages release together.** The framework, auth, ui, the designs and the installer move to a new line together when they need to; a core package that needs no change accepts the new line instead (auth 0.5.10, ui 0.6.2 and the designs work with 0.7; none accepts 0.8 yet). Add-ons have their own versions.
+- **The core packages release together.** The framework, auth, ui, the designs and the installer move to a new line together when they need to; a core package that needs no change accepts the new line instead (auth 0.5.11 and ui 0.6.3 accept 0.8; the designs work with it too, see below). Add-ons have their own versions.
 - **Plain version numbers on `latest`.** Every release is a plain `0.x.y` version on npm's `latest` tag, so `npm install @strutvane/framework` gets the newest one. There are no `-next.N` pre-releases and no `@next` tag to remember.
 - **Each line has its own docs**, at `/docs/<line>.x/`, with a version switcher at the top of the menu.
 
@@ -30,20 +30,20 @@ This table is generated from the project's one support table (`versions.json`) e
 
 0.8 is the **richer API and storage** release, released on 2027-01-01. The generated API can add picker options, counts, exports, bulk changes and a trash, and it reads related data nested, all at once, or page by page. File storage learns copy, move, folder listings, downloads, scoped and read-only disks, disk drivers from packages and fakes for tests.
 
-:::caution[On 2027-01-02, only the framework is on 0.8]
-`@strutvane/framework` 0.8.0 is on npm, but auth, ui, the designs and every add-on accept framework up to 0.7, so an app that uses any of them can't install 0.8 yet (npm stops with `ERESOLVE`), and the 0.8 command line would refuse them. **Keep such an app on 0.7** ([What's new in 0.7](#whats-new-in-strutvane-07)) until they get releases that accept 0.8. Framework 0.8 on its own is fine. The [upgrade guide](../upgrade/#upgrading-to-08-from-07) has the details.
+:::note[Everything accepts 0.8 since 2027-01-02]
+Framework 0.8.0 came out first, on its own. On 2027-01-02 auth 0.5.11, ui 0.6.3 and every add-on got a release that accepts it, so an app with sign-in, the admin and add-ons can move to 0.8. The three designs had no new release: they work in a 0.8 app, but `node strut doctor` warns about them and `node strut add` or `remove` refuses a design by package name until a design release lists 0.8; `node strut design:use` works. The [upgrade guide](../upgrade/#upgrading-to-08-from-07) has the details.
 :::
 
 On npm today (checked on 2027-01-02), all **available**:
 
-- **Core:** [`@strutvane/framework`](../packages/catalogue/#pkg-framework) 0.8.0, [`@strutvane/auth`](../packages/catalogue/#pkg-auth) 0.5.10, [`@strutvane/ui`](../packages/catalogue/#pkg-ui) 0.6.2, the designs [`@strutvane/design-crisp`](../packages/catalogue/#pkg-design-crisp) 0.5.2, [`@strutvane/design-vivid`](../packages/catalogue/#pkg-design-vivid) 0.6.0 and [`@strutvane/design-strata`](../packages/catalogue/#pkg-design-strata) 0.5.3, and the installer [`create-strutvane`](../packages/catalogue/#pkg-create-strutvane) 0.5.8. Auth, ui and the designs accept framework 0.5 to 0.7.
-- **Add-ons:** activity-log 0.1.4, agent-tools 0.1.2, api-explorer 0.1.5, backup 0.1.3, charts 0.3.0, comments 0.1.3, dashboards 0.3.4, feature-flags 0.1.3, form-builder 0.1.2, health 0.2.3, import-export 0.2.0, inspector 0.2.4, log-viewer 0.1.3, mail-templates 0.1.3, media-library 0.1.5, notification-channels 0.1.3, oauth-server 0.1.3, observability 0.1.5, pdf 0.1.4, privacy 0.2.0, queue-dashboard 0.1.3, redis 0.2.4, search 0.2.2, settings 0.1.3, social-login 0.3.4, tags 0.1.3, translations 0.1.2, webhooks 0.1.4 and workflows 0.1.2. Each accepts framework up to 0.7, not 0.8 yet.
+- **Core:** [`@strutvane/framework`](../packages/catalogue/#pkg-framework) 0.8.0, [`@strutvane/auth`](../packages/catalogue/#pkg-auth) 0.5.11, [`@strutvane/ui`](../packages/catalogue/#pkg-ui) 0.6.3, the designs [`@strutvane/design-crisp`](../packages/catalogue/#pkg-design-crisp) 0.5.2, [`@strutvane/design-vivid`](../packages/catalogue/#pkg-design-vivid) 0.6.0 and [`@strutvane/design-strata`](../packages/catalogue/#pkg-design-strata) 0.5.3, and the installer [`create-strutvane`](../packages/catalogue/#pkg-create-strutvane) 0.5.8. Auth and ui accept framework 0.8; the designs list 0.5 to 0.7 but work with 0.8 (see the note above).
+- **Add-ons:** activity-log 0.1.5, agent-tools 0.1.3, api-explorer 0.1.6, backup 0.1.4, charts 0.3.1, comments 0.1.4, dashboards 0.3.5, feature-flags 0.1.4, form-builder 0.1.3, health 0.2.4, import-export 0.2.1, inspector 0.2.5, log-viewer 0.1.4, mail-templates 0.1.4, media-library 0.1.6, notification-channels 0.1.4, oauth-server 0.1.4, observability 0.1.6, pdf 0.1.5, privacy 0.2.1, queue-dashboard 0.1.4, redis 0.2.5, search 0.2.3, settings 0.1.4, social-login 0.3.5, tags 0.1.4, translations 0.1.3, webhooks 0.1.5 and workflows 0.1.3. Each one accepts framework 0.8.
 - **Not on npm yet:** `@strutvane/storage` (the cloud-disk add-on, renamed from `@strutvane/files`) and `@strutvane/resource-views` (board and calendar views).
 
 [What changed in every package](../changelog/) tells each package's story in plain words, with a table of which versions go together today.
 
 :::caution[New apps still start on 0.5]
-The installer 0.5.8 writes the 0.5 ranges, so `npm create strutvane@latest my-app` gives you framework 0.5.9 and ui 0.5.2 today. Move the new app to 0.7 with the [upgrade guide](../upgrade/#move-the-core-packages-to-07-together); it takes a few minutes on a fresh app.
+The installer 0.5.8 writes the 0.5 ranges, so `npm create strutvane@latest my-app` gives you framework 0.5.9 and ui 0.5.2 today. Move the new app to 0.8 with the [upgrade guide](../upgrade/#move-the-framework-to-08); it takes a few minutes on a fresh app.
 :::
 
 ### New in 0.8
@@ -68,7 +68,7 @@ Nothing new is deprecated. The [Deprecations](../deprecations/) page lists what 
 
 ### Not in 0.8 yet
 
-These are **Not yet available**: releases of auth, ui, the designs and the add-ons that accept framework 0.8; a newer installer (new apps start on 0.5); `@strutvane/resource-views` and `@strutvane/storage` on npm; the chart widgets for the admin; `/api/<resource>/aggregate`; and the planned database commands (`db:shell`, `db:backup`, `db:restore`, `db:pull`, `db:studio`, `db:wipe`, `migrate:squash`).
+These are **Not yet available**: design releases that list framework 0.8; a newer installer (new apps start on 0.5); `@strutvane/resource-views` and `@strutvane/storage` on npm; the chart widgets for the admin; `/api/<resource>/aggregate`; and the planned database commands (`db:shell`, `db:backup`, `db:restore`, `db:pull`, `db:studio`, `db:wipe`, `migrate:squash`).
 
 ## Fixes in the 0.8 line
 
@@ -80,11 +80,26 @@ Released on 2027-01-01, with the features above.
 
 - **Storage messages name the cloud-disk add-on by its new name**, `@strutvane/storage` (it was `@strutvane/files`, never released): the unknown-driver error of `config/filesystems.ts`, the `invalid_filesystems_config` hint and the `add` command's help.
 
+### auth 0.5.11
+
+- **Accepts framework 0.8** (peer and `strutvane.compat` `^0.5.6 || ^0.6.0 || ^0.7.0 || ^0.8.0`). Nothing else changed.
+
+### ui 0.6.3
+
+- **Accepts framework 0.8** (peer `^0.5.0 || ^0.6.0 || ^0.7.0 || ^0.8.0`). Nothing else changed.
+
+### Add-ons on the 0.8 line
+
+Every add-on got a patch on 2027-01-02 that accepts framework 0.8; `npm update` picks them up.
+
+- **[Backup](../backup/) 0.1.4:** the `config/backup.ts` file it writes names the cloud-disk add-on `@strutvane/storage` (it was `@strutvane/files`, never released).
+- **Accept framework 0.8, no code change:** activity-log 0.1.5, agent-tools 0.1.3, [API explorer](../api-explorer/) 0.1.6, [Charts](../charts/) 0.3.1, comments 0.1.4, [Dashboards](../dashboards/) 0.3.5, feature-flags 0.1.4, form-builder 0.1.3, [Health checks](../health/) 0.2.4, import-export 0.2.1, [Inspector](../inspector/) 0.2.5, log-viewer 0.1.4, mail-templates 0.1.4, [Media library](../media-library/) 0.1.6, notification-channels 0.1.4, [OAuth server](../oauth-server/) 0.1.4, [Observability](../observability/) 0.1.6, pdf 0.1.5, [Privacy](../privacy/) 0.2.1, queue-dashboard 0.1.4, [Redis](../redis/) 0.2.5, search 0.2.3, settings 0.1.4, social-login 0.3.5, tags 0.1.4, translations 0.1.3, [Webhooks](../webhooks/) 0.1.5 and [Workflows](../workflows/) 0.1.3.
+
 ## What's new in Strutvane 0.7
 
 0.7 was the **safer requests and safer writes** release, released on 2027-01-01. Outgoing requests to addresses users type get stricter by default, the query builder learns conditional updates and row locks, rows follow a test clock, and the admin gets a user menu with Profile and Security pages. If your app is on 0.6, read the [upgrade guide](../upgrade/) first. For most apps it's a version bump plus a look at outgoing calls to unusual ports.
 
-0.8 followed later the same day. On 2027-01-02, though, auth, ui, the designs and every add-on accept framework up to 0.7, so **0.7 is still the line to use for an app that has any of them.**
+0.8 followed later the same day, and on 2027-01-02 auth, ui and every add-on got releases that accept it too, so an app on 0.7 can go on to 0.8.
 
 On npm for the 0.7 line (checked on 2027-01-02), all **available**:
 
@@ -94,7 +109,7 @@ On npm for the 0.7 line (checked on 2027-01-02), all **available**:
 Auth, ui and the designs didn't need a 0.7 line: each got a release that accepts it. Vivid 0.6.0 also moved to ui 0.6, so every design now works with ui 0.6.
 
 :::caution[New apps still start on 0.5]
-The installer 0.5.8 writes the 0.5 ranges, so `npm create strutvane@latest my-app` gives you framework 0.5.9 and ui 0.5.2 today. Move the new app to 0.7 with the [upgrade guide](../upgrade/#move-the-core-packages-to-07-together); it takes a few minutes on a fresh app.
+The installer 0.5.8 writes the 0.5 ranges, so `npm create strutvane@latest my-app` gives you framework 0.5.9 and ui 0.5.2 today. Move the new app to 0.8 with the [upgrade guide](../upgrade/#move-the-framework-to-08); it takes a few minutes on a fresh app.
 :::
 
 ### New in 0.7
@@ -798,20 +813,22 @@ No API was removed in 0.3. Two release habits and one default were retired:
 **Fix:** follow the [upgrade guide](../upgrade/), then change the ranges of the core packages together:
 
 ```json title="package.json"
-"@strutvane/framework": "^0.7.0",
-"@strutvane/auth": "^0.5.10",
-"@strutvane/ui": "^0.6.1"
+"@strutvane/framework": "^0.8.0",
+"@strutvane/auth": "^0.5.11",
+"@strutvane/ui": "^0.6.3"
 ```
 
-### My new app says `^0.5.7`, not `^0.7.0`
+### My new app says `^0.5.7`, not `^0.8.0`
 
 **Why:** that's expected today. The installer 0.5.8 still writes the 0.5 ranges; a newer installer hasn't shipped yet.
-**Fix:** move the new app to 0.7 with the [upgrade guide](../upgrade/#move-the-core-packages-to-07-together):
+**Fix:** move the new app to 0.8 with the [upgrade guide](../upgrade/#move-the-framework-to-08):
 
 ```bash
-npm install @strutvane/framework@^0.7.0 @strutvane/auth@^0.5.10 @strutvane/ui@^0.6.1 @strutvane/design-crisp@^0.5.2
+npm install @strutvane/framework@^0.8.0 @strutvane/auth@^0.5.11 @strutvane/ui@^0.6.3 @strutvane/design-crisp@^0.5.2
 node strut migrate
 ```
+
+Use your own design's package if it isn't Crisp, and add `@strutvane/<name>@latest` to the `npm install` line for each add-on you picked during setup.
 
 ### I'm reading the docs for the wrong version
 
