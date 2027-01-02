@@ -62,9 +62,22 @@ export default defineFactory(Post, ({ faker, sequence }) => ({
 ```
 
 - `faker` makes realistic fake values. It has `name()`, `firstName()`, `lastName()`, `email()`, `word()`, `words(n)`, `sentence()`, `paragraph()`, `number({ min, max })`, `decimal(…)`, `boolean()`, `pick([...])`, `uuid()`, `date()` and `pastDate()`.
-- `sequence` counts up from 1 for each record in one `create()` call, for values that must be unique.
+- `sequence` counts up for values that must be unique. Since framework 0.6.2 it counts for the **whole process**, not per `create()` call, and its first number is above the rows already in the table. So a second seeder, a nested factory chain and a second `db:seed` no longer collide on the slugs and e-mails made from it. `raw()` previews the next numbers without using them up. (In 0.6.0 and 0.6.1 it started at 1 again on every `create()` call.)
 - The keys are typed by the table's columns, so a typo or a wrong value type doesn't compile.
 - A foreign key may be another factory: then a parent is created for each record.
+
+`sequence` is unique, not a position. Each `create()` call goes on from the last number that factory handed out in this process (and never starts at or below the rows already in its table, soft-deleted ones included), so it is not 1, 2, 3… again for every call. Code that picks from a list with `(sequence - 1) % 12` works for the first call and goes wrong from the second. For a counter that restarts with each call, keep your own variable in a closure:
+
+```ts title="database/seeders/department.seeder.ts"
+const NAMES = ['Cardiology', 'Neurology', 'Oncology'] as const
+
+for (const branch of branches) {
+  let index = 0 // this call's own counter: 0, 1, 2… again for every branch
+  await DepartmentFactory.count(NAMES.length)
+    .state(() => ({ branch_id: branch.id, name: NAMES[index++] ?? 'General' }))
+    .create()
+}
+```
 
 ## Making records
 
