@@ -29,20 +29,20 @@ You create an app, move it to the line its packages support, and keep it on that
 npm create strutvane@latest my-app
 ```
 
-**What you'll see** in its `package.json` after the move (on 2027-01-02 that is the 0.7 line, because auth, ui, the designs and the add-ons don't accept framework 0.8 yet; the installer itself still writes 0.5 ranges, see the [upgrade guide](../upgrade/)):
+**What you'll see** in its `package.json` after the move (on 2027-01-02 that is the 0.8 line, which auth, ui and every add-on accept; the installer itself still writes 0.5 ranges, see the [upgrade guide](../upgrade/)):
 
 ```json title="package.json"
 {
   "dependencies": {
-    "@strutvane/framework": "^0.7.0",
-    "@strutvane/auth": "^0.5.10",
-    "@strutvane/ui": "^0.6.1",
+    "@strutvane/framework": "^0.8.0",
+    "@strutvane/auth": "^0.5.11",
+    "@strutvane/ui": "^0.6.3",
     "@strutvane/design-crisp": "^0.5.2"
   }
 }
 ```
 
-`^0.7.0` means "any 0.7 release from 0.7.0 on", and never a later line such as 0.8 or 1.0. So `npm update` always stays safe: it only moves you to releases that promise not to break your app.
+`^0.8.0` means "any 0.8 release from 0.8.0 on", and never a later line such as 0.9 or 1.0. So `npm update` always stays safe: it only moves you to releases that promise not to break your app.
 
 ## What a version number promises
 
@@ -144,7 +144,7 @@ The **core train** is the set of packages that always release together, with the
 - the first-party designs, `@strutvane/design-crisp`, `@strutvane/design-vivid` and `@strutvane/design-strata`
 - `create-strutvane`, and the app skeleton it copies
 
-So "Strutvane 0.8" means all of them working on the 0.8 line. Within a line a package may get a fix release on its own, and a core package that needs no change for a new line may accept it instead of moving: on 0.7, auth 0.5.10, ui 0.6.2, Crisp 0.5.2, Vivid 0.6.0 and Strata 0.5.3 accepted framework 0.7 without a new line of their own. On 2027-01-02 the framework is at 0.8.0, but none of the other core packages has a release that accepts 0.8 yet, so an app with sign-in or the admin stays on 0.7 for now. A fix release never needs the others to move.
+So "Strutvane 0.8" means all of them working on the 0.8 line. Within a line a package may get a fix release on its own, and a core package that needs no change for a new line may accept it instead of moving: on 0.7, auth 0.5.10, ui 0.6.2, Crisp 0.5.2, Vivid 0.6.0 and Strata 0.5.3 accepted framework 0.7 without a new line of their own. On 0.8 the same happened: on 2027-01-02 auth 0.5.11 and ui 0.6.3 accepted framework 0.8.0. The designs have no such release yet; they still work in a 0.8 app, as [Designs](../designs/#upgrading-a-design) explains. A fix release never needs the others to move.
 
 **Add-ons** (`@strutvane/log-viewer`, `@strutvane/storage`, `@strutvane/billing`, …) release on **their own** version numbers. Each declares the framework lines it works with as a **peer range**, a range npm checks against the framework your app already has:
 
@@ -208,7 +208,7 @@ End-of-life lines get no fixes; the advisory tells you which line to move to. Ev
 "@strutvane/framework": "^0.8.0"
 ```
 
-Only once every package your app uses accepts the new line: on 2027-01-02, auth, ui, the designs and the add-ons accept framework up to 0.7.
+Only once every package your app uses accepts the new line: since 2027-01-02, auth 0.5.11, ui 0.6.3 and every add-on accept framework 0.8.
 
 ### npm says an add-on's peer dependency doesn't match
 

@@ -11,7 +11,7 @@ Open `/_strutvane/inspector/api/entries` on your own computer to see the newest 
 :::
 
 :::note[Which version you get]
-`@strutvane/inspector` 0.2.4 is on npm (released 2027-01-01) and needs `@strutvane/framework` `^0.5.0 || ^0.6.0 || ^0.7.0` (framework 0.8 isn't in that range yet, so npm won't install this version next to framework 0.8: keep your app on framework 0.7 while you use it, until a release of this package accepts 0.8); `node strut add inspector` installs it. It records and serves entries as JSON, and since 0.2 it also has a page in the admin: a timeline at `/inspector`, under a **Developer** heading in the sidebar. (Apps on framework 0.4 stay on inspector 0.1, which has the JSON API only.)
+`@strutvane/inspector` 0.2.5 is on npm (released 2027-01-02) and needs `@strutvane/framework` `^0.5.0 || ^0.6.0 || ^0.7.0 || ^0.8.0`; `node strut add inspector` installs it. It records and serves entries as JSON, and since 0.2 it also has a page in the admin: a timeline at `/inspector`, under a **Developer** heading in the sidebar. (Apps on framework 0.4 stay on inspector 0.1, which has the JSON API only.)
 :::
 
 ## What you get
@@ -225,6 +225,10 @@ npm install @strutvane/inspector@^0.1.1
 ## What changed, version by version
 
 Newest first. Each entry says what you notice when you upgrade; the [changelog of every package](../changelog/) has the core packages too.
+
+### 0.2.5 (2027-01-02)
+
+- Works with framework 0.8 as well. Nothing else changed.
 
 ### 0.2.4 (2027-01-01)
 

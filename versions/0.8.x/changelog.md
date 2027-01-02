@@ -42,12 +42,20 @@ npm update
 
 ### Which versions go together today
 
-Framework **0.8.0** came out on 2027-01-01. On 2027-01-02, when this page was written, auth, ui, the three designs and every add-on on npm accept framework **up to 0.7**, and the installer (create-strutvane 0.5.8) still starts new apps on framework 0.5.
+Framework **0.8.0** came out on 2027-01-01. On 2027-01-02, auth, ui and **every add-on** got a release that accepts it, so an app with sign-in, the admin and add-ons can move to 0.8 now. These releases go together:
 
-| If your app uses… | Keep the framework on |
-|---|---|
-| auth, ui, a design or any add-on | 0.7 (`npm install @strutvane/framework@^0.7.1`), until each of them has a release that accepts 0.8 |
-| only the framework | 0.8 is fine |
+| Package | Newest release (2027-01-02) | Works with framework |
+|---|---|---|
+| `@strutvane/framework` | 0.8.0 | (it is the framework) |
+| `@strutvane/auth` | 0.5.11 | 0.5.6 or later, 0.6, 0.7 and 0.8 |
+| `@strutvane/ui` | 0.6.3 | 0.5, 0.6, 0.7 and 0.8 |
+| every add-on | see [the table below](#every-add-on-at-a-glance) | 0.8, and the older lines each one already had |
+| the designs (Crisp 0.5.2, Vivid 0.6.0, Strata 0.5.3) | unchanged | they work in a 0.8 app; see the note below |
+| `create-strutvane` (the installer) | 0.5.8 | still starts new apps on framework 0.5 |
+
+:::note[The designs on framework 0.8]
+The designs depend on ui, not on the framework, so npm installs them next to framework 0.8, the admin keeps its look, and `node strut design:use <name>` switches designs as before. Their list of framework lines (`strutvane.compat`) still stops at 0.7, though. On framework 0.8 that shows in two places: `node strut doctor` prints a `framework-range` warning for each design, and `node strut add` or `node strut remove` with a design's package name stops with `incompatible_package`. Use `node strut design:use <name>` to add or switch a design instead. Both go away once a design release lists 0.8.
+:::
 
 You can see each package's range on npm at any time: `npm view @strutvane/auth peerDependencies`.
 
@@ -185,6 +193,10 @@ The full notes: [framework CHANGELOG.md](https://github.com/vishwajit-vm/strutva
 
 Auth is sign-in for your app: registration, password reset, email verification, two-factor codes, passkeys, API tokens, teams and impersonation. You pick a kit (`api`, `headless`, `basic` or `full`) and can switch later.
 
+### 0.5.11 (2027-01-02)
+
+- Works with framework 0.8 as well. Nothing else changed.
+
 ### 0.5.10 (2027-01-01)
 
 - Works with framework 0.7 as well. Nothing else changed.
@@ -258,6 +270,10 @@ The full notes: [auth CHANGELOG.md](https://github.com/vishwajit-vm/strutvane-au
 ## `@strutvane/ui`
 
 The ui package is the admin's behaviour: the generated list, record and form screens, the sidebar, the command palette, and pages for add-ons. It has no look of its own: the look comes from a design.
+
+### 0.6.3 (2027-01-02)
+
+- Works with framework 0.8 as well. Nothing else changed.
 
 ### 0.6.2 (2027-01-01)
 
@@ -375,7 +391,7 @@ The full notes: [create-strutvane CHANGELOG.md](https://github.com/vishwajit-vm/
 
 ## The designs
 
-A **design** is the look of the admin: colours, fonts, spacing and the shape of every part. You pick one when you create an app and can switch later with `node strut design:use <name>`. See [Designs](../designs/).
+A **design** is the look of the admin: colours, fonts, spacing and the shape of every part. You pick one when you create an app and can switch later with `node strut design:use <name>`. See [Designs](../designs/). No design had a new release on 2027-01-02: all three work in a framework 0.8 app, with the two small catches in [the note above](#which-versions-go-together-today).
 
 ### `@strutvane/design-crisp`
 
@@ -439,6 +455,7 @@ These add-ons have their history here until their own guide page is written. Eac
 
 `@strutvane/log-viewer` is the logs screen at `/_strutvane/logs`: browse, search, filter, follow and download your app's log files. It is closed by default. Logging itself is part of the framework ([Logging](../logging/)).
 
+- **0.1.4 (2027-01-02):** works with framework 0.8 as well. Nothing else changed.
 - **0.1.3 (2027-01-01):** works with framework 0.7 as well. Nothing else changed.
 - **0.1.2 (2027-01-01):** works with framework 0.6 as well. Nothing else changed.
 - **0.1.1 (2026-12-14):** the viewer no longer answers 404 everywhere right after `node strut add log-viewer`, and an internal failure is logged instead of hidden behind a 404.
@@ -450,6 +467,7 @@ These add-ons have their history here until their own guide page is written. Eac
 
 `@strutvane/queue-dashboard` shows throughput, wait times and failure rates per queue, jobs by status, failed jobs you can retry, batches, workers and the schedule, for platform operators only.
 
+- **0.1.4 (2027-01-02):** works with framework 0.8 as well. Nothing else changed.
 - **0.1.3 (2027-01-01):** Retry, Forget, Flush and Cancel work from the page again, also in the Docker setup. Works with framework 0.7 as well.
 - **0.1.2 (2027-01-01):** works with framework 0.6 as well. Nothing else changed.
 - **0.1.1 (2026-12-31):** **teams apps:** jobs, failed jobs and workers load for platform operators (they answered 500).
@@ -461,6 +479,7 @@ These add-ons have their history here until their own guide page is written. Eac
 
 `@strutvane/search` adds full-text search to your models: a database engine that needs no server, or Meilisearch and Typesense, with results that follow each person's team and policy.
 
+- **0.2.3 (2027-01-02):** works with framework 0.8 as well. Nothing else changed.
 - **0.2.2 (2027-01-01):** searching a team model with no active team answers 403 (401 signed out) instead of 500. Works with framework 0.7 as well.
 - **0.2.1 (2027-01-01):** works with framework 0.6 as well. Nothing else changed.
 - **0.2.0 (2026-12-31):** `.for(user)` shows the same rows as the model's own API, because search now follows the model's policy.
@@ -474,6 +493,7 @@ These add-ons have their history here until their own guide page is written. Eac
 
 `@strutvane/import-export` imports CSV and Excel (XLSX) files into your models and exports them back, with column mapping, dry runs, per-row reports and the caller's permissions applied.
 
+- **0.2.1 (2027-01-02):** works with framework 0.8 as well. Nothing else changed.
 - **0.2.0 (2027-01-01):** imports and exports also follow the model's own policy, so a model without a policy can't be imported or exported by a user. Works with framework 0.7 as well.
 - **0.1.2 (2027-01-01):** an installer: `node strut add import-export` writes the config and the migration.
 - **0.1.1 (2027-01-01):** works with framework 0.6 as well. Nothing else changed.
@@ -485,6 +505,7 @@ These add-ons have their history here until their own guide page is written. Eac
 
 `@strutvane/social-login` adds "Sign in with Google, Microsoft, GitHub or Apple". It never links accounts on its own. You connect it to your own users; `@strutvane/auth` doesn't provide that connection yet.
 
+- **0.3.5 (2027-01-02):** works with framework 0.8 as well. Nothing else changed.
 - **0.3.4 (2027-01-01):** works with framework 0.7 as well. Nothing else changed.
 - **0.3.3 (2027-01-01):** works with framework 0.6 as well. Nothing else changed.
 - **0.3.2 (2026-12-14):** adding a second provider updates a config file you haven't edited, and the app says what to do next when no account connection is set up.
@@ -511,36 +532,36 @@ What its first release (0.1.0) will bring, as prepared in its repository:
 
 | Add-on | Version | What it's for | History |
 |---|---|---|---|
-| activity-log | 0.1.4 | Who changed what on your records | [What changed](../activity-log/#what-changed-version-by-version) |
-| agent-tools | 0.1.2 | Help for AI coding assistants | [What changed](../agent-tools/#what-changed-version-by-version) |
-| api-explorer | 0.1.5 | Browse and try your API | [What changed](../api-explorer/#what-changed-version-by-version) |
-| backup | 0.1.3 | Encrypted backups, drills and restore | [What changed](../backup/#what-changed-version-by-version) |
-| charts | 0.3.0 | Named metrics computed on the server | [What changed](../charts/#what-changed-version-by-version) |
-| comments | 0.1.3 | Comments, mentions and reactions on records | [What changed](../comments/#what-changed-version-by-version) |
-| dashboards | 0.3.4 | Stat cards, trends and tables in the admin | [What changed](../dashboards/#what-changed-version-by-version) |
-| feature-flags | 0.1.3 | Turn features on per user, team or plan | [What changed](../feature-flags/#what-changed-version-by-version) |
-| form-builder | 0.1.2 | Forms your admins design | [What changed](../form-builder/#what-changed-version-by-version) |
-| health | 0.2.3 | Health checks and alerts | [What changed](../health/#what-changed-version-by-version) |
-| import-export | 0.2.0 | CSV and Excel import and export | [What changed](#import-and-export) |
-| inspector | 0.2.4 | See every request while you develop | [What changed](../inspector/#what-changed-version-by-version) |
-| log-viewer | 0.1.3 | Your log files in the browser | [What changed](#log-viewer) |
-| mail-templates | 0.1.3 | Mails each team can reword | [What changed](../mail-templates/#what-changed-version-by-version) |
-| media-library | 0.1.5 | Files and images on any record | [What changed](../media-library/#what-changed-version-by-version) |
-| notification-channels | 0.1.3 | Slack, Teams, SMS and web push | [What changed](../notification-channels/#what-changed-version-by-version) |
-| oauth-server | 0.1.3 | Let other services call your API | [What changed](../oauth-server/#what-changed-version-by-version) |
-| observability | 0.1.5 | Traces and metrics for production | [What changed](../observability/#what-changed-version-by-version) |
-| pdf | 0.1.4 | PDFs from React templates | [What changed](../pdf/#what-changed-version-by-version) |
-| privacy | 0.2.0 | Data export, erasure and consent | [What changed](../privacy/#what-changed-version-by-version) |
-| queue-dashboard | 0.1.3 | Your queues and jobs on one screen | [What changed](#queue-dashboard) |
-| redis | 0.2.4 | Redis or Valkey for cache, sessions and locks | [What changed](../redis/#what-changed-version-by-version) |
-| search | 0.2.2 | Full-text search for your models | [What changed](#search) |
-| settings | 0.1.3 | Settings people change at run time | [What changed](../settings/#what-changed-version-by-version) |
-| social-login | 0.3.4 | Sign in with Google, Microsoft, GitHub or Apple | [What changed](#social-login) |
+| activity-log | 0.1.5 | Who changed what on your records | [What changed](../activity-log/#what-changed-version-by-version) |
+| agent-tools | 0.1.3 | Help for AI coding assistants | [What changed](../agent-tools/#what-changed-version-by-version) |
+| api-explorer | 0.1.6 | Browse and try your API | [What changed](../api-explorer/#what-changed-version-by-version) |
+| backup | 0.1.4 | Encrypted backups, drills and restore | [What changed](../backup/#what-changed-version-by-version) |
+| charts | 0.3.1 | Named metrics computed on the server | [What changed](../charts/#what-changed-version-by-version) |
+| comments | 0.1.4 | Comments, mentions and reactions on records | [What changed](../comments/#what-changed-version-by-version) |
+| dashboards | 0.3.5 | Stat cards, trends and tables in the admin | [What changed](../dashboards/#what-changed-version-by-version) |
+| feature-flags | 0.1.4 | Turn features on per user, team or plan | [What changed](../feature-flags/#what-changed-version-by-version) |
+| form-builder | 0.1.3 | Forms your admins design | [What changed](../form-builder/#what-changed-version-by-version) |
+| health | 0.2.4 | Health checks and alerts | [What changed](../health/#what-changed-version-by-version) |
+| import-export | 0.2.1 | CSV and Excel import and export | [What changed](#import-and-export) |
+| inspector | 0.2.5 | See every request while you develop | [What changed](../inspector/#what-changed-version-by-version) |
+| log-viewer | 0.1.4 | Your log files in the browser | [What changed](#log-viewer) |
+| mail-templates | 0.1.4 | Mails each team can reword | [What changed](../mail-templates/#what-changed-version-by-version) |
+| media-library | 0.1.6 | Files and images on any record | [What changed](../media-library/#what-changed-version-by-version) |
+| notification-channels | 0.1.4 | Slack, Teams, SMS and web push | [What changed](../notification-channels/#what-changed-version-by-version) |
+| oauth-server | 0.1.4 | Let other services call your API | [What changed](../oauth-server/#what-changed-version-by-version) |
+| observability | 0.1.6 | Traces and metrics for production | [What changed](../observability/#what-changed-version-by-version) |
+| pdf | 0.1.5 | PDFs from React templates | [What changed](../pdf/#what-changed-version-by-version) |
+| privacy | 0.2.1 | Data export, erasure and consent | [What changed](../privacy/#what-changed-version-by-version) |
+| queue-dashboard | 0.1.4 | Your queues and jobs on one screen | [What changed](#queue-dashboard) |
+| redis | 0.2.5 | Redis or Valkey for cache, sessions and locks | [What changed](../redis/#what-changed-version-by-version) |
+| search | 0.2.3 | Full-text search for your models | [What changed](#search) |
+| settings | 0.1.4 | Settings people change at run time | [What changed](../settings/#what-changed-version-by-version) |
+| social-login | 0.3.5 | Sign in with Google, Microsoft, GitHub or Apple | [What changed](#social-login) |
 | storage | not released yet | Cloud disks and safe uploads | [What's coming](#storage) |
-| tags | 0.1.3 | Typed tags on any record | [What changed](../tags/#what-changed-version-by-version) |
-| translations | 0.1.2 | Texts and content per language | [What changed](../translations/#what-changed-version-by-version) |
-| webhooks | 0.1.4 | Signed webhooks, out and in | [What changed](../webhooks/#what-changed-version-by-version) |
-| workflows | 0.1.2 | States, approvals and long-running workflows | [What changed](../workflows/#what-changed-version-by-version) |
+| tags | 0.1.4 | Typed tags on any record | [What changed](../tags/#what-changed-version-by-version) |
+| translations | 0.1.3 | Texts and content per language | [What changed](../translations/#what-changed-version-by-version) |
+| webhooks | 0.1.5 | Signed webhooks, out and in | [What changed](../webhooks/#what-changed-version-by-version) |
+| workflows | 0.1.3 | States, approvals and long-running workflows | [What changed](../workflows/#what-changed-version-by-version) |
 
 ## Common mistakes
 
@@ -551,12 +572,12 @@ npm error code ERESOLVE
 npm error ERESOLVE unable to resolve dependency tree
 ```
 
-**Why:** the package accepts framework up to 0.7, and your app is on 0.8 (see [which versions go together](#which-versions-go-together-today)). npm refuses two versions that don't fit, so you never get a broken install.
+**Why:** your app still has an older release of that package, one that accepts framework up to 0.7 only, and your app is on 0.8 (see [which versions go together](#which-versions-go-together-today)). npm refuses two versions that don't fit, so you never get a broken install.
 
-**Fix:** keep the framework on 0.7 until the package accepts 0.8:
+**Fix:** move the package to its newest release, which accepts 0.8. For example, for auth, ui and charts:
 
 ```bash
-npm install @strutvane/framework@^0.7.1
+npm install @strutvane/auth@^0.5.11 @strutvane/ui@^0.6.3 @strutvane/charts@latest
 ```
 
 ### `node strut` refuses a package with `incompatible_package`
@@ -567,7 +588,7 @@ incompatible_package
 
 **Why:** `node strut` checks each package's list of framework lines (its `strutvane.compat`) and refuses one that doesn't list yours, with exit code 7.
 
-**Fix:** update the package (`npm install @strutvane/<name>@latest`). If its newest version still doesn't list your framework line, stay on the framework line it lists.
+**Fix:** update the package (`npm install @strutvane/<name>@latest`). If its newest version still doesn't list your framework line, stay on the framework line it lists. The one exception on 2027-01-02 is a design on framework 0.8: add or switch it with `node strut design:use <name>`, which doesn't check this list (see [the designs note](#which-versions-go-together-today)).
 
 ### I upgraded to a new line and something stopped working
 

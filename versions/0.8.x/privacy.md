@@ -12,7 +12,7 @@ Nothing is guessed: a table is exported or erased only because you declared it.
 :::
 
 :::note
-Version 0.2.0 is on npm (released 2027-01-01). It needs `@strutvane/framework` `^0.4.0 || ^0.5.0 || ^0.6.0 || ^0.7.0`, so it works with framework 0.4 to 0.7. Framework 0.8 isn't in that range yet, so npm won't install this version next to framework 0.8: keep your app on framework 0.7 while you use it, until a release of this package accepts 0.8.
+Version 0.2.1 is on npm (released 2027-01-02). It needs `@strutvane/framework` `^0.4.0 || ^0.5.0 || ^0.6.0 || ^0.7.0 || ^0.8.0`, so it works with framework 0.4 to 0.8.
 :::
 
 :::note[Not legal advice]
@@ -682,6 +682,10 @@ config/privacy.ts: confirmation is 'reauth', but nothing is bound to PrivacyReau
 ## What changed, version by version
 
 Newest first. Each entry says what you notice when you upgrade; the [changelog of every package](../changelog/) has the core packages too.
+
+### 0.2.1 (2027-01-02)
+
+- Works with framework 0.8 as well. Nothing else changed.
 
 ### 0.2.0 (2027-01-01)
 

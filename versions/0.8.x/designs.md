@@ -195,7 +195,7 @@ Your screens don't change, because they only use `@strutvane/ui` components, and
 Imports of the design's own files move too: `import '@strutvane/design-crisp/fonts.css'` becomes `'@strutvane/design-strata/fonts.css'`. If the new design has no such file, `design:use` stops before changing anything (`design_subpath_missing`, naming the file and line) and removes the package it installed.
 
 :::note[Which design works with which ui]
-Vivid 0.6.0 moved to the ui 0.6 line and styles the board and calendar screens: it needs `@strutvane/ui` `^0.6.0` (an app still on ui 0.5 keeps Vivid 0.5.x, and npm picks it for you). Crisp 0.5.2 and Strata 0.5.3 accept both ui 0.5 and 0.6. All three load on framework 0.5, 0.6 and 0.7. **None of them loads on framework 0.8 yet** (checked on 2027-01-02): the 0.8 command line refuses a design whose `strutvane.compat` doesn't list 0.8, with `incompatible_package`. Keep the app on framework 0.7 until a design release accepts 0.8.
+Vivid 0.6.0 moved to the ui 0.6 line and styles the board and calendar screens: it needs `@strutvane/ui` `^0.6.0` (an app still on ui 0.5 keeps Vivid 0.5.x, and npm picks it for you). Crisp 0.5.2 and Strata 0.5.3 accept both ui 0.5 and 0.6. All three work on framework 0.5, 0.6, 0.7 and 0.8. Their `strutvane.compat` still stops at 0.7 (checked on 2027-01-02), so on framework 0.8 `node strut doctor` warns about them, and `node strut add` or `remove` with a design's package name is refused; `design:use` works. See [Upgrading a design](#upgrading-a-design).
 :::
 
 With Docker, type the command on your computer as usual: it runs inside the app container, like every `node strut` command. See [Docker](../docker/).
@@ -291,14 +291,28 @@ Strata's fonts can be served from your own site with `import '@strutvane/design-
 
 ## Upgrading a design
 
-A design moves together with `@strutvane/ui`. Crisp 0.5.2 and Strata 0.5.3 accept ui 0.5 and 0.6; Vivid 0.6.0 accepts ui 0.6. Each design also says which framework lines its commands load on: these three releases say 0.5, 0.6 and 0.7, not 0.8 yet. When you upgrade, move them all together:
+A design moves together with `@strutvane/ui`. Crisp 0.5.2 and Strata 0.5.3 accept ui 0.5 and 0.6; Vivid 0.6.0 accepts ui 0.6. When you upgrade, move them all together:
 
 ```bash
-npm install @strutvane/framework@^0.7.0 @strutvane/auth@^0.5.10 @strutvane/ui@^0.6.1 @strutvane/design-crisp@^0.5.2
+npm install @strutvane/framework@^0.8.0 @strutvane/auth@^0.5.11 @strutvane/ui@^0.6.3 @strutvane/design-crisp@^0.5.2
 node strut migrate
 ```
 
+**What you'll see** (on 2027-01-02): npm installs framework 0.8.0, auth 0.5.11, ui 0.6.3 and Crisp 0.5.2, and `migrate` says there is nothing to migrate.
+
 A design that doesn't accept the new ui fails `npm install`, because the versions it accepts don't match. See [Upgrade Guide](../upgrade/).
+
+**On framework 0.8.** Each design also lists the framework lines it was tested with, in its `strutvane.compat`. The three releases above list 0.5, 0.6 and 0.7, not 0.8 yet. That doesn't stop them working: npm installs them (they depend on ui, not on the framework), the admin keeps its look, and `design:use` switches between them, because it doesn't check that list. Two commands do check it:
+
+- `node strut doctor` prints a warning for each design, something like this:
+
+  ```text
+  @strutvane/design-crisp@0.5.2 supports @strutvane/framework ^0.5.0 || ^0.6.0 || ^0.7.0, but 0.8.0 is installed
+  ```
+
+- `node strut add @strutvane/design-crisp` and `node strut remove @strutvane/design-crisp` stop with `incompatible_package` (exit code 7).
+
+Use `node strut design:use <name>` to add or switch a design, and `npm uninstall` to take one out. The warning goes away once a design release lists 0.8.
 
 ## Taking full control
 

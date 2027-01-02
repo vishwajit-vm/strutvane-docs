@@ -11,7 +11,7 @@ The **activity log** (`@strutvane/activity-log`) answers "who changed this post,
 :::
 
 :::note
-Version 0.1.4 is on npm (released 2027-01-01). It needs `@strutvane/framework` `^0.4.0 || ^0.5.0 || ^0.6.0 || ^0.7.0`, so it works with framework 0.4 to 0.7. Framework 0.8 isn't in that range yet, so npm won't install this version next to framework 0.8: keep your app on framework 0.7 while you use it, until a release of this package accepts 0.8.
+Version 0.1.5 is on npm (released 2027-01-02). It needs `@strutvane/framework` `^0.4.0 || ^0.5.0 || ^0.6.0 || ^0.7.0 || ^0.8.0`, so it works with framework 0.4 to 0.8.
 :::
 
 ## What you get
@@ -516,6 +516,10 @@ node strut migrate
 ## What changed, version by version
 
 Newest first. Each entry says what you notice when you upgrade; the [changelog of every package](../changelog/) has the core packages too.
+
+### 0.1.5 (2027-01-02)
+
+- Works with framework 0.8 as well. Nothing else changed.
 
 ### 0.1.4 (2027-01-01)
 
